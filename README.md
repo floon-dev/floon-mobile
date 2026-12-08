@@ -10,9 +10,17 @@ The app shows the agents that run in [floon](https://github.com/floon-dev/floon)
 on your computer or server: who works, who needs you, who is done. Answer
 their questions with a tap, read what they did and write the next prompt.
 
-> Early work. The app runs against a demo floon inside it until pairing
-> with a real floon arrives. The plan is in floon's
-> [docs/remote.md](https://github.com/floon-dev/floon/blob/main/docs/remote.md).
+Pair it with floon once: in floon, open **Phone** in the status bar (or
+press Alt+P), choose **Pair a phone** and scan the code with the app.
+Compare the six digits both show and allow the phone in floon. From then
+on the app reaches floon through a relay, encrypted end to end with
+[Noise](https://noiseprotocol.org): the relay passes on what it cannot
+read. One app works with several floons. How it works is in floon's
+[docs/remote.md](https://github.com/floon-dev/floon/blob/main/docs/remote.md).
+
+Not paired yet? **Try a demo first** runs a demo floon inside the app.
+
+> Early work: no notifications yet.
 
 ## Develop
 
@@ -24,7 +32,13 @@ npm install
 npx expo start          # then open it on a device or simulator
 npm run typecheck
 npx expo lint
+npm test                # the link's tests, in Node
 ```
+
+The camera needs a development build (`npx expo run:android`, or
+`eas build --profile development`); in Expo Go and in the browser, paste
+the pairing link instead. In a browser the app keeps its key in local
+storage, which is good enough to try it, not to use it.
 
 The protocol's types come from floon's JSON schemas; after floon's
 protocol changed:
@@ -38,8 +52,8 @@ npm run protocol        # FLOON=/path/to/floon if it is elsewhere
 | Folder | What |
 |---|---|
 | `src/protocol` | floon's protocol: generated types, and applying its updates |
-| `src/link` | The connection to a floon, behind one interface; the demo floon |
-| `src/floon` | What the app knows of each floon: a pure reducer of floon's messages, the store, the requests |
+| `src/link` | The connection to a floon, behind one interface: the relay, Noise and pairing (plain TypeScript, tested in Node); the demo floon |
+| `src/floon` | What the app knows of each floon: a pure reducer of floon's messages, the store, the requests; the floons it is paired with and its own key, in the secure store |
 | `src/ui` | The design system and components |
 | `src/app` | The screens (Expo Router) |
 

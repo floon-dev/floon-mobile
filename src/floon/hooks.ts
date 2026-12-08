@@ -61,3 +61,8 @@ export function useConversation(floon: string, pane: PaneId): Conversation | nul
   useEffect(() => connection(floon)?.watchConversation(pane), [floon, pane]);
   return useFloons(({ floons }) => floons[floon]?.state.conversations[pane]);
 }
+
+/** Whether the paired floons were read, so that "none" means none. */
+export function useLoaded(): boolean {
+  return useFloons(({ loaded }) => loaded);
+}
