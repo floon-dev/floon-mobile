@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { toBase64 } from './bytes';
 import { publicKey } from './noise';
-import { pairingToken, prove } from './relay';
+import { pairingToken, prove, RelaySocket } from './relay';
 
 const filled = (byte: number) => new Uint8Array(32).fill(byte);
 
@@ -16,4 +16,79 @@ test('tokens are the relay’s', () => {
 test('proofs are the relay’s', () => {
   const identity = { secret: filled(3), key: publicKey(filled(3)) };
   assert.equal(toBase64(prove(identity, publicKey(filled(5)))), 'LqIYVEycB2vWh_7IRpMVGxD9mWEXMivasc-3cGwuYsU');
+});
+
+/** A WebSocket the test plays the relay for. */
+class FakeSocket {
+  static OPEN = 1;
+  static made: FakeSocket[] = [];
+  readyState = 1;
+  binaryType = '';
+  sent: unknown[] = [];
+  closed = false;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(readonly url: string) {
+    FakeSocket.made.push(this);
+  }
+  send(data: unknown) {
+    this.sent.push(typeof data === 'string' ? JSON.parse(data) : data);
+  }
+  close() {
+    this.closed = true;
+  }
+  /** What the relay says. */
+  say(message: object) {
+    this.onmessage?.({ data: JSON.stringify(message) });
+  }
+  types() {
+    return this.sent.map((message) => (message as { type?: string }).type);
+  }
+}
+
+test('a connection that stops carrying is noticed and made again', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const original = globalThis.WebSocket;
+  globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
+  try {
+    const identity = { secret: filled(3), key: publicKey(filled(3)) };
+    const relay = new RelaySocket('wss://relay.test', identity);
+    const heard: string[] = [];
+    relay.attach(toBase64(filled(9)), {
+      online: () => heard.push('online'),
+      offline: () => heard.push('offline'),
+      frame: () => {},
+    });
+    const first = FakeSocket.made.at(-1)!;
+    assert.equal(first.url, 'wss://relay.test/v1');
+    first.say({ type: 'challenge', relay: toBase64(publicKey(filled(5))) });
+    first.say({ type: 'ready' });
+    assert.deepEqual(first.types(), ['hello', 'watch']);
+
+    // Asked, the relay answers: all is well.
+    context.mock.timers.tick(20_000);
+    assert.equal(first.types().at(-1), 'ping');
+    first.say({ type: 'pong' });
+    context.mock.timers.tick(5_000);
+    assert.ok(!first.closed);
+
+    // Asked again, no answer: the connection is gone, and made again.
+    context.mock.timers.tick(15_000);
+    assert.equal(first.types().filter((type) => type === 'ping').length, 2);
+    context.mock.timers.tick(5_000);
+    assert.ok(first.closed);
+    assert.deepEqual(heard, ['offline']);
+    context.mock.timers.tick(2_000);
+    assert.notEqual(FakeSocket.made.at(-1), first);
+
+    // Woken while connected, it asks at once.
+    const second = FakeSocket.made.at(-1)!;
+    second.say({ type: 'challenge', relay: toBase64(publicKey(filled(5))) });
+    second.say({ type: 'ready' });
+    relay.wake();
+    assert.equal(second.types().at(-1), 'ping');
+  } finally {
+    globalThis.WebSocket = original;
+  }
 });

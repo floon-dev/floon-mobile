@@ -2,7 +2,10 @@
 // with through it. It proves the app's key, tells the relay which floons
 // the app works with, and passes frames to and from each, as floon's
 // relay protocol says (crates/relay/src/wire.rs). It connects again after
-// a loss, waiting longer each time, up to half a minute.
+// a loss, waiting longer each time, up to half a minute. As a phone's
+// network changes under it without a word, it asks the relay now and then,
+// and when the app comes back to the front, whether the connection still
+// carries, and connects again if not.
 
 import { blake2s } from '@noble/hashes/blake2.js';
 import { x25519 } from '@noble/curves/ed25519.js';
@@ -30,12 +33,17 @@ type FromRelay =
   | { type: 'ready' }
   | { type: 'online'; key: string }
   | { type: 'offline'; key: string }
+  | { type: 'pong' }
   | { type: 'error'; code: string; message: string };
 
 const PROOF_CONTEXT = utf8('floon relay v1 hello');
 const TOKEN_CONTEXT = utf8('floon relay v1 pairing token');
 const KEY_LENGTH = 32;
 const LONGEST_WAIT = 30_000;
+/** How often the app asks whether the connection still carries. */
+const CHECK_EVERY = 20_000;
+/** How long the relay may take to answer, before the connection counts as gone. */
+const ANSWER_WITHIN = 5_000;
 
 /** The proof that the app holds `identity`'s secret, for `challenge`. */
 export function prove(identity: Identity, challenge: Uint8Array): Uint8Array {
@@ -58,6 +66,9 @@ export class RelaySocket {
   private retry: ReturnType<typeof setTimeout> | null = null;
   /** The relay said the app's key connected elsewhere: it waits to be woken, rather than take it back. */
   private replaced = false;
+  private checks: ReturnType<typeof setInterval> | null = null;
+  /** Running while the relay owes an answer. */
+  private unanswered: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     readonly url: string,
@@ -93,7 +104,8 @@ export class RelaySocket {
 
   /** Connects now if it is not, e.g. when the app comes back to the foreground. */
   wake() {
-    if (this.peers.size === 0 || this.socket) return;
+    if (this.peers.size === 0) return;
+    if (this.socket) return this.check();
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
     this.replaced = false;
@@ -114,6 +126,9 @@ export class RelaySocket {
     socket.binaryType = 'arraybuffer';
     this.socket = socket;
     socket.onmessage = ({ data }) => {
+      // Whatever comes shows the connection carries.
+      if (this.unanswered) clearTimeout(this.unanswered);
+      this.unanswered = null;
       if (typeof data === 'string') this.receive(JSON.parse(data) as FromRelay);
       else this.frame(new Uint8Array(data as ArrayBuffer));
     };
@@ -132,6 +147,7 @@ export class RelaySocket {
       case 'ready':
         this.ready = true;
         this.wait = 1000;
+        this.checks = setInterval(() => this.check(), CHECK_EVERY);
         for (const peer of this.peers.values()) peer.ready?.();
         return this.sendWatched();
       case 'online':
@@ -140,6 +156,8 @@ export class RelaySocket {
       case 'offline':
         this.online.delete(message.key);
         return this.peers.get(message.key)?.offline();
+      case 'pong':
+        return;
       case 'error':
         if (message.code === 'replaced') this.replaced = true;
         for (const listener of this.errors) listener(message.code);
@@ -150,6 +168,27 @@ export class RelaySocket {
     if (frame.length <= KEY_LENGTH) return;
     const from = toBase64(frame.subarray(0, KEY_LENGTH));
     this.peers.get(from)?.frame(frame.subarray(KEY_LENGTH));
+  }
+
+  /** Asks the relay to answer; without an answer soon, connects again. */
+  private check() {
+    const socket = this.socket;
+    if (!socket || !this.ready || this.unanswered) return;
+    this.tell({ type: 'ping' });
+    this.unanswered = setTimeout(() => {
+      this.unanswered = null;
+      socket.close();
+      // A dead connection may take long to say it closed.
+      this.lost(socket);
+    }, ANSWER_WITHIN);
+  }
+
+  /** Stops asking whether the connection carries. */
+  private stopChecks() {
+    if (this.checks) clearInterval(this.checks);
+    if (this.unanswered) clearTimeout(this.unanswered);
+    this.checks = null;
+    this.unanswered = null;
   }
 
   private sendWatched() {
@@ -164,6 +203,7 @@ export class RelaySocket {
 
   private lost(socket: WebSocket) {
     if (this.socket !== socket) return;
+    this.stopChecks();
     this.socket = null;
     this.ready = false;
     this.online.clear();
@@ -179,6 +219,7 @@ export class RelaySocket {
   private close() {
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
+    this.stopChecks();
     const socket = this.socket;
     this.socket = null;
     this.ready = false;
