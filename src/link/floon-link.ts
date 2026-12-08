@@ -3,6 +3,8 @@
 // carries the protocol's messages as JSON.
 
 import { fromBase64, fromUtf8, utf8 } from './bytes';
+import type { ServerMessage } from '@/protocol';
+
 import type { Connect } from './link';
 import { Channel, Handshake, Kind, type Random } from './noise';
 import { type Identity, relayAt } from './relay';
@@ -42,19 +44,25 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
         events.state('offline');
       },
       frame(body) {
+        let message: ServerMessage | null = null;
         try {
           if (body[0] === Kind.accept && handshake) {
             channel = handshake.finish(body.subarray(1)).channel;
             handshake = null;
-            events.state('open');
           } else if (body[0] === Kind.data && channel) {
-            const message = channel.open(body.subarray(1));
-            if (message) events.message(JSON.parse(fromUtf8(message)));
+            const plain = channel.open(body.subarray(1));
+            if (!plain) return;
+            message = JSON.parse(fromUtf8(plain)) as ServerMessage;
+          } else {
+            return;
           }
         } catch {
           // Not floon's, or out of step: start over.
-          start();
+          return start();
         }
+        // What the app does with it is not the channel's concern.
+        if (message) events.message(message);
+        else events.state('open');
       },
     });
     events.state('connecting');
