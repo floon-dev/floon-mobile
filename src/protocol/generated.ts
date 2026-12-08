@@ -417,6 +417,10 @@ export type GitRequest = {
       repository: string;
       request: "incoming";
     }
+  | {
+      repository: string;
+      request: "outgoing";
+    }
 );
 /**
  * Whose changes a diff shows.
@@ -960,6 +964,24 @@ export type ResultOf_HistoryOrString =
       Err: string;
     };
 /**
+ * Which way commits go between a branch and its remote branch, as of the
+ * last fetch.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Direction".
+ */
+export type Direction =
+  | {
+      incoming: {
+        upstream: string;
+      };
+    }
+  | {
+      outgoing: {
+        upstream?: string | null;
+      };
+    };
+/**
  * What a request changes, for showing that it runs and what failed.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -1212,6 +1234,10 @@ export type GitRequest1 =
   | {
       repository: string;
       request: "incoming";
+    }
+  | {
+      repository: string;
+      request: "outgoing";
     };
 /**
  * A change of the sender's [`View`](model::View): what it shows, not
@@ -1990,8 +2016,9 @@ export interface Branches {
 }
 /**
  * The commits of a branch, newest first, for looking through them; or
- * those incoming: those of the branch's upstream it lacks, which an
- * update brings in.
+ * only those that one side has of a branch and the remote branch it goes
+ * with: incoming, which an update brings in, or outgoing, which a push
+ * sends.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "History".
@@ -2007,10 +2034,10 @@ export interface History {
    */
   commits: CommitInfo[];
   /**
-   * For incoming commits, the upstream they come from, e.g.
-   * `origin/main`, as of the last fetch.
+   * Which way the commits listed go, where they are incoming or
+   * outgoing; `None` for all of a branch's.
    */
-  incoming_from?: string | null;
+  direction?: Direction | null;
   /**
    * Older commits are not listed.
    */
