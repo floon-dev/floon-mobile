@@ -3,12 +3,12 @@
 // output, and notes in between.
 
 import { memo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Entry, ToolState } from '@/protocol';
 
 import { makeStyles } from './styles';
-import { mono, radius, space, type Theme, type, useTheme } from './theme';
+import { radius, space, type Theme, type, useTheme } from './theme';
 
 export const EntryView = memo(function EntryView({ entry }: { entry: Entry }) {
   const styles = useStyles();
@@ -77,9 +77,9 @@ const TOOL_MARKS: Record<ToolState, string> = { running: '●', done: '✓', fai
 function toolColor(theme: Theme, state: ToolState): string {
   switch (state) {
     case 'running':
-      return theme.accent;
+      return theme.working;
     case 'done':
-      return theme.success;
+      return theme.done;
     case 'failed':
       return theme.danger;
     case 'denied':
@@ -91,27 +91,27 @@ const useStyles = makeStyles((theme) => ({
   promptRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingLeft: space.xxl + space.l },
   prompt: {
     flexShrink: 1,
-    backgroundColor: theme.accent,
+    backgroundColor: theme.prompt,
     borderRadius: radius.l,
     borderBottomRightRadius: radius.s / 2,
     paddingVertical: space.s + 2,
     paddingHorizontal: space.m + 2,
     gap: space.xs,
   },
-  promptText: { ...type.body, color: theme.onAccent },
-  images: { ...type.caption, color: theme.onAccent, opacity: 0.8 },
+  promptText: { ...type.body, color: theme.onPrompt },
+  images: { ...type.caption, color: theme.onPrompt, opacity: 0.7 },
   reply: { ...type.body, color: theme.text },
   tool: { gap: space.xs },
   toolLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
   toolMark: { ...type.footnote, width: 14, textAlign: 'center' },
   toolName: { ...type.footnote, fontWeight: '600', color: theme.text },
-  toolSummary: { ...type.footnote, ...mono, flex: 1, color: theme.secondary },
+  toolSummary: { ...type.code, flex: 1, color: theme.secondary },
   output: {
-    ...type.caption,
-    ...mono,
-    fontWeight: '400',
-    color: theme.secondary,
-    backgroundColor: theme.raised,
+    ...type.code,
+    color: theme.code.text,
+    backgroundColor: theme.code.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.code.border,
     borderRadius: radius.s,
     padding: space.s,
     marginLeft: 14 + space.s,

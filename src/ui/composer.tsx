@@ -3,7 +3,7 @@
 
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { makeStyles } from './styles';
 import { radius, space, type, useTheme } from './theme';
@@ -49,7 +49,7 @@ export function Composer({ working, onSend, onStop }: Props) {
           pressed ? styles.pressed : null,
         ]}
       >
-        <Text style={styles.buttonText}>{stop ? '■' : '↑'}</Text>
+        <Text style={[styles.buttonText, stop ? styles.stopText : null]}>{stop ? '■' : '↑'}</Text>
       </Pressable>
     </View>
   );
@@ -63,7 +63,7 @@ const useStyles = makeStyles((theme) => ({
     paddingHorizontal: space.m,
     paddingVertical: space.s,
     backgroundColor: theme.background,
-    borderTopWidth: 0.5,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.separator,
   },
   input: {
@@ -82,12 +82,13 @@ const useStyles = makeStyles((theme) => ({
     width: 40,
     height: 40,
     borderRadius: radius.pill,
-    backgroundColor: theme.accent,
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stop: { backgroundColor: theme.text },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.7 },
-  buttonText: { fontSize: 18, fontWeight: '700', color: theme.background },
+  buttonText: { fontSize: 18, fontWeight: '700', color: theme.onPrimary },
+  stopText: { color: theme.background },
 }));

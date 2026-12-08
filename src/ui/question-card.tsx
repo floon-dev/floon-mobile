@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Question } from '@/protocol';
 
 import { makeStyles } from './styles';
-import { mono, radius, space, type } from './theme';
+import { radius, space, type } from './theme';
 
 interface Props {
   question: Question;
@@ -60,17 +60,18 @@ const useStyles = makeStyles((theme) => ({
       padding: space.l,
       gap: space.m,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.attention,
+      borderColor: theme.needs,
     },
     detail: {
-      ...type.footnote,
-      ...mono,
-      color: theme.secondary,
-      backgroundColor: theme.raised,
+      ...type.code,
+      color: theme.code.text,
+      backgroundColor: theme.code.background,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.code.border,
       borderRadius: radius.s,
       padding: space.m,
     },
-    question: { ...type.title, color: theme.text },
+    question: { ...type.question, color: theme.text },
     options: { gap: space.s },
     option: {
       borderRadius: radius.m,
@@ -78,8 +79,8 @@ const useStyles = makeStyles((theme) => ({
       paddingHorizontal: space.l,
       backgroundColor: theme.raised,
     },
-    primary: { backgroundColor: theme.accent },
+    primary: { backgroundColor: theme.primary },
     pressed: { opacity: 0.7 },
     optionText: { ...type.callout, color: theme.text, textAlign: 'center' },
-    primaryText: { color: theme.onAccent, fontWeight: '600' },
+    primaryText: { color: theme.onPrimary, fontWeight: '600' },
 }));

@@ -3,7 +3,7 @@
 
 import { FlashList } from '@shopify/flash-list';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { Agent } from '@/floon/agents';
 import { connection } from '@/floon/connections';
@@ -112,17 +112,17 @@ const useStyles = makeStyles((theme) => ({
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    paddingHorizontal: space.l + space.l,
+    paddingHorizontal: space.l + space.xs,
     paddingTop: space.xl,
     paddingBottom: space.s,
   },
-  headingText: { ...type.section, color: theme.secondary },
+  headingText: { ...type.heading, color: theme.text },
   note: { ...type.footnote, color: theme.secondary },
   questionItem: { paddingHorizontal: space.l, paddingBottom: space.m },
-  asker: { ...type.caption, color: theme.attention },
+  asker: { ...type.caption, color: theme.needs },
   group: { marginHorizontal: space.l, overflow: 'hidden', backgroundColor: theme.surface },
   groupFirst: { borderTopLeftRadius: radius.m, borderTopRightRadius: radius.m },
   groupLast: { borderBottomLeftRadius: radius.m, borderBottomRightRadius: radius.m },
-  separator: { height: 0.5, backgroundColor: theme.separator, marginLeft: space.l + 4 + space.m },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginLeft: space.l + 4 + space.m },
   empty: { ...type.callout, color: theme.secondary, paddingHorizontal: space.l + space.l },
 }));
