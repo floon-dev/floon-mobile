@@ -1,0 +1,72 @@
+// What the app knows of one floon, built from floon's messages by
+// `reduce`: pure, so that it is the same however messages arrive.
+
+import type {
+  Activity,
+  AgentSessions,
+  Conversation,
+  Overview,
+  PaneId,
+  ServerMessage,
+  View,
+  Workspace,
+} from '@/protocol';
+import { applyConversation } from '@/protocol';
+import type { LinkState } from '@/link/link';
+
+export interface FloonState {
+  link: LinkState;
+  /** floon's version, once it welcomed the app. */
+  version?: string;
+  /** What needs an update, when floon refused the app. */
+  refused?: 'floon_too_old' | 'client_too_old';
+  workspace?: Workspace;
+  view?: View;
+  activity?: Activity;
+  overview?: Overview;
+  sessions?: AgentSessions;
+  /** The conversations of the panes watched; `null` where there is none. */
+  conversations: Record<PaneId, Conversation | null>;
+}
+
+export const initialState: FloonState = { link: 'connecting', conversations: {} };
+
+/** `state` after `message`. Parts that did not change stay the same objects. */
+export function reduce(state: FloonState, message: ServerMessage): FloonState {
+  if ('welcome' in message) {
+    return { ...state, version: message.welcome.floon, refused: undefined };
+  }
+  if ('refused' in message) {
+    return { ...state, refused: message.refused.reason };
+  }
+  if (!('event' in message)) {
+    return state;
+  }
+  const event = message.event;
+  switch (event.type) {
+    case 'model':
+      return { ...state, workspace: event.workspace, view: event.view };
+    case 'activity':
+      return { ...state, activity: event.activity };
+    case 'overview':
+      return { ...state, overview: event.overview };
+    case 'sessions':
+      return { ...state, sessions: event.sessions };
+    case 'conversation': {
+      const before = state.conversations[event.pane] ?? undefined;
+      const after = event.update ? applyConversation(before, event.update) : null;
+      return { ...state, conversations: { ...state.conversations, [event.pane]: after } };
+    }
+    default:
+      // Events for floon's own interface (files, git, screenshots), and
+      // those that are not state (attention, errors).
+      return state;
+  }
+}
+
+/** `state` with the conversations of panes no longer watched dropped. */
+export function keepConversations(state: FloonState, panes: Set<PaneId>): FloonState {
+  const kept = Object.entries(state.conversations).filter(([pane]) => panes.has(pane));
+  if (kept.length === Object.keys(state.conversations).length) return state;
+  return { ...state, conversations: Object.fromEntries(kept) };
+}
