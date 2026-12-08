@@ -35,9 +35,10 @@ npx expo lint
 npm test                # the link's tests, in Node
 ```
 
-The camera needs a development build (`npx expo run:android`, or
-`eas build --profile development`); in Expo Go and in the browser, paste
-the pairing link instead. In a browser the app keeps its key in local
+The app needs a development build: `npm run android` builds and installs
+it on a device or emulator (with JDK 17 and the Android SDK, `ANDROID_HOME`
+set), or `eas build --profile development` in the cloud. In the browser
+(`npm run web`), paste the pairing link instead of scanning it. In a browser the app keeps its key in local
 storage, which is good enough to try it, not to use it.
 
 The protocol's types come from floon's JSON schemas; after floon's
