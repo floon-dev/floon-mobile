@@ -15,9 +15,15 @@ export interface Floon {
 
 interface Floons {
   floons: Record<string, Floon>;
+  /** Whether the paired floons were read from the secure store. */
+  loaded: boolean;
 }
 
-export const useFloons = create<Floons>(() => ({ floons: {} }));
+export const useFloons = create<Floons>(() => ({ floons: {}, loaded: false }));
+
+export function setLoaded() {
+  useFloons.setState({ loaded: true });
+}
 
 /** Adds a floon, or renames one known. */
 export function addFloon(id: string, name: string) {
@@ -33,5 +39,14 @@ export function updateFloon(id: string, change: (state: FloonState) => FloonStat
     if (!floon) return {};
     const state = change(floon.state);
     return state === floon.state ? {} : { floons: { ...floons, [id]: { ...floon, state } } };
+  });
+}
+
+/** Forgets floon `id`. */
+export function removeFloon(id: string) {
+  useFloons.setState(({ floons }) => {
+    if (!floons[id]) return {};
+    const { [id]: _, ...rest } = floons;
+    return { floons: rest };
   });
 }

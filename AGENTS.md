@@ -25,11 +25,12 @@ npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — re
 npx expo start              # start the dev server
 npx expo lint               # lint
 npx tsc --noEmit            # typecheck
+npm test                    # the link's tests (src/**/*.test.ts, in Node)
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint, typecheck and the tests before declaring any task done. `src/link` stays plain TypeScript without React Native, so that its tests run in Node; its fixed values are checked by floon's tests too (`crates/relay/src/wire.rs`, `crates/remote/src/noise.rs`).
 
 ## Navigation & Routing
 
