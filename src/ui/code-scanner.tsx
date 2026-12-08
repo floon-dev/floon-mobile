@@ -31,7 +31,8 @@ function SystemScanner({ onCode }: Props) {
     });
     return () => subscription.remove();
   }, [onCode]);
-  const scan = () => void CameraView.launchScanner({ barcodeTypes: ['qr'] });
+  // Closing the scanner rejects; the screen stays, to scan again or paste.
+  const scan = () => void CameraView.launchScanner({ barcodeTypes: ['qr'] }).catch(() => {});
   // Open it at once: that is why the user came.
   useEffect(scan, []);
   return <Button kind="primary" title="Scan the code" onPress={scan} />;

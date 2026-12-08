@@ -4,6 +4,7 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles } from './styles';
 import { radius, space, type, useTheme } from './theme';
@@ -18,6 +19,8 @@ export function Composer({ working, onSend, onStop }: Props) {
   const styles = useStyles();
   const theme = useTheme();
   const [text, setText] = useState('');
+  // Clear of the home indicator or gesture bar; the keyboard covers them.
+  const { bottom } = useSafeAreaInsets();
   const written = text.trim().length > 0;
   const stop = working && !written;
   const press = () => {
@@ -27,7 +30,7 @@ export function Composer({ working, onSend, onStop }: Props) {
     setText('');
   };
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingBottom: space.s + bottom }]}>
       <TextInput
         style={styles.input}
         value={text}

@@ -2,7 +2,9 @@
 
 import { FlashList } from '@shopify/flash-list';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { connection } from '@/floon/connections';
@@ -22,8 +24,12 @@ export default function AgentScreen() {
   const styles = useStyles();
   const link = connection(floon);
   const question = agent?.activity.question;
+  // The screen starts below the header, and the composer keeps clear of
+  // the bottom inset, which the keyboard covers: it rises that much less.
+  const header = useHeaderHeight();
+  const { bottom } = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.screen}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={header - bottom} style={styles.screen}>
       <Stack.Screen
         options={{
           headerTransparent: false,
