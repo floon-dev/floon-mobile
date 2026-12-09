@@ -1,7 +1,8 @@
 // An agent's reply, its Markdown drawn: paragraphs, headings, lists, code,
-// quotes and tables, in the app's type and colors. Parsed once per text.
+// quotes and tables, in the app's type and colors. Parsed once per text; a
+// long one shows as plain text first, and drawn once the app is idle.
 
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useCopy } from '@/ui/kit/copy';
@@ -13,7 +14,14 @@ import { type Block, type Inline, openable, parseMarkdown, textLength } from './
 
 export const MarkdownView = memo(function MarkdownView({ text }: { text: string }) {
   const styles = useStyles();
-  const parsed = useMemo(() => parseMarkdown(text), [text]);
+  const parsed = useBlocks(text);
+  if (!parsed) {
+    return (
+      <Text style={styles.text} selectable>
+        {text}
+      </Text>
+    );
+  }
   return (
     <View style={styles.blocks}>
       {parsed.map((block, index) => (
@@ -22,6 +30,40 @@ export const MarkdownView = memo(function MarkdownView({ text }: { text: string 
     </View>
   );
 });
+
+/**
+ * Replies longer than this, in characters, show as plain text first and
+ * are parsed once the app is idle: parsing tens of kilobytes holds up
+ * scrolling and typing for a moment.
+ */
+const PARSE_LATER = 4000;
+
+/** Long replies parsed lately, kept so that scrolling back to them does not parse them again. */
+const parsedLately = new Map<string, Block[]>();
+const KEEP_PARSED = 64;
+
+function parseKept(text: string): Block[] {
+  const kept = parsedLately.get(text);
+  parsedLately.delete(text);
+  const blocks = kept ?? parseMarkdown(text);
+  parsedLately.set(text, blocks);
+  if (parsedLately.size > KEEP_PARSED) parsedLately.delete(parsedLately.keys().next().value as string);
+  return blocks;
+}
+
+/** The blocks of `text`; `undefined` while a long one waits to be parsed. */
+function useBlocks(text: string): Block[] | undefined {
+  const now = text.length <= PARSE_LATER || parsedLately.has(text);
+  const immediate = useMemo(() => (now ? parseKept(text) : undefined), [text, now]);
+  // Rows are used again for other replies: what was parsed is kept with its text.
+  const [later, setLater] = useState<{ text: string; blocks: Block[] }>();
+  useEffect(() => {
+    if (now) return;
+    const idle = requestIdleCallback(() => setLater({ text, blocks: parseKept(text) }));
+    return () => cancelIdleCallback(idle);
+  }, [text, now]);
+  return immediate ?? (later?.text === text ? later.blocks : undefined);
+}
 
 function BlockView({ block }: { block: Block }) {
   const styles = useStyles();
