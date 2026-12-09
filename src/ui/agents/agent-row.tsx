@@ -6,11 +6,11 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { Agent } from '@/floon/hooks';
 import { AGENT_NAMES } from '@/protocol';
-
-import { RowStatus } from './status-dot';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
 import { STATUS_WORDS } from '@/ui/words';
+
+import { RowStatus } from './status-dot';
 
 interface Props {
   agent: Agent;

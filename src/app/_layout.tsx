@@ -9,9 +9,9 @@ import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { connectAll } from '@/floon/actions';
 import { loadAppearance } from '@/phone/appearance';
 import { loadLaunches } from '@/phone/launches';
-import { connectAll } from '@/floon/actions';
 import { useFonts } from '@/ui/kit/fonts';
 import { makeStyles } from '@/ui/kit/styles';
 import { FONTS, useTheme } from '@/ui/kit/theme';

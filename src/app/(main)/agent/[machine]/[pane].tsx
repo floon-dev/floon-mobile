@@ -2,22 +2,22 @@
 
 import { useLocalSearchParams } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
-import { useEffect, useState } from 'react';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { answer, interrupt, prompt } from '@/floon/actions';
-import { rememberAgent } from '@/phone/last-agent';
 import { useAgent, useAttachmentLimits, useConversation } from '@/floon/hooks';
+import { rememberAgent } from '@/phone/last-agent';
 import { AGENT_NAMES } from '@/protocol';
+import { StatusDot } from '@/ui/agents/status-dot';
 import { Composer } from '@/ui/conversation/composer';
 import { ConversationList } from '@/ui/conversation/conversation-list';
 import { QuestionCard } from '@/ui/conversation/question-card';
-import { StatusDot } from '@/ui/agents/status-dot';
-import { attempt } from '@/ui/kit/tell';
 import { makeStyles } from '@/ui/kit/styles';
+import { attempt } from '@/ui/kit/tell';
 import { space, type } from '@/ui/kit/theme';
 import { STATUS_WORDS, statusSentence } from '@/ui/words';
 

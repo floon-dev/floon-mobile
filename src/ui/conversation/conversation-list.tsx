@@ -9,9 +9,9 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { Conversation, Entry } from '@/protocol';
+import { StatusDot } from '@/ui/agents/status-dot';
 import { Contained } from '@/ui/kit/crash-view';
 import { ArrowDownIcon } from '@/ui/kit/icons';
-import { StatusDot } from '@/ui/agents/status-dot';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
 

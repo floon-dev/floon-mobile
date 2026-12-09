@@ -7,10 +7,10 @@ import { memo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import type { DiffLine, FileChange } from '@/protocol';
-
-import { segments } from './diff';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type } from '@/ui/kit/theme';
+
+import { segments } from './diff';
 
 export const DiffView = memo(function DiffView({ change }: { change: FileChange }) {
   const styles = useStyles();

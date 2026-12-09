@@ -2,10 +2,10 @@
 // floon and connects to it.
 
 import { type Invite, pairWith, type PairingStage } from '@/link/pairing';
-
-import { connect } from './connections';
 import { deviceHello, deviceIdentity, random } from '@/phone/device';
 import { keepFloon, type SavedFloon } from '@/phone/saved';
+
+import { connect } from './connections';
 
 export { type Invite, readInvite } from '@/link/pairing';
 

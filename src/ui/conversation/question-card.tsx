@@ -4,7 +4,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Question } from '@/protocol';
-
 import { tap } from '@/ui/kit/haptics';
 import { makeStyles } from '@/ui/kit/styles';
 import { PRESSED_OPACITY, radius, space, type } from '@/ui/kit/theme';

@@ -1,6 +1,7 @@
 // What the app knows of one floon, built from floon's messages by
 // `reduce`: pure, so that it is the same however messages arrive.
 
+import type { LinkState } from '@/link/link';
 import type {
   Activity,
   AgentSessions,
@@ -13,7 +14,6 @@ import type {
   Workspace,
 } from '@/protocol';
 import { applyConversation } from '@/protocol';
-import type { LinkState } from '@/link/link';
 
 export interface FloonState {
   link: LinkState;

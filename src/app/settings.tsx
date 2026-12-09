@@ -6,11 +6,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appearance';
 import { useMachines } from '@/floon/hooks';
+import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appearance';
+import { LinkState } from '@/ui/agents/link-state';
 import { ChoiceRow } from '@/ui/kit/choice-row';
 import { AppearanceIcon, LockIcon, MachineIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
-import { LinkState } from '@/ui/agents/link-state';
 import { Group, ListRow } from '@/ui/kit/list';
 import { Sheet } from '@/ui/kit/sheet';
 import { makeStyles } from '@/ui/kit/styles';
@@ -25,14 +25,14 @@ const APPEARANCES: { appearance: Appearance; label: string }[] = [
 export default function Settings() {
   const styles = useStyles();
   const theme = useTheme();
-  const floons = useMachines();
+  const machines = useMachines();
   const appearance = useAppearance();
   const [choosing, setChoosing] = useState(false);
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
       <Group heading="Machines">
-        {floons.map((machine) => (
+        {machines.map((machine) => (
           <ListRow
             key={machine.id}
             icon={<MachineIcon color={theme.secondary} />}

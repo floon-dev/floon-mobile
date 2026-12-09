@@ -5,12 +5,12 @@ import { ActivityIndicator, Text } from 'react-native';
 
 import type { Offered } from '@/floon/hooks';
 import { AGENT_NAMES, type Status } from '@/protocol';
-
 import { ListRow } from '@/ui/kit/list';
-import { RowStatus } from './status-dot';
 import { makeStyles } from '@/ui/kit/styles';
 import { type } from '@/ui/kit/theme';
 import { ago } from '@/ui/time';
+
+import { RowStatus } from './status-dot';
 
 interface Props {
   offered: Offered;

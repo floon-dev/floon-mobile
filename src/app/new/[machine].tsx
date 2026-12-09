@@ -13,14 +13,14 @@ import { useMachines, useStartChoices } from '@/floon/hooks';
 import { recallLaunches, rememberLaunch } from '@/phone/launches';
 import { AGENT_NAMES, type AgentKind, type Launch, type ProjectId } from '@/protocol';
 import { AgentChoice } from '@/ui/agents/agent-choice';
+import { SessionRow } from '@/ui/agents/session-row';
+import { WhereSheet } from '@/ui/agents/where-sheet';
 import { Button } from '@/ui/kit/button';
 import { ChevronDownIcon, MachineIcon } from '@/ui/kit/icons';
-import { SessionRow } from '@/ui/agents/session-row';
 import { Group, ListRow } from '@/ui/kit/list';
+import { ProjectBar } from '@/ui/kit/project-bar';
 import { makeStyles } from '@/ui/kit/styles';
 import { PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
-import { WhereSheet } from '@/ui/agents/where-sheet';
-import { ProjectBar } from '@/ui/kit/project-bar';
 
 /** Sessions shown to continue, before "more". */
 const FEW_SESSIONS = 5;
@@ -28,10 +28,10 @@ const FEW_SESSIONS = 5;
 export default function NewAgent() {
   // `pick`: no machine was asked for, so the one last started on is chosen.
   const params = useLocalSearchParams<{ machine: string; pick?: string }>();
-  const floons = useMachines();
+  const machines = useMachines();
   const [remembered] = useState(recallLaunches);
   const [machine, setMachine] = useState(() => {
-    const last = floons.find((each) => each.id === remembered.machine);
+    const last = machines.find((each) => each.id === remembered.machine);
     return params.pick && last?.link === 'open' ? last.id : params.machine;
   });
   const styles = useStyles();
@@ -76,7 +76,7 @@ export default function NewAgent() {
   };
 
   // A choice only where there is one: more machines, or more projects.
-  const choosable = floons.length > 1 || projects.length > 1;
+  const choosable = machines.length > 1 || projects.length > 1;
   const foldedSessions = !moreSessions && recent.length > FEW_SESSIONS;
   const shownSessions = foldedSessions ? recent.slice(0, FEW_SESSIONS) : recent;
 
@@ -168,7 +168,7 @@ export default function NewAgent() {
 
       <WhereSheet
         open={picking}
-        floons={floons}
+        machines={machines}
         machine={machine}
         projects={projects}
         project={project?.id}

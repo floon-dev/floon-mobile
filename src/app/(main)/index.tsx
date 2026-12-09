@@ -14,12 +14,12 @@ import { makeStyles } from '@/ui/kit/styles';
 import { space, type } from '@/ui/kit/theme';
 
 export default function Overview() {
-  const floons = useMachines();
+  const machines = useMachines();
   const agents = useAgents();
   const loaded = useLoaded();
   useRestore();
-  if (loaded && floons.length === 0) return <Welcome />;
-  return <AgentList floons={floons} agents={agents} />;
+  if (loaded && machines.length === 0) return <Welcome />;
+  return <AgentList machines={machines} agents={agents} />;
 }
 
 function Welcome() {

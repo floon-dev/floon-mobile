@@ -16,6 +16,9 @@ import { radius, space, type, useTheme } from '@/ui/kit/theme';
 /** The menu's height, to place it above the message or else below. */
 const MENU = 48;
 
+/** How long "Copied" shows before the menu closes. */
+const COPIED_FOR = 400;
+
 interface Place {
   /** The menu's. */
   top: number;
@@ -79,7 +82,7 @@ export function MessageMenu({ text, label, children }: { text: string; label: st
               icon={copied ? <CheckIcon color={theme.done} size={18} /> : <CopyIcon color={theme.text} />}
               onPress={async () => {
                 await copy(text);
-                setTimeout(close, 400);
+                setTimeout(close, COPIED_FOR);
               }}
             />
             <View style={styles.divider} />

@@ -6,18 +6,18 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
 import type { AgentAddress } from '@/phone/last-agent';
-import { MenuIcon } from '@/ui/kit/icons';
 import { SidePanel } from '@/ui/agents/side-panel';
+import { MenuIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { FONTS, space, useTheme } from '@/ui/kit/theme';
 
 export default function MainLayout() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const floons = useMachines();
+  const machines = useMachines();
   const loaded = useLoaded();
   // Before the first pairing there is nothing to switch to.
-  const paired = !loaded || floons.length > 0;
+  const paired = !loaded || machines.length > 0;
   return (
     <Drawer
       backBehavior="none"

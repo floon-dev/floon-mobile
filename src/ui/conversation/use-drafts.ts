@@ -10,6 +10,9 @@ import { tell } from '@/ui/kit/tell';
 
 import type { Source } from './attach-sheet';
 
+/** How long a sheet takes to close on iOS, which opens no picker until it has. */
+const SHEET_CLOSES_WITHIN = 350;
+
 export function useDrafts(limits: AttachmentLimits | undefined) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
 
@@ -18,8 +21,7 @@ export function useDrafts(limits: AttachmentLimits | undefined) {
     if (!limits) return;
     const room = limits.files - drafts.length;
     if (room <= 0) return Alert.alert(`At most ${limits.files} files go with a prompt`);
-    // iOS opens no picker while a sheet is still closing.
-    if (Platform.OS === 'ios') await new Promise((done) => setTimeout(done, 350));
+    if (Platform.OS === 'ios') await new Promise((done) => setTimeout(done, SHEET_CLOSES_WITHIN));
     try {
       const picked =
         source === 'camera'

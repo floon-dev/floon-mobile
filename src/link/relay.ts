@@ -7,8 +7,8 @@
 // and when the app comes back to the front, whether the connection still
 // carries, and connects again if not.
 
-import { blake2s } from '@noble/hashes/blake2.js';
 import { x25519 } from '@noble/curves/ed25519.js';
+import { blake2s } from '@noble/hashes/blake2.js';
 
 import { concat, fromBase64, toBase64, utf8 } from './bytes';
 

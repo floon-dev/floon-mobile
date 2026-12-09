@@ -6,10 +6,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 
 import { useCopy } from '@/ui/kit/copy';
 import { CheckIcon, CopyIcon } from '@/ui/kit/icons';
-
-import { type Block, type Inline, openable, parseMarkdown, textLength } from './markdown';
 import { makeStyles } from '@/ui/kit/styles';
 import { PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
+
+import { type Block, type Inline, openable, parseMarkdown, textLength } from './markdown';
 
 export const MarkdownView = memo(function MarkdownView({ text }: { text: string }) {
   const styles = useStyles();

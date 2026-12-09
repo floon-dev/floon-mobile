@@ -8,18 +8,18 @@ import { memo, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import type { Entry, FileChange, ToolState } from '@/protocol';
+import { useCopy } from '@/ui/kit/copy';
+import { CheckIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
+import { makeStyles } from '@/ui/kit/styles';
+import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
 
 import { type Item, type ToolsItem, toolNames } from './conversation';
-import { useCopy } from '@/ui/kit/copy';
 import { totals } from './diff';
 import { DiffView } from './diff-view';
-import { CheckIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
 import { MarkdownView } from './markdown-view';
 import { MessageMenu } from './message-menu';
 import { PromptFiles } from './prompt-files';
 import { ToolStateIcon } from './tool-state-icon';
-import { makeStyles } from '@/ui/kit/styles';
-import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
 
 export const ItemView = memo(function ItemView({ item }: { item: Item }) {
   switch (item.type) {

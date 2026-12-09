@@ -9,15 +9,15 @@ import * as Sharing from 'expo-sharing';
 import { createContext, memo, use, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { useKeptFile } from '@/floon/hooks';
 import { keptFile } from '@/floon/actions';
+import { useKeptFile } from '@/floon/hooks';
 import type { PromptFile } from '@/protocol';
-
 import { FileIcon, PhotosIcon } from '@/ui/kit/icons';
-import { ImageViewer, type Shown } from './image-viewer';
 import { makeStyles } from '@/ui/kit/styles';
 import { tell } from '@/ui/kit/tell';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
+
+import { ImageViewer, type Shown } from './image-viewer';
 
 /** The floon whose conversation is shown, for fetching its files. */
 export const ShownMachine = createContext('');

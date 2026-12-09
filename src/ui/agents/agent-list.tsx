@@ -9,17 +9,17 @@ import { answer } from '@/floon/actions';
 import type { Agent, Machine } from '@/floon/hooks';
 import type { AgentAddress } from '@/phone/last-agent';
 import { AGENT_NAMES } from '@/protocol';
-
-import { AgentRow } from './agent-row';
-import { MachineIcon } from '@/ui/kit/icons';
-import { NewAgentButton } from './new-agent-button';
 import { QuestionCard } from '@/ui/conversation/question-card';
-import { attempt } from '@/ui/kit/tell';
-import { SectionHeading } from '@/ui/kit/section-heading';
+import { MachineIcon } from '@/ui/kit/icons';
 import { useGroupStyles } from '@/ui/kit/list';
+import { SectionHeading } from '@/ui/kit/section-heading';
 import { makeStyles } from '@/ui/kit/styles';
+import { attempt } from '@/ui/kit/tell';
 import { space, type, useTheme } from '@/ui/kit/theme';
 import { LINK_WORDS, STATUS_WORDS } from '@/ui/words';
+
+import { AgentRow } from './agent-row';
+import { NewAgentButton } from './new-agent-button';
 
 type Item =
   | { kind: 'heading'; key: string; title: string; note?: string; machine: boolean; first: boolean }
@@ -28,7 +28,7 @@ type Item =
   | { kind: 'empty'; key: string; text: string };
 
 interface Props {
-  floons: Machine[];
+  machines: Machine[];
   agents: Agent[];
   /** The side panel's list, else the overview's. */
   panel?: boolean;
@@ -38,8 +38,8 @@ interface Props {
   onOpen?(): void;
 }
 
-export function AgentList({ floons, agents, panel = false, open, onOpen }: Props) {
-  const data = useMemo(() => items(floons, agents, panel), [floons, agents, panel]);
+export function AgentList({ machines, agents, panel = false, open, onOpen }: Props) {
+  const data = useMemo(() => items(machines, agents, panel), [machines, agents, panel]);
   const styles = useStyles();
   return (
     <FlashList
@@ -70,14 +70,14 @@ export function AgentList({ floons, agents, panel = false, open, onOpen }: Props
 }
 
 /** The rows of the list. */
-function items(floons: Machine[], agents: Agent[], panel: boolean): Item[] {
+function items(machines: Machine[], agents: Agent[], panel: boolean): Item[] {
   const list: Item[] = [];
   const asking = panel ? [] : agents.filter((agent) => agent.activity.question);
   if (asking.length > 0) {
     list.push({ kind: 'heading', key: 'needs-you', title: STATUS_WORDS.needs_input, machine: false, first: true });
     for (const agent of asking) list.push({ kind: 'question', key: `q-${agent.machine}-${agent.pane}`, agent });
   }
-  for (const machine of floons) {
+  for (const machine of machines) {
     const own = agents.filter((agent) => agent.machine === machine.id);
     const note = machine.link === 'open' ? undefined : LINK_WORDS[machine.link];
     list.push({

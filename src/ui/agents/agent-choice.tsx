@@ -4,7 +4,6 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AGENT_NAMES, type AgentKind } from '@/protocol';
-
 import { makeStyles } from '@/ui/kit/styles';
 import { PRESSED_OPACITY, radius, space, type } from '@/ui/kit/theme';
 

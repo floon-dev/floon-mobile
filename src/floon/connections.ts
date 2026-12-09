@@ -5,10 +5,10 @@ import { AppState } from 'react-native';
 
 import { floonLink } from '@/link/floon-link';
 import { wakeRelays } from '@/link/relay';
-
-import { type Client, Connection, type FloonStore } from './connection';
 import { deviceHello, deviceIdentity, random } from '@/phone/device';
 import { forgetFloon, labelFloon, type SavedFloon, savedFloons } from '@/phone/saved';
+
+import { type Client, Connection, type FloonStore } from './connection';
 import { forgetSelections } from './selectors';
 import { addFloon, removeFloon, setLoaded, updateFloon, useFloons } from './store';
 

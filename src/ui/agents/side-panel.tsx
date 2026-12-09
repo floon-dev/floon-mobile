@@ -7,12 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAgents, useMachines } from '@/floon/hooks';
 import type { AgentAddress } from '@/phone/last-agent';
-
-import { AgentList } from './agent-list';
 import { SettingsIcon } from '@/ui/kit/icons';
-import { NewAgentButton } from './new-agent-button';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
+
+import { AgentList } from './agent-list';
+import { NewAgentButton } from './new-agent-button';
 
 interface Props {
   /** The agent open, marked in the list; where a new one starts. */
@@ -24,7 +24,7 @@ export function SidePanel({ open, close }: Props) {
   const styles = useStyles();
   const theme = useTheme();
   const { top, bottom } = useSafeAreaInsets();
-  const floons = useMachines();
+  const machines = useMachines();
   const agents = useAgents();
   const go = (to: () => void) => {
     close();
@@ -37,7 +37,7 @@ export function SidePanel({ open, close }: Props) {
         <NewAgentButton near={open?.machine} onPress={close} />
       </View>
       <View style={styles.list}>
-        <AgentList floons={floons} agents={agents} panel open={open} onOpen={close} />
+        <AgentList machines={machines} agents={agents} panel open={open} onOpen={close} />
       </View>
       <Pressable
         accessibilityRole="button"

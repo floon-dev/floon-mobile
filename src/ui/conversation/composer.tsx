@@ -12,8 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Draft } from '@/phone/attachments';
 import type { Attachment, AttachmentLimits } from '@/protocol';
-import { CloseIcon, FileIcon, PlusIcon, SendIcon, StopIcon } from '@/ui/kit/icons';
 import { tap } from '@/ui/kit/haptics';
+import { CloseIcon, FileIcon, PlusIcon, SendIcon, StopIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { tell } from '@/ui/kit/tell';
 import { DISABLED_OPACITY, PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';

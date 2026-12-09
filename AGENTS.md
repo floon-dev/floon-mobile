@@ -9,6 +9,7 @@ This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's
   - `src/floon`: what the app knows of its floons: the connection (`Connection.ask` for requests that wait for an answer), the store, pure state and selectors, tested in Node.
   - `src/phone`: what belongs to this phone: its key, secure storage, the paired floons kept, the appearance, what the user last opened and started, the file pickers.
   - `src/ui`: `kit/` (theme, styles, buttons, lists, sheets, haptics, alerts), `conversation/`, `agents/`, `pairing/`, and `words.ts`, `time.ts`.
+  - `src/ui/kit` imports nothing outside itself: what is about floon's protocol (how an agent is doing, a tool call went, a machine is connected) lives in `agents/` and `conversation/`.
   - `src/app`: screens, only layout and navigation.
   - Screens and components use `src/floon` only through `hooks.ts` (reading) and `actions.ts` (doing); they may use `src/phone` directly.
 - A machine's id is `machine` in code (params, fields, routes). "floon" is the product and the protocol's peer: the store's `Floon`, `FloonState`, `SavedFloon`.
@@ -18,6 +19,7 @@ This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's
 - Pressed buttons, cards and icons fade to `PRESSED_OPACITY`, what cannot be pressed to `DISABLED_OPACITY`; pressed rows darken to `theme.raised`. Text sizes come from `type`.
 - Haptics go through `src/ui/kit/haptics.ts` (`tap`, `hold`, `success`); errors reach the user through `src/ui/kit/tell.ts` (`tell`, `attempt`), titled with what did not happen. Messages name the machine, not "floon".
 - Components with more than three props declare `interface Props`; smaller ones type their props inline.
+- Delays and durations are named constants that say what they wait for. Imports are sorted by ESLint (`import/order`; `npx eslint src --fix`).
 - Performance first: subscribe components to the smallest slice of state they show, keep unchanged objects identical so memoized rows skip rendering, use FlashList for lists, and run animations on the UI thread (Reanimated).
 - Styles come from `src/ui/kit/theme.ts` through `makeStyles`; no literal colors in components.
 

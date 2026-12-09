@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 
 import { useMachines } from '@/floon/hooks';
-
 import { PlusIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { DISABLED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';

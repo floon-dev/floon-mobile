@@ -6,7 +6,6 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { type Machine, projectsOf } from '@/floon/hooks';
 import type { Project, ProjectId } from '@/protocol';
-
 import { ChoiceRow } from '@/ui/kit/choice-row';
 import { ProjectBar } from '@/ui/kit/project-bar';
 import { SectionHeading } from '@/ui/kit/section-heading';
@@ -20,7 +19,7 @@ const MANY_PROJECTS = 7;
 
 interface Props {
   open: boolean;
-  floons: Machine[];
+  machines: Machine[];
   machine: string;
   projects: Project[];
   project?: ProjectId;
@@ -41,11 +40,11 @@ export function WhereSheet(props: Props) {
   };
   return (
     <Sheet open={props.open} onClose={close}>
-      {props.floons.length > 1 ? (
+      {props.machines.length > 1 ? (
         <>
           <SectionHeading style={styles.heading}>Machine</SectionHeading>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.machines}>
-            {props.floons.map((machine) => (
+            {props.machines.map((machine) => (
               <MachineCard
                 key={machine.id}
                 machine={machine}

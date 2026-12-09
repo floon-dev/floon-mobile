@@ -2,9 +2,9 @@
 // floon is online, a handshake opens an encrypted channel, which then
 // carries the protocol's messages as JSON.
 
-import { fromBase64, fromUtf8, utf8 } from './bytes';
 import type { ServerMessage } from '@/protocol';
 
+import { fromBase64, fromUtf8, utf8 } from './bytes';
 import type { Connect } from './link';
 import { Channel, Handshake, Kind, type Random } from './noise';
 import { type Identity, relayAt } from './relay';

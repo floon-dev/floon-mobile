@@ -2,6 +2,7 @@
 // The animation runs on the UI thread and never draws React again.
 
 import { useEffect } from 'react';
+import { Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -10,8 +11,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-
-import { Text, View } from 'react-native';
 
 import type { Status } from '@/protocol';
 import { makeStyles } from '@/ui/kit/styles';
