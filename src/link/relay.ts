@@ -36,7 +36,9 @@ type FromRelay =
   | { type: 'pong' }
   | { type: 'error'; code: string; message: string };
 
-const PROOF_CONTEXT = utf8('floon relay v1 hello');
+// Since v2 a proof names the relay's host, so that a relay cannot pass on
+// to another a proof made for it.
+const PROOF_CONTEXT = utf8('floon relay v2 hello');
 const TOKEN_CONTEXT = utf8('floon relay v1 pairing token');
 const KEY_LENGTH = 32;
 const LONGEST_WAIT = 30_000;
@@ -45,10 +47,25 @@ const CHECK_EVERY = 20_000;
 /** How long the relay may take to answer, before the connection counts as gone. */
 const ANSWER_WITHIN = 5_000;
 
-/** The proof that the app holds `identity`'s secret, for `challenge`. */
-export function prove(identity: Identity, challenge: Uint8Array): Uint8Array {
+/** The proof that the app holds `identity`'s secret, for `challenge` from the relay at `host` (see `hostOf`). */
+export function prove(identity: Identity, challenge: Uint8Array, host: string): Uint8Array {
   const shared = x25519.getSharedSecret(identity.secret, challenge);
-  return blake2s(concat(PROOF_CONTEXT, challenge, identity.key), { key: shared });
+  return blake2s(concat(PROOF_CONTEXT, challenge, identity.key, utf8(host)), { key: shared });
+}
+
+/**
+ * The host of a relay's address (`wss://relay.example:8443/…`) as a proof
+ * names it: in lower case, without the default ports, as floon reads it
+ * (crates/relay/src/wire.rs, `host`).
+ */
+export function hostOf(url: string): string {
+  const rest = url.includes('://') ? url.slice(url.indexOf('://') + 3) : url;
+  const authority = rest.split(/[/?#]/)[0] ?? '';
+  const host = authority
+    .slice(authority.lastIndexOf('@') + 1)
+    .trim()
+    .toLowerCase();
+  return host.replace(/:(443|80)$/, '');
 }
 
 /** The token of a pairing invite, made from its secret. */
@@ -135,19 +152,25 @@ export class RelaySocket {
       // Whatever comes shows the connection carries.
       if (this.unanswered) clearTimeout(this.unanswered);
       this.unanswered = null;
-      if (typeof data === 'string') this.receive(JSON.parse(data) as FromRelay);
-      else this.frame(new Uint8Array(data as ArrayBuffer));
+      // What the relay sends is not trusted: what cannot be read ends the connection, not the app.
+      try {
+        if (typeof data === 'string') this.receive(JSON.parse(data) as FromRelay);
+        else this.frame(new Uint8Array(data as ArrayBuffer));
+      } catch {
+        socket.close();
+      }
     };
     socket.onclose = () => this.lost(socket);
     socket.onerror = () => socket.close();
   }
 
-  private receive(message: FromRelay) {
+  private receive(message: FromRelay | null) {
+    if (typeof message !== 'object' || message === null) return this.socket?.close();
     switch (message.type) {
       case 'challenge': {
         const challenge = fromBase64(message.relay);
-        if (!challenge) return this.socket?.close();
-        const proof = prove(this.identity, challenge);
+        if (challenge?.length !== KEY_LENGTH) return this.socket?.close();
+        const proof = prove(this.identity, challenge, hostOf(this.url));
         return this.tell({ type: 'hello', key: toBase64(this.identity.key), proof: toBase64(proof) }, true);
       }
       case 'ready':

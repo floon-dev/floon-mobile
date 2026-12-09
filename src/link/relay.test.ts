@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { toBase64 } from './bytes';
 import { publicKey } from './noise';
-import { pairingToken, prove, RelaySocket } from './relay';
+import { hostOf, pairingToken, prove, RelaySocket } from './relay';
 
 const filled = (byte: number) => new Uint8Array(32).fill(byte);
 
@@ -15,7 +15,17 @@ test('tokens are the relay’s', () => {
 
 test('proofs are the relay’s', () => {
   const identity = { secret: filled(3), key: publicKey(filled(3)) };
-  assert.equal(toBase64(prove(identity, publicKey(filled(5)))), 'LqIYVEycB2vWh_7IRpMVGxD9mWEXMivasc-3cGwuYsU');
+  const proof = prove(identity, publicKey(filled(5)), 'relay.example');
+  assert.equal(toBase64(proof), 'Yam5H3L-bMO285oWalI2UFomj5d5glOhi_CsflFdKNc');
+});
+
+// As floon reads them (crates/relay/src/wire.rs).
+test('hosts are read as the relay reads them', () => {
+  assert.equal(hostOf('wss://Relay.Example/v1'), 'relay.example');
+  assert.equal(hostOf('wss://relay.example:443'), 'relay.example');
+  assert.equal(hostOf('ws://127.0.0.1:8797/'), '127.0.0.1:8797');
+  assert.equal(hostOf('ws://[::1]:8797'), '[::1]:8797');
+  assert.equal(hostOf('wss://user@relay.example/v1'), 'relay.example');
 });
 
 /** A WebSocket the test plays the relay for. */
@@ -115,6 +125,28 @@ test('who attaches to a connection that is ready already hears it is', async () 
   } finally {
     // Detached from every floon, it closes, and its timers stop.
     for (const end of detach) end();
+    globalThis.WebSocket = original;
+  }
+});
+
+test('what a relay sends that cannot be read ends the connection, not the app', () => {
+  const original = globalThis.WebSocket;
+  globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
+  const identity = { secret: filled(3), key: publicKey(filled(3)) };
+  try {
+    for (const data of [
+      'not json',
+      'null',
+      JSON.stringify({ type: 'challenge', relay: toBase64(filled(5).subarray(1)) }),
+    ]) {
+      const relay = new RelaySocket('wss://relay.test', identity);
+      const detach = relay.attach(toBase64(filled(9)), { online: () => {}, offline: () => {}, frame: () => {} });
+      const socket = FakeSocket.made.at(-1)!;
+      assert.doesNotThrow(() => socket.onmessage?.({ data }));
+      assert.ok(socket.closed, data);
+      detach();
+    }
+  } finally {
     globalThis.WebSocket = original;
   }
 });

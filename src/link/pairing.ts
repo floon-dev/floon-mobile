@@ -32,6 +32,9 @@ export function readInvite(text: string): Invite | null {
   return { relay: address, floon, secret: secretBytes };
 }
 
+/** The most of floon's name the app takes. */
+const LONGEST_NAME = 64;
+
 /** How pairing goes. */
 export type PairingStage =
   | { stage: 'connecting' }
@@ -102,7 +105,8 @@ export function pairWith(invite: Invite, pairer: Pairer, report: (stage: Pairing
           const done = handshake.finish(body.subarray(1));
           handshake = null;
           channel = done.channel;
-          name = ((JSON.parse(fromUtf8(done.payload)) as { name?: unknown }).name as string) || name;
+          const said = (JSON.parse(fromUtf8(done.payload)) as { name?: unknown } | null)?.name;
+          if (typeof said === 'string' && said.trim()) name = said.trim().slice(0, LONGEST_NAME);
           // The user decides now, without a hurry.
           clearTimeout(timeout);
           report({ stage: 'compare', code: done.code, name });

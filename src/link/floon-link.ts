@@ -53,6 +53,7 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
             const plain = channel.open(body.subarray(1));
             if (!plain) return;
             message = JSON.parse(fromUtf8(plain)) as ServerMessage;
+            if (typeof message !== 'object' || message === null) return;
           } else {
             return;
           }
@@ -61,8 +62,13 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
           return start();
         }
         // What the app does with it is not the channel's concern.
-        if (message) events.message(message);
-        else events.state('open');
+        if (!message) return events.state('open');
+        try {
+          events.message(message);
+        } catch (error) {
+          // A message the app does not understand is passed over, not fatal.
+          console.warn('A message from floon was not understood:', error);
+        }
       },
     });
     events.state('connecting');
