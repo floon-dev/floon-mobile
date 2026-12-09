@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { loadAppearance } from '@/phone/appearance';
+import { loadLaunches } from '@/phone/launches';
 import { connectAll } from '@/floon/actions';
 import { useFonts } from '@/ui/kit/fonts';
 import { makeStyles } from '@/ui/kit/styles';
@@ -25,13 +26,14 @@ export default function Layout() {
   const theme = useTheme();
   const styles = useStyles();
   const fonts = useFonts();
-  // The splash also waits for the appearance chosen, so the first screen shows in it.
-  const [appearance, setAppearance] = useState(false);
+  // The splash also waits for what this phone keeps: the appearance chosen, so
+  // the first screen shows in it, and what was last started, to start it again.
+  const [kept, setKept] = useState(false);
   useEffect(() => {
     void connectAll();
-    void loadAppearance().then(() => setAppearance(true));
+    void Promise.all([loadAppearance(), loadLaunches()]).then(() => setKept(true));
   }, []);
-  const ready = fonts && appearance;
+  const ready = fonts && kept;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);

@@ -10,7 +10,8 @@ import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appear
 import { useMachines } from '@/floon/hooks';
 import { ChoiceRow } from '@/ui/kit/choice-row';
 import { AppearanceIcon, LockIcon, MachineIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
-import { Group, LinkState, ListRow } from '@/ui/kit/list';
+import { LinkState } from '@/ui/agents/link-state';
+import { Group, ListRow } from '@/ui/kit/list';
 import { Sheet } from '@/ui/kit/sheet';
 import { makeStyles } from '@/ui/kit/styles';
 import { space, type, useTheme } from '@/ui/kit/theme';

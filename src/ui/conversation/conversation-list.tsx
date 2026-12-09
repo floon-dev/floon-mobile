@@ -11,7 +11,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Conversation, Entry } from '@/protocol';
 import { Contained } from '@/ui/kit/crash-view';
 import { ArrowDownIcon } from '@/ui/kit/icons';
-import { StatusDot } from '@/ui/kit/status-dot';
+import { StatusDot } from '@/ui/agents/status-dot';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
 

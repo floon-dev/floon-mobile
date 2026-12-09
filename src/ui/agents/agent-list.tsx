@@ -6,7 +6,8 @@ import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
 import { answer } from '@/floon/actions';
-import type { Agent, AgentAddress, Machine } from '@/floon/hooks';
+import type { Agent, Machine } from '@/floon/hooks';
+import type { AgentAddress } from '@/phone/last-agent';
 import { AGENT_NAMES } from '@/protocol';
 
 import { AgentRow } from './agent-row';

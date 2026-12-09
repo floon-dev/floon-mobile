@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { LinkState } from '@/link/link';
-import type { Launches } from '@/phone/launches';
 import { type SavedFloon, savedFloons } from '@/phone/saved';
 import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId } from '@/protocol';
 
@@ -18,7 +17,6 @@ import { useFloons } from './store';
 
 export type { Agent } from './agents';
 export type { KeptFile } from './kept-files';
-export type { AgentAddress } from '@/phone/last-agent';
 export type { Offered } from './sessions';
 export { projectsOf } from './sessions';
 export type { Machine } from './selectors';
@@ -112,6 +110,16 @@ export function useKeptFile(machine: string, id: string, load = true): KeptFile 
   return file.of === of ? file : NOT_YET;
 }
 
+/** What the user started before, to choose it again: on this machine, and on any. */
+export interface StartedBefore {
+  /** The project last started in on this machine. */
+  project?: ProjectId;
+  /** How many agents of each kind were started. */
+  agents: Partial<Record<AgentKind, number>>;
+  /** The kind last started. */
+  agent?: AgentKind;
+}
+
 /**
  * What there is to start on `machine`, for the New agent screen: its
  * projects, those worked in lately first; its agents, those started most
@@ -120,18 +128,18 @@ export function useKeptFile(machine: string, id: string, load = true): KeptFile 
  */
 export function useStartChoices(
   machine: string,
-  remembered: Launches,
+  before: StartedBefore,
   chosenProject?: ProjectId,
   chosenAgent?: AgentKind,
 ) {
   const { name, link, workspace, overview, sessions, activity } = useFloonSources(machine);
   const projects = useMemo(
-    () => byRecent(projectsOf({ workspace, overview }), sessions, remembered.projects[machine]),
-    [workspace, overview, sessions, remembered, machine],
+    () => byRecent(projectsOf({ workspace, overview }), sessions, before.project),
+    [workspace, overview, sessions, before.project],
   );
   const project = projects.find((each) => each.id === chosenProject) ?? projects[0];
-  const installed = useMemo(() => byUse(sessions?.installed ?? [], remembered.agents), [sessions, remembered]);
-  const agent = [chosenAgent, remembered.agent, installed[0]].find(
+  const installed = useMemo(() => byUse(sessions?.installed ?? [], before.agents), [sessions, before.agents]);
+  const agent = [chosenAgent, before.agent, installed[0]].find(
     (each): each is AgentKind => !!each && installed.includes(each),
   );
   const recent = useMemo(

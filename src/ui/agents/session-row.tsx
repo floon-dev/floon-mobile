@@ -7,7 +7,7 @@ import type { Offered } from '@/floon/hooks';
 import { AGENT_NAMES, type Status } from '@/protocol';
 
 import { ListRow } from '@/ui/kit/list';
-import { RowStatus } from '@/ui/kit/status-dot';
+import { RowStatus } from './status-dot';
 import { makeStyles } from '@/ui/kit/styles';
 import { type } from '@/ui/kit/theme';
 import { ago } from '@/ui/time';

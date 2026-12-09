@@ -35,8 +35,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import type { ToolState } from '@/protocol';
-
 interface Props {
   color: string;
   size?: number;
@@ -133,17 +131,18 @@ export function ArrowDownIcon({ color, size = 20 }: Props) {
   return <ArrowDown color={color} size={size} strokeWidth={2.25} />;
 }
 
-const TOOL_ICONS = { done: Check, failed: X, denied: Ban } as const;
-
-/** How a tool call went: running, turning, or done, failed, or denied by the user. */
-export function ToolStateIcon({ state, color, size = 14 }: Props & { state: ToolState }) {
-  if (state === 'running') return <Spinner color={color} size={size} />;
-  const Icon = TOOL_ICONS[state];
-  return <Icon color={color} size={size} strokeWidth={2.5} />;
+/** Something failed. */
+export function CrossIcon({ color, size = 14 }: Props) {
+  return <X color={color} size={size} strokeWidth={2.5} />;
 }
 
-/** A turning circle, turned on the UI thread. */
-function Spinner({ color, size }: Required<Props>) {
+/** Something was not allowed. */
+export function BanIcon({ color, size = 14 }: Props) {
+  return <Ban color={color} size={size} strokeWidth={2.5} />;
+}
+
+/** A turning circle, turned on the UI thread: something under way. */
+export function SpinnerIcon({ color, size = 14 }: Props) {
   const turn = useSharedValue(0);
   useEffect(() => {
     turn.value = withRepeat(withTiming(360, { duration: 900, easing: Easing.linear }), -1, false);

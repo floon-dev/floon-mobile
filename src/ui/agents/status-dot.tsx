@@ -11,13 +11,26 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import type { Status } from '@/protocol';
-
 import { Text, View } from 'react-native';
 
-import { makeStyles } from './styles';
-import { radius, space, statusColor, type, useTheme } from './theme';
+import type { Status } from '@/protocol';
+import { makeStyles } from '@/ui/kit/styles';
+import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
 import { STATUS_WORDS } from '@/ui/words';
+
+/** The color that says how an agent is doing. */
+export function statusColor(theme: Theme, status: Status): string {
+  switch (status) {
+    case 'needs_input':
+      return theme.needs;
+    case 'working':
+      return theme.working;
+    case 'ready':
+      return theme.done;
+    default:
+      return theme.secondary;
+  }
+}
 
 export function StatusDot({ status, size = 10 }: { status: Status; size?: number }) {
   const theme = useTheme();

@@ -7,7 +7,8 @@ import { Alert, ScrollView, Text, TextInput } from 'react-native';
 
 import { removeMachine, renameMachine } from '@/floon/actions';
 import { projectsOf, useMachine, usePairing } from '@/floon/hooks';
-import { Group, LinkState, ListRow } from '@/ui/kit/list';
+import { LinkState } from '@/ui/agents/link-state';
+import { Group, ListRow } from '@/ui/kit/list';
 import { makeStyles } from '@/ui/kit/styles';
 import { space, type, useTheme } from '@/ui/kit/theme';
 import { busyWords } from '@/ui/words';

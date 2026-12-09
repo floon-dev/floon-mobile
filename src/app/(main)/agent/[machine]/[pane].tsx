@@ -15,7 +15,7 @@ import { AGENT_NAMES } from '@/protocol';
 import { Composer } from '@/ui/conversation/composer';
 import { ConversationList } from '@/ui/conversation/conversation-list';
 import { QuestionCard } from '@/ui/conversation/question-card';
-import { StatusDot } from '@/ui/kit/status-dot';
+import { StatusDot } from '@/ui/agents/status-dot';
 import { attempt } from '@/ui/kit/tell';
 import { makeStyles } from '@/ui/kit/styles';
 import { space, type } from '@/ui/kit/theme';

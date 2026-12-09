@@ -2,12 +2,11 @@
 // the same hue reads alike in light and dark, at a lightness and chroma
 // that keep text legible on each.
 
-import type { ProjectColor } from '@/protocol';
-
 /** Hues in degrees, as in floon (crates/tui/src/theme.rs). */
 export const HUES = { accent: 278, success: 152, attention: 58, danger: 18 } as const;
 
-export const PROJECT_HUES: Record<ProjectColor, number> = {
+/** The hues projects are told apart by, named as floon names them. */
+export const PROJECT_HUES = {
   red: 22,
   orange: 48,
   amber: 72,
@@ -24,7 +23,10 @@ export const PROJECT_HUES: Record<ProjectColor, number> = {
   purple: 315,
   fuchsia: 335,
   pink: 355,
-};
+} as const;
+
+/** The name of a project's hue. */
+export type ProjectHue = keyof typeof PROJECT_HUES;
 
 /** Lightness and chroma: bright and soft on dark, deeper on light. */
 export const TONES = { dark: { lightness: 0.79, chroma: 0.12 }, light: { lightness: 0.56, chroma: 0.15 } } as const;

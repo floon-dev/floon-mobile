@@ -6,7 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAgents, useMachines } from '@/floon/hooks';
-import type { AgentAddress } from '@/floon/hooks';
+import type { AgentAddress } from '@/phone/last-agent';
 
 import { AgentList } from './agent-list';
 import { SettingsIcon } from '@/ui/kit/icons';

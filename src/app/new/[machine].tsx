@@ -40,7 +40,7 @@ export default function NewAgent() {
   const [chosenAgent, setAgent] = useState<AgentKind | undefined>();
   const { name, connected, overview, projects, project, installed, agent, recent } = useStartChoices(
     machine,
-    remembered,
+    { project: remembered.projects[machine], agents: remembered.agents, agent: remembered.agent },
     chosenProject,
     chosenAgent,
   );

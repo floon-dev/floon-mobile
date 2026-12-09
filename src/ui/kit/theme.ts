@@ -7,9 +7,7 @@
 import type { TextStyle } from 'react-native';
 import { useColorScheme } from 'react-native';
 
-import type { ProjectColor, Status } from '@/protocol';
-
-import { HUES, oklch, PROJECT_HUES, TONES } from './color';
+import { HUES, oklch, PROJECT_HUES, type ProjectHue, TONES } from './color';
 
 /** The balloon's coral, the color of the user's own actions. */
 export const CORAL = '#FF7A5C';
@@ -78,7 +76,8 @@ export interface Theme {
   viewer: string;
   onViewer: string;
   viewerBar: string;
-  project: Record<ProjectColor, string>;
+  /** The color of each project hue. */
+  project: Record<ProjectHue, string>;
 }
 
 /** A hue of floon's terminal interface, in the tone of a scheme. */
@@ -87,9 +86,9 @@ function tone(scheme: 'light' | 'dark', hue: number): string {
   return oklch(lightness, chroma, hue);
 }
 
-function projects(scheme: 'light' | 'dark'): Record<ProjectColor, string> {
+function projects(scheme: 'light' | 'dark'): Record<ProjectHue, string> {
   return Object.fromEntries(Object.entries(PROJECT_HUES).map(([name, hue]) => [name, tone(scheme, hue)])) as Record<
-    ProjectColor,
+    ProjectHue,
     string
   >;
 }
@@ -158,20 +157,6 @@ const dark: Theme = {
 /** The theme of the system's light or dark appearance. */
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
-}
-
-/** The color that says how an agent is doing. */
-export function statusColor(theme: Theme, status: Status): string {
-  switch (status) {
-    case 'needs_input':
-      return theme.needs;
-    case 'working':
-      return theme.working;
-    case 'ready':
-      return theme.done;
-    default:
-      return theme.secondary;
-  }
 }
 
 /** How far what is pressed fades: buttons, cards, icons. Rows darken to `raised` instead. */

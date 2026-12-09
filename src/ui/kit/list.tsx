@@ -9,7 +9,6 @@ import { Disclosure } from './icons';
 import { SectionHeading } from './section-heading';
 import { makeStyles } from './styles';
 import { radius, space, type, useTheme } from './theme';
-import { LINK_WORDS } from '@/ui/words';
 
 /**
  * A group's ground, corners and lines, for lists that draw its rows one by
@@ -108,23 +107,4 @@ const useStyles = makeStyles((theme) => ({
   danger: { color: theme.danger, fontWeight: '500' },
   detail: { ...type.footnote, color: theme.secondary },
   value: { ...type.callout, color: theme.secondary, flexShrink: 1, maxWidth: '60%' },
-}));
-
-/** How the app is connected to a floon: a dot and a word. */
-export function LinkState({ link }: { link: keyof typeof LINK_WORDS }) {
-  const styles = useLinkStyles();
-  const theme = useTheme();
-  const color = link === 'open' ? theme.done : link === 'connecting' ? theme.working : theme.secondary;
-  return (
-    <View style={styles.state}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={[styles.word, { color: link === 'open' ? theme.secondary : color }]}>{LINK_WORDS[link]}</Text>
-    </View>
-  );
-}
-
-const useLinkStyles = makeStyles(() => ({
-  state: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  word: { ...type.callout },
 }));

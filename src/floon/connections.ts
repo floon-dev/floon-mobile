@@ -8,7 +8,6 @@ import { wakeRelays } from '@/link/relay';
 
 import { type Client, Connection, type FloonStore } from './connection';
 import { deviceHello, deviceIdentity, random } from '@/phone/device';
-import { loadLaunches } from '@/phone/launches';
 import { forgetFloon, labelFloon, type SavedFloon, savedFloons } from '@/phone/saved';
 import { forgetSelections } from './selectors';
 import { addFloon, removeFloon, setLoaded, updateFloon, useFloons } from './store';
@@ -32,7 +31,7 @@ export async function connectAll() {
   AppState.addEventListener('change', (state) => {
     if (state === 'active') wakeRelays();
   });
-  const [floons] = await Promise.all([savedFloons(), loadLaunches()]);
+  const floons = await savedFloons();
   await Promise.all(floons.map(connect));
   setLoaded();
 }
