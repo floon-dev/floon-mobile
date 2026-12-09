@@ -44,7 +44,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint, typecheck and the tests before declaring any task done. `src/link` stays plain TypeScript without React Native, so that its tests run in Node; its fixed values are checked by floon's tests too (`crates/relay/src/wire.rs`, `crates/remote/src/noise.rs`).
+Run lint, typecheck and the tests before declaring any task done; GitHub runs the same on every push and pull request (`.github/workflows/check.yml`). `src/link` stays plain TypeScript without React Native, so that its tests run in Node; its fixed values are checked by floon's tests too (`crates/relay/src/wire.rs`, `crates/remote/src/noise.rs`).
 
 ## Navigation & Routing
 
