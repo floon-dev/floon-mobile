@@ -9,6 +9,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useMachines } from '@/floon/hooks';
 import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appearance';
 import { LinkState } from '@/ui/agents/link-state';
+import { Balloon } from '@/ui/kit/balloon';
 import { ChoiceRow } from '@/ui/kit/choice-row';
 import { AppearanceIcon, LockIcon, MachineIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
 import { Group, ListRow } from '@/ui/kit/list';
@@ -69,6 +70,9 @@ export default function Settings() {
       </Group>
 
       <View style={styles.footer}>
+        <View style={styles.balloon}>
+          <Balloon size={40} />
+        </View>
         <View style={styles.secure}>
           <LockIcon color={theme.secondary} />
           <Text style={styles.footerText}>End-to-end encrypted</Text>
@@ -98,6 +102,7 @@ export default function Settings() {
 const useStyles = makeStyles((theme) => ({
   content: { padding: space.l, paddingBottom: space.xxl * 2, gap: space.xl },
   footer: { alignItems: 'center', gap: space.xs, paddingTop: space.s },
+  balloon: { paddingBottom: space.xs },
   secure: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   footerText: { ...type.footnote, color: theme.secondary },
 }));
