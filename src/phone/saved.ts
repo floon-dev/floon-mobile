@@ -2,6 +2,7 @@
 
 import type { FloonAddress } from '@/link/floon-link';
 
+import { readSaved } from './saved-read';
 import { load, save } from './storage';
 
 const KEY = 'floons';
@@ -16,14 +17,10 @@ export interface SavedFloon extends FloonAddress {
   label?: string;
 }
 
+/** The paired floons, those kept whole. */
 export async function savedFloons(): Promise<SavedFloon[]> {
   const text = await load(KEY);
-  if (!text) return [];
-  try {
-    return JSON.parse(text) as SavedFloon[];
-  } catch {
-    return [];
-  }
+  return text ? readSaved(text) : [];
 }
 
 /** Keeps `floon`, in place of an earlier pairing with the same floon. */

@@ -34,7 +34,8 @@ export async function loadAppearance(): Promise<void> {
 /** Chooses `appearance`, and keeps the choice. */
 export function chooseAppearance(appearance: Appearance) {
   apply(appearance);
-  void save(KEY, appearance);
+  // Applied now; if it cannot be kept, the app starts in the system's next time.
+  save(KEY, appearance).catch(() => {});
 }
 
 /** The appearance chosen, for the screen that shows the choice. */

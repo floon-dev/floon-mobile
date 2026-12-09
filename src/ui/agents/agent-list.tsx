@@ -16,16 +16,10 @@ import { SectionHeading } from '@/ui/kit/section-heading';
 import { makeStyles } from '@/ui/kit/styles';
 import { attempt } from '@/ui/kit/tell';
 import { space, type, useTheme } from '@/ui/kit/theme';
-import { LINK_WORDS, STATUS_WORDS } from '@/ui/words';
 
 import { AgentRow } from './agent-row';
+import { agentListItems, type Item } from './list-items';
 import { NewAgentButton } from './new-agent-button';
-
-type Item =
-  | { kind: 'heading'; key: string; title: string; note?: string; machine: boolean; first: boolean }
-  | { kind: 'question'; key: string; agent: Agent }
-  | { kind: 'agent'; key: string; agent: Agent; first: boolean; last: boolean; project: boolean; agentKind: boolean }
-  | { kind: 'empty'; key: string; text: string };
 
 interface Props {
   machines: Machine[];
@@ -39,7 +33,7 @@ interface Props {
 }
 
 export function AgentList({ machines, agents, panel = false, open, onOpen }: Props) {
-  const data = useMemo(() => items(machines, agents, panel), [machines, agents, panel]);
+  const data = useMemo(() => agentListItems(machines, agents, panel), [machines, agents, panel]);
   const styles = useStyles();
   return (
     <FlashList
@@ -67,46 +61,6 @@ export function AgentList({ machines, agents, panel = false, open, onOpen }: Pro
       )}
     />
   );
-}
-
-/** The rows of the list. */
-function items(machines: Machine[], agents: Agent[], panel: boolean): Item[] {
-  const list: Item[] = [];
-  const asking = panel ? [] : agents.filter((agent) => agent.activity.question);
-  if (asking.length > 0) {
-    list.push({ kind: 'heading', key: 'needs-you', title: STATUS_WORDS.needs_input, machine: false, first: true });
-    for (const agent of asking) list.push({ kind: 'question', key: `q-${agent.machine}-${agent.pane}`, agent });
-  }
-  for (const machine of machines) {
-    const own = agents.filter((agent) => agent.machine === machine.id);
-    const note = machine.link === 'open' ? undefined : LINK_WORDS[machine.link];
-    list.push({
-      kind: 'heading',
-      key: `f-${machine.id}`,
-      title: machine.name,
-      note,
-      machine: true,
-      first: list.length === 0,
-    });
-    // In the panel, a row says its project and agent only where they differ.
-    const project = new Set(own.map((agent) => agent.project.id)).size > 1;
-    const agentKind = new Set(own.map((agent) => agent.activity.kind)).size > 1;
-    if (own.length === 0 && machine.link === 'open') {
-      list.push({ kind: 'empty', key: `e-${machine.id}`, text: 'No agents running' });
-    }
-    own.forEach((agent, index) =>
-      list.push({
-        kind: 'agent',
-        key: `a-${agent.machine}-${agent.pane}`,
-        agent,
-        first: index === 0,
-        last: index === own.length - 1,
-        project,
-        agentKind,
-      }),
-    );
-  }
-  return list;
 }
 
 function ListItem({

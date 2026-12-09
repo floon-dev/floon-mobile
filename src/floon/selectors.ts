@@ -20,7 +20,7 @@ export interface Machine {
 /** The machines made last, by floon. */
 const machines = new Map<string, Machine>();
 
-/** `floon` as lists show it. */
+/** A floon as lists show it: its machine. */
 export function machineOf({ id, name, state }: Floon): Machine {
   const last = machines.get(id);
   const { link, workspace, overview } = state;

@@ -7,17 +7,20 @@ import { Platform } from 'react-native';
 
 const felt = Platform.OS !== 'web';
 
+/** A phone that cannot buzz just does not: nothing the user needs to hear of. */
+const unfelt = () => {};
+
 /** A button or a choice was pressed. */
 export function tap() {
-  if (felt) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  if (felt) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(unfelt);
 }
 
 /** A long press opened something. */
 export function hold() {
-  if (felt) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  if (felt) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(unfelt);
 }
 
 /** Something the user waited for worked. */
 export function success() {
-  if (felt) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  if (felt) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(unfelt);
 }

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { Agent, Machine } from '@/floon/hooks';
+
+import { agentListItems } from './list-items';
+
+const machine = (id: string, link: Machine['link'] = 'open'): Machine => ({ id, name: id, link });
+
+function agent(machine: string, pane: string, extra: { project?: string; kind?: string; asks?: boolean } = {}) {
+  return {
+    machine,
+    pane,
+    project: { id: extra.project ?? 'p', name: extra.project ?? 'p', color: 'blue' },
+    label: pane,
+    status: extra.asks ? 'needs_input' : 'ready',
+    activity: { kind: extra.kind ?? 'claude', ...(extra.asks ? { question: { id: 'q' } } : {}) },
+  } as unknown as Agent;
+}
+
+const keys = (items: { key: string }[]) => items.map((item) => item.key);
+
+test('what asks comes first in the overview, and each machine with its agents after', () => {
+  const asking = agent('x1', 'a2', { asks: true });
+  const items = agentListItems([machine('x1')], [agent('x1', 'a1'), asking], false);
+  assert.deepEqual(keys(items), ['needs-you', 'q-x1-a2', 'f-x1', 'a-x1-a1', 'a-x1-a2']);
+  assert.equal(items[0].kind === 'heading' && items[0].first, true);
+  assert.equal(items[2].kind === 'heading' && items[2].first, false);
+});
+
+test('the panel lists no questions', () => {
+  const items = agentListItems([machine('x1')], [agent('x1', 'a1', { asks: true })], true);
+  assert.deepEqual(keys(items), ['f-x1', 'a-x1-a1']);
+});
+
+test('a connected machine without agents says so; one not connected says how it is', () => {
+  const items = agentListItems([machine('x1'), machine('x2', 'offline')], [], false);
+  assert.deepEqual(keys(items), ['f-x1', 'e-x1', 'f-x2']);
+  const offline = items[2];
+  assert.ok(offline.kind === 'heading' && offline.note);
+});
+
+test("rows say project and agent only where a machine's agents differ in them", () => {
+  const items = agentListItems(
+    [machine('x1'), machine('x2')],
+    [agent('x1', 'a1', { project: 'p1' }), agent('x1', 'a2', { project: 'p2' }), agent('x2', 'b1')],
+    true,
+  );
+  const rows = items.filter((item) => item.kind === 'agent');
+  assert.deepEqual(
+    rows.map((row) => [row.key, row.project, row.agentKind, row.first, row.last]),
+    [
+      ['a-x1-a1', true, false, true, false],
+      ['a-x1-a2', true, false, false, true],
+      ['a-x2-b1', false, false, true, true],
+    ],
+  );
+});
