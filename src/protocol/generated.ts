@@ -1630,6 +1630,12 @@ export interface AttachmentLimits {
    * The most files one prompt brings.
    */
   files: number;
+  /**
+   * The most all of one prompt's files take together, in bytes,
+   * decoded: what still fits in one message once encoded. Since
+   * floon 0.2 (no revision: a client that knows it keeps to it).
+   */
+  total?: number | null;
 }
 /**
  * One user interface's view of a [`Workspace`].

@@ -4,7 +4,17 @@
 import { useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
-import { chooseFiles, choosePhotos, type Draft, megabytes, prepare, takePhoto, tooLarge } from '@/phone/attachments';
+import {
+  checkTogether,
+  chooseFiles,
+  choosePhotos,
+  type Draft,
+  megabytes,
+  prepare,
+  takePhoto,
+  tooLarge,
+  tooMuchTogether,
+} from '@/phone/attachments';
 import type { Attachment, AttachmentLimits } from '@/protocol';
 import { tell } from '@/ui/kit/tell';
 
@@ -37,6 +47,9 @@ export function useDrafts(limits: AttachmentLimits | undefined) {
         );
       }
       const fitting = picked.filter((draft) => !large.includes(draft));
+      if (fitting.length > 0 && limits.total != null && tooMuchTogether([...drafts, ...fitting], limits)) {
+        return Alert.alert('Too large together', `The files of a prompt go up to ${megabytes(limits.total)} together.`);
+      }
       if (fitting.length > 0) setDrafts((current) => [...current, ...fitting].slice(0, limits.files));
     } catch (error) {
       tell('Could not add it', error);
@@ -51,7 +64,9 @@ export function useDrafts(limits: AttachmentLimits | undefined) {
     if (drafts.length === 0) return [];
     // Connected again to a floon that takes none.
     if (!limits) throw new Error('This machine takes no files now. Remove them to send the prompt.');
-    return Promise.all(drafts.map((draft) => prepare(draft, limits)));
+    const attachments = await Promise.all(drafts.map((draft) => prepare(draft, limits)));
+    checkTogether(attachments, limits);
+    return attachments;
   };
 
   return { drafts, pick, remove, prepareAll, clear: () => setDrafts([]) };

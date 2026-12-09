@@ -87,6 +87,23 @@ export function tooLarge(drafts: Draft[], limits: AttachmentLimits): Draft[] {
   return drafts.filter((draft) => !draft.photo && (draft.size ?? 0) > limits.bytes);
 }
 
+/** Whether the files of `drafts` whose sizes are known already take more than `limits` let all together. */
+export function tooMuchTogether(drafts: Draft[], limits: AttachmentLimits): boolean {
+  if (limits.total == null) return false;
+  const known = drafts.filter((draft) => !draft.photo).reduce((sum, draft) => sum + (draft.size ?? 0), 0);
+  return known > limits.total;
+}
+
+/** Throws if `attachments`, as sent, take more than `limits` let all together. */
+export function checkTogether(attachments: Attachment[], limits: AttachmentLimits) {
+  if (limits.total == null) return;
+  // Base64: 4 characters for 3 bytes.
+  const bytes = attachments.reduce((sum, each) => sum + Math.floor((each.data.length * 3) / 4), 0);
+  if (bytes > limits.total) {
+    throw new Error(`Together the files are larger than ${megabytes(limits.total)}. Remove some to send the prompt.`);
+  }
+}
+
 /** `draft` as it is sent: a photo smaller, as JPEG; a file as it is. */
 export async function prepare(draft: Draft, limits: AttachmentLimits): Promise<Attachment> {
   if (!draft.photo) {
