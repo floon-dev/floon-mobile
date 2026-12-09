@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { answer, interrupt, prompt } from '@/floon/actions';
 import { useAgent, useAttachmentLimits, useConversation } from '@/floon/hooks';
 import { rememberAgent } from '@/phone/last-agent';
-import { AGENT_NAMES } from '@/protocol';
+import { agentName } from '@/protocol';
 import { StatusDot } from '@/ui/agents/status-dot';
 import { Composer } from '@/ui/conversation/composer';
 import { ConversationList } from '@/ui/conversation/conversation-list';
@@ -62,7 +62,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
                   {/* Its status only when it is not just ready, as the lists say it. */}
                   {busy ? <StatusDot status={agent.status} size={6} /> : null}
                   <Text style={styles.subtitleText} numberOfLines={1}>
-                    {[busy ? STATUS_WORDS[agent.status] : '', agent.project.name, AGENT_NAMES[agent.activity.kind]]
+                    {[busy ? STATUS_WORDS[agent.status] : '', agent.project.name, agentName(agent.activity.kind)]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
@@ -86,7 +86,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           {agent && !agent.activity.session ? (
             // A new agent: its session starts with the first prompt.
             <>
-              <Text style={styles.emptyTitle}>{statusSentence(AGENT_NAMES[agent.activity.kind], agent.status)}</Text>
+              <Text style={styles.emptyTitle}>{statusSentence(agentName(agent.activity.kind), agent.status)}</Text>
               <Text style={styles.empty}>The conversation shows here from your first prompt.</Text>
             </>
           ) : (

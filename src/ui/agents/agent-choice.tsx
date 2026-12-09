@@ -3,7 +3,7 @@
 
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { AGENT_NAMES, type AgentKind } from '@/protocol';
+import { agentName, type AgentKind } from '@/protocol';
 import { makeStyles } from '@/ui/kit/styles';
 import { PRESSED_OPACITY, radius, space, type } from '@/ui/kit/theme';
 
@@ -40,7 +40,7 @@ export function AgentChoice({ installed, agent, disabled, onChoose }: Props) {
         adjustsFontSizeToFit
         minimumFontScale={0.8}
       >
-        {AGENT_NAMES[each]}
+        {agentName(each)}
       </Text>
     </Pressable>
   ));

@@ -11,7 +11,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { startAgent } from '@/floon/actions';
 import { useMachines, useStartChoices } from '@/floon/hooks';
 import { recallLaunches, rememberLaunch } from '@/phone/launches';
-import { AGENT_NAMES, type AgentKind, type Launch, type ProjectId } from '@/protocol';
+import { agentName, type AgentKind, type Launch, type ProjectId } from '@/protocol';
 import { AgentChoice } from '@/ui/agents/agent-choice';
 import { SessionRow } from '@/ui/agents/session-row';
 import { WhereSheet } from '@/ui/agents/where-sheet';
@@ -124,7 +124,7 @@ export default function NewAgent() {
             {agent ? (
               <Button
                 kind="primary"
-                title={starting === agent ? 'Starting…' : `Start ${AGENT_NAMES[agent]}`}
+                title={starting === agent ? 'Starting…' : `Start ${agentName(agent)}`}
                 loading={starting === agent}
                 disabled={!!starting}
                 onPress={() => start(agent, { type: 'agent', agent }, agent)}

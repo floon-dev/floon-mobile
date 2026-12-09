@@ -5,7 +5,7 @@ import { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Agent } from '@/floon/hooks';
-import { AGENT_NAMES } from '@/protocol';
+import { agentName } from '@/protocol';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
 import { STATUS_WORDS } from '@/ui/words';
@@ -33,7 +33,7 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
   const styles = useStyles();
   const { status } = agent;
   const needs = status === 'needs_input';
-  const detail = [project ? agent.project.name : '', kind ? AGENT_NAMES[agent.activity.kind] : '']
+  const detail = [project ? agent.project.name : '', kind ? agentName(agent.activity.kind) : '']
     .filter(Boolean)
     .join(' · ');
   return (

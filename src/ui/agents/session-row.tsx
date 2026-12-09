@@ -4,7 +4,7 @@
 import { ActivityIndicator, Text } from 'react-native';
 
 import type { Offered } from '@/floon/hooks';
-import { AGENT_NAMES, type Status } from '@/protocol';
+import { agentName, type Status } from '@/protocol';
 import { ListRow } from '@/ui/kit/list';
 import { makeStyles } from '@/ui/kit/styles';
 import { type } from '@/ui/kit/theme';
@@ -26,7 +26,7 @@ export function SessionRow({ offered, status, starting, disabled, last, onPress 
   const styles = useStyles();
   const { session } = offered;
   const branch = session.branch && !['main', 'master'].includes(session.branch) ? session.branch : null;
-  const detail = [AGENT_NAMES[session.agent], ago(session.updated), branch].filter(Boolean).join(' · ');
+  const detail = [agentName(session.agent), ago(session.updated), branch].filter(Boolean).join(' · ');
   const value = starting ? (
     <ActivityIndicator />
   ) : status === 'working' || status === 'needs_input' ? (

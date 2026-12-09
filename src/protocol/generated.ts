@@ -231,7 +231,8 @@ export type Launch =
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "AgentKind".
  */
-export type AgentKind = "claude_code" | "codex" | "gemini" | "open_code" | "aider" | "cursor_agent" | "amp" | "copilot";
+export type AgentKind =
+  ("claude_code" | "codex" | "open_code" | "aider" | "cursor_agent" | "amp" | "copilot") | "antigravity";
 /**
  * Identifies a tab.
  *
@@ -1808,7 +1809,7 @@ export interface Pane {
   name?: string | null;
   /**
    * The agent session that runs in the pane, where known: continued in
-   * it when floon starts again.
+   * it when floon starts again. Added in revision 5.
    */
   session?: SessionRef | null;
 }
@@ -2492,4 +2493,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 4;
+export const PROTOCOL_REVISION = 5;

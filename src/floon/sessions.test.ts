@@ -70,8 +70,8 @@ test('saved sessions say where one is open', () => {
 });
 
 test('the agents started most come first, the rest as floon lists them', () => {
-  assert.deepEqual(byUse(['claude_code', 'codex', 'gemini'], { gemini: 3, codex: 1 }), [
-    'gemini',
+  assert.deepEqual(byUse(['claude_code', 'codex', 'antigravity'], { antigravity: 3, codex: 1 }), [
+    'antigravity',
     'codex',
     'claude_code',
   ]);

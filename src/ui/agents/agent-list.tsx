@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 import { answer } from '@/floon/actions';
 import type { Agent, Machine } from '@/floon/hooks';
 import type { AgentAddress } from '@/phone/last-agent';
-import { AGENT_NAMES } from '@/protocol';
+import { agentName } from '@/protocol';
 import { QuestionCard } from '@/ui/conversation/question-card';
 import { MachineIcon } from '@/ui/kit/icons';
 import { useGroupStyles } from '@/ui/kit/list';
@@ -111,7 +111,7 @@ const ListItem = memo(function ListItem({
             }
             heading={
               <Text style={styles.asker} numberOfLines={1}>
-                {[agent.label, agent.project.name, AGENT_NAMES[agent.activity.kind]]
+                {[agent.label, agent.project.name, agentName(agent.activity.kind)]
                   .filter((part, index, parts) => parts.indexOf(part) === index)
                   .join(' · ')}
               </Text>

@@ -42,13 +42,18 @@ export function applyConversation(conversation: Conversation | undefined, update
 }
 
 /** An agent's product name, as floon shows it. */
-export const AGENT_NAMES: Record<AgentKind, string> = {
+const AGENT_NAMES: Record<AgentKind, string> = {
   claude_code: 'Claude Code',
   codex: 'Codex',
-  gemini: 'Gemini CLI',
+  antigravity: 'Antigravity CLI',
   open_code: 'OpenCode',
   aider: 'Aider',
   cursor_agent: 'Cursor Agent',
   amp: 'Amp',
   copilot: 'Copilot',
 };
+
+/** An agent's product name; one this app does not know yet, such as a newer floon's, by a plain word. */
+export function agentName(kind: AgentKind): string {
+  return AGENT_NAMES[kind] ?? 'Agent';
+}

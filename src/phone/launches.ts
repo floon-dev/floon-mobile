@@ -8,6 +8,8 @@ import type { AgentKind, ProjectId } from '@/protocol';
 import { load, save } from './storage';
 
 const KEY = 'launches';
+/** The kind floons before revision 5 had for Gemini CLI. */
+const GEMINI = 'gemini';
 
 export interface Launches {
   /** The machine last started on. */
@@ -30,11 +32,18 @@ export async function loadLaunches(): Promise<void> {
     const read = JSON.parse(stored) as Partial<Launches> & { floon?: unknown };
     // Kept under `floon` by earlier versions.
     const machine = read.machine ?? read.floon;
+    const agents: Record<string, number> = typeof read.agents === 'object' && read.agents ? { ...read.agents } : {};
+    // Gemini CLI, which Antigravity CLI took the place of: its starts count for Antigravity.
+    if (typeof agents[GEMINI] === 'number') {
+      agents.antigravity = (agents.antigravity ?? 0) + agents[GEMINI];
+      delete agents[GEMINI];
+    }
+    const agent: string | undefined = typeof read.agent === 'string' ? read.agent : undefined;
     launches = {
       machine: typeof machine === 'string' ? machine : undefined,
       projects: typeof read.projects === 'object' && read.projects ? read.projects : {},
-      agents: typeof read.agents === 'object' && read.agents ? read.agents : {},
-      agent: typeof read.agent === 'string' ? read.agent : undefined,
+      agents,
+      agent: (agent === GEMINI ? 'antigravity' : agent) as AgentKind | undefined,
     };
   } catch {
     // Unreadable: as if nothing was started.
