@@ -2,7 +2,8 @@
 // shows it; until then, and when it is gone, every agent at a glance.
 // Before the first pairing: what the app is for, and how to start.
 
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { Freeze } from 'react-freeze';
 import { Text, View } from 'react-native';
 
 import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
@@ -14,6 +15,16 @@ import { makeStyles } from '@/ui/kit/styles';
 import { space, type } from '@/ui/kit/theme';
 
 export default function Overview() {
+  // Out of view, behind an agent, it draws nothing until it shows again.
+  const focused = useIsFocused();
+  return (
+    <Freeze freeze={!focused}>
+      <Agents />
+    </Freeze>
+  );
+}
+
+function Agents() {
   const machines = useMachines();
   const agents = useAgents();
   const loaded = useLoaded();

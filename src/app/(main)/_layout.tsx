@@ -4,7 +4,7 @@
 import { Drawer } from 'expo-router/drawer';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
-import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
+import { useAnyMachine, useAnyWaiting, useLoaded } from '@/floon/hooks';
 import type { AgentAddress } from '@/phone/last-agent';
 import { SidePanel } from '@/ui/agents/side-panel';
 import { MenuIcon } from '@/ui/kit/icons';
@@ -14,10 +14,10 @@ import { FONTS, space, useTheme } from '@/ui/kit/theme';
 export default function MainLayout() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const machines = useMachines();
+  const anyMachine = useAnyMachine();
   const loaded = useLoaded();
   // Before the first pairing there is nothing to switch to.
-  const paired = !loaded || machines.length > 0;
+  const paired = !loaded || anyMachine;
   return (
     <Drawer
       backBehavior="none"
@@ -62,10 +62,7 @@ function openAgent(params: object | undefined): AgentAddress | undefined {
 function MenuButton({ open, onPress }: { open?: AgentAddress; onPress(): void }) {
   const theme = useTheme();
   const styles = useStyles();
-  const agents = useAgents();
-  const waiting = agents.some(
-    (agent) => agent.status === 'needs_input' && !(agent.machine === open?.machine && agent.pane === open?.pane),
-  );
+  const waiting = useAnyWaiting(open);
   return (
     <Pressable
       accessibilityRole="button"

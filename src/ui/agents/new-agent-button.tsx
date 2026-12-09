@@ -5,7 +5,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 
-import { useMachines } from '@/floon/hooks';
+import { useStartOn } from '@/floon/hooks';
 import { PlusIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { DISABLED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
@@ -13,8 +13,7 @@ import { DISABLED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme'
 export function NewAgentButton({ near, onPress }: { near?: string; onPress?(): void }) {
   const styles = useStyles();
   const theme = useTheme();
-  const connected = useMachines().filter((machine) => machine.link === 'open');
-  const startOn = connected.find((machine) => machine.id === near) ?? connected[0];
+  const startOn = useStartOn(near);
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,7 +22,7 @@ export function NewAgentButton({ near, onPress }: { near?: string; onPress?(): v
       onPress={() => {
         if (!startOn) return;
         onPress?.();
-        router.push({ pathname: '/new/[machine]', params: { machine: startOn.id, pick: '1' } });
+        router.push({ pathname: '/new/[machine]', params: { machine: startOn, pick: '1' } });
       }}
       style={({ pressed }) => [styles.new, pressed ? styles.pressed : null, startOn ? null : styles.disabled]}
     >

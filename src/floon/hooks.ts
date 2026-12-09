@@ -18,7 +18,6 @@ import { useFloons } from './store';
 export type { Agent } from './agents';
 export type { KeptFile } from './kept-files';
 export type { Offered } from './sessions';
-export { projectsOf } from './sessions';
 export type { Machine } from './selectors';
 export type { LinkState };
 
@@ -29,6 +28,34 @@ export type { LinkState };
  */
 export function useMachines(): Machine[] {
   return useFloons(useShallow(({ floons }) => Object.values(floons).map(machineOf)));
+}
+
+/** Whether the app is paired with any machine. */
+export function useAnyMachine(): boolean {
+  return useFloons(({ floons }) => Object.keys(floons).length > 0);
+}
+
+/**
+ * Whether an agent needs the user, but the one at `except`. A yes or no,
+ * so that what shows it draws again only when that changes.
+ */
+export function useAnyWaiting(except?: { machine: string; pane: PaneId }): boolean {
+  return useFloons(({ floons }) =>
+    Object.values(floons).some((floon) =>
+      agentsOfFloon(floon).some(
+        (agent) =>
+          agent.status === 'needs_input' && !(agent.machine === except?.machine && agent.pane === except?.pane),
+      ),
+    ),
+  );
+}
+
+/** The connected machine to start an agent on: `near` if it is connected, else the first that is. */
+export function useStartOn(near?: string): string | undefined {
+  return useFloons(({ floons }) => {
+    const connected = Object.values(floons).filter((floon) => floon.state.link === 'open');
+    return (connected.find((floon) => floon.id === near) ?? connected[0])?.id;
+  });
 }
 
 /** The floon `id`, as lists show it. */
@@ -133,6 +160,8 @@ export function useStartChoices(
   chosenAgent?: AgentKind,
 ) {
   const { name, link, workspace, overview, sessions, activity } = useFloonSources(machine);
+  // floon sends the saved sessions only while they are shown.
+  useEffect(() => connection(machine)?.watchSessions(), [machine]);
   const projects = useMemo(
     () => byRecent(projectsOf({ workspace, overview }), sessions, before.project),
     [workspace, overview, sessions, before.project],

@@ -2,7 +2,7 @@
 // answerable right there; in the side panel, the open agent is marked.
 
 import { FlashList } from '@shopify/flash-list';
-import { useMemo } from 'react';
+import { memo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { answer } from '@/floon/actions';
@@ -33,7 +33,7 @@ interface Props {
 }
 
 export function AgentList({ machines, agents, panel = false, open, onOpen }: Props) {
-  const data = useMemo(() => agentListItems(machines, agents, panel), [machines, agents, panel]);
+  const data = useRows(machines, agents, panel);
   const styles = useStyles();
   return (
     <FlashList
@@ -63,7 +63,16 @@ export function AgentList({ machines, agents, panel = false, open, onOpen }: Pro
   );
 }
 
-function ListItem({
+/** The rows of the list: those that did not change stay the same objects, so that they need not draw again. */
+function useRows(machines: Machine[], agents: Agent[], panel: boolean): Item[] {
+  const [last, setLast] = useState(() => ({ machines, agents, panel, items: agentListItems(machines, agents, panel) }));
+  if (last.machines === machines && last.agents === agents && last.panel === panel) return last.items;
+  const items = agentListItems(machines, agents, panel, last.items);
+  setLast({ machines, agents, panel, items });
+  return items;
+}
+
+const ListItem = memo(function ListItem({
   item,
   panel,
   selected,
@@ -134,7 +143,7 @@ function ListItem({
     case 'empty':
       return <Text style={[styles.empty, panel ? styles.panelEmpty : null]}>{item.text}</Text>;
   }
-}
+});
 
 const useStyles = makeStyles((theme) => ({
   content: { paddingTop: space.s, paddingBottom: space.xxl },

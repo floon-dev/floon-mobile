@@ -21,6 +21,8 @@ This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's
 - Components with more than three props declare `interface Props`; smaller ones type their props inline.
 - Delays and durations are named constants that say what they wait for. Imports are sorted by ESLint (`import/order`; `npx eslint src --fix`).
 - Performance first: subscribe components to the smallest slice of state they show, keep unchanged objects identical so memoized rows skip rendering, use FlashList for lists, and run animations on the UI thread (Reanimated).
+- What floon sends costs the most: frames are decrypted in JavaScript (about 2 MB/s in a debug build). Ask floon only for what a screen shows, while it shows it (`watchConversation`, `watchSessions`), never for everything always.
+- What only needs a yes or no subscribes to a yes or no (`useAnyMachine`, `useAnyWaiting`, `useStartOn`), not to every machine or agent. A screen out of view freezes (`Freeze`) rather than drawing behind another.
 - Styles come from `src/ui/kit/theme.ts` through `makeStyles`; no literal colors in components.
 
 ## Expo has changed — do not trust your training data

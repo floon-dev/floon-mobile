@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput } from 'react-native';
 
 import { removeMachine, renameMachine } from '@/floon/actions';
-import { projectsOf, useMachine, usePairing } from '@/floon/hooks';
+import { useMachine, usePairing } from '@/floon/hooks';
 import { LinkState } from '@/ui/agents/link-state';
 import { Group, ListRow } from '@/ui/kit/list';
 import { makeStyles } from '@/ui/kit/styles';
@@ -22,11 +22,10 @@ export default function Machine() {
   const [editing, setEditing] = useState(false);
   // The name typed: Android ends editing with no text when none was typed.
   const [typed, setTyped] = useState('');
-  const projects = useMemo(() => (machine ? projectsOf(machine).map((each) => each.name) : []), [machine]);
+  const projects = useMemo(() => machine?.projects.map((each) => each.name) ?? [], [machine?.projects]);
 
   if (!machine) return <Stack.Screen options={{ title: '' }} />;
-  const { overview } = machine;
-  const busy = busyWords(overview);
+  const busy = busyWords(machine);
 
   const edit = () => {
     setTyped(machine.name);

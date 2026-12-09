@@ -5,7 +5,14 @@ import type { Agent, Machine } from '@/floon/hooks';
 
 import { agentListItems } from './list-items';
 
-const machine = (id: string, link: Machine['link'] = 'open'): Machine => ({ id, name: id, link });
+const machine = (id: string, link: Machine['link'] = 'open'): Machine => ({
+  id,
+  name: id,
+  link,
+  projects: [],
+  working: 0,
+  waiting: 0,
+});
 
 function agent(machine: string, pane: string, extra: { project?: string; kind?: string; asks?: boolean } = {}) {
   return {
@@ -54,5 +61,30 @@ test("rows say project and agent only where a machine's agents differ in them", 
       ['a-x1-a2', true, false, false, true],
       ['a-x2-b1', false, false, true, true],
     ],
+  );
+});
+
+test('rows that did not change stay the same objects', () => {
+  const machines = [machine('x1')];
+  const first = agentListItems(machines, [agent('x1', 'a1'), agent('x1', 'a2')], true);
+  const changed = agent('x1', 'a2', { kind: 'codex' });
+  const second = agentListItems(
+    machines,
+    [first[1].kind === 'agent' ? first[1].agent : agent('x1', 'a1'), changed],
+    true,
+    first,
+  );
+  assert.equal(second[0], first[0]);
+  assert.notEqual(second[1], first[1], 'its neighbour now differs in agent kind');
+  assert.notEqual(second[2], first[2]);
+  const third = agentListItems(
+    machines,
+    [second[1].kind === 'agent' ? second[1].agent : changed, changed],
+    true,
+    second,
+  );
+  assert.deepEqual(
+    third.map((item, at) => item === second[at]),
+    [true, true, true],
   );
 });

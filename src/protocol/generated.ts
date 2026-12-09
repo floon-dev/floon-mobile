@@ -106,6 +106,10 @@ export type Command =
       panes: PaneId[];
       type: "watch_conversations";
     }
+  | {
+      type: "watch_sessions";
+      watch: boolean;
+    }
   | FileOp
   | {
       query: string;
@@ -1354,6 +1358,13 @@ export interface Hello {
    */
   protocol: number;
   /**
+   * The client asks for the saved agent sessions while it shows them
+   * ([`Command::WatchSessions`](crate::Command)), rather than being sent
+   * them always: a phone, which needs them only to start an agent.
+   * Added in revision 2; a floon before it sends them always.
+   */
+  sessions_on_request?: boolean;
+  /**
    * The client's own version, for floon's log.
    */
   version: string;
@@ -2427,4 +2438,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 1;
+export const PROTOCOL_REVISION = 2;

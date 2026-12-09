@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { type Machine, projectsOf } from '@/floon/hooks';
+import type { Machine } from '@/floon/hooks';
 import type { Project, ProjectId } from '@/protocol';
 import { ChoiceRow } from '@/ui/kit/choice-row';
 import { ProjectBar } from '@/ui/kit/project-bar';
@@ -98,8 +98,8 @@ export function WhereSheet(props: Props) {
 function MachineCard({ machine, chosen, onChoose }: { machine: Machine; chosen: boolean; onChoose(): void }) {
   const styles = useStyles();
   const connected = machine.link === 'open';
-  const projects = useMemo(() => projectsOf(machine).map((each) => each.name), [machine]);
-  const busy = busyWords(machine.overview);
+  const projects = useMemo(() => machine.projects.map((each) => each.name), [machine.projects]);
+  const busy = busyWords(machine);
   return (
     <Pressable
       accessibilityRole="radio"

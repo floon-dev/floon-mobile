@@ -16,6 +16,9 @@ const READ_WITHIN = 60_000;
 /** How long floon may take to open a tab. */
 const OPEN_WITHIN = 15_000;
 
+/** The revision of floon's protocol that sends the saved sessions only on request (`watch_sessions`). */
+const SESSIONS_ON_REQUEST = 2;
+
 /** How long floon may take to refuse a prompt, an answer or a stop. */
 const REFUSE_WITHIN = 30_000;
 
@@ -48,6 +51,8 @@ export class Connection {
   private readonly watched = new Map<PaneId, number>();
   /** Requests waiting for their answers, by id. */
   private readonly asked = new Map<number, Asked>();
+  /** How many screens show the saved sessions. */
+  private sessionsWatched = 0;
 
   constructor(
     readonly machine: string,
@@ -128,6 +133,17 @@ export class Connection {
     };
   }
 
+  /**
+   * Watches the saved sessions until the function returned is called: floon
+   * sends the long list, again whenever an agent works, only meanwhile.
+   */
+  watchSessions(): () => void {
+    if (this.sessionsWatched++ === 0) this.sendSessionsWatched();
+    return () => {
+      if (--this.sessionsWatched === 0) this.sendSessionsWatched();
+    };
+  }
+
   close() {
     this.link.close();
     this.giveUp();
@@ -135,7 +151,8 @@ export class Connection {
 
   private hello() {
     const { name: client, version } = this.client;
-    this.link.send({ hello: { protocol: PROTOCOL_VERSION, client, version } });
+    // The saved sessions only once asked for: floons before revision 2 send them always.
+    this.link.send({ hello: { protocol: PROTOCOL_VERSION, client, version, sessions_on_request: true } });
     if (this.watched.size > 0) this.sendWatched();
   }
 
@@ -209,6 +226,12 @@ export class Connection {
     return this.store.get(this.machine)?.state ?? initialState;
   }
 
+  /** Tells floon whether the saved sessions are watched, if it knows to send them only then. */
+  private sendSessionsWatched() {
+    if ((this.state().revision ?? 0) < SESSIONS_ON_REQUEST) return;
+    this.request({ type: 'watch_sessions', watch: this.sessionsWatched > 0 });
+  }
+
   private sendWatched() {
     this.request({ type: 'watch_conversations', panes: [...this.watched.keys()] });
   }
@@ -221,6 +244,8 @@ export class Connection {
     if (!('event' in message && message.event.type === 'attachment')) {
       this.store.update(this.machine, (state) => reduce(state, message));
     }
+    // Welcomed anew: floon knows its revision, and nothing is watched there yet.
+    if ('welcome' in message && this.sessionsWatched > 0) this.sendSessionsWatched();
     const state = this.state();
     for (const asked of [...this.asked.values()]) asked.hear(message, state);
   }

@@ -16,7 +16,7 @@ export type Item =
  * agents, or that none run. In the panel, a row says its project and agent
  * only where they differ between a machine's agents.
  */
-export function agentListItems(machines: Machine[], agents: Agent[], panel: boolean): Item[] {
+export function agentListItems(machines: Machine[], agents: Agent[], panel: boolean, previous: Item[] = []): Item[] {
   const list: Item[] = [];
   const asking = panel ? [] : agents.filter((agent) => agent.activity.question);
   if (asking.length > 0) {
@@ -51,5 +51,22 @@ export function agentListItems(machines: Machine[], agents: Agent[], panel: bool
       }),
     );
   }
-  return list;
+  return keepSame(list, previous);
+}
+
+/** `items`, those that did not change the objects they were in `previous`, so that their rows need not draw again. */
+function keepSame(items: Item[], previous: Item[]): Item[] {
+  const before = new Map(previous.map((item) => [item.key, item]));
+  return items.map((item) => {
+    const old = before.get(item.key);
+    return old && shallowEqual(old, item) ? old : item;
+  });
+}
+
+function shallowEqual(a: object, b: object): boolean {
+  const keys = Object.keys(a);
+  const other = b as Record<string, unknown>;
+  return (
+    keys.length === Object.keys(b).length && keys.every((key) => (a as Record<string, unknown>)[key] === other[key])
+  );
 }

@@ -46,7 +46,9 @@ test('says hello once the link opens', () => {
   const it = connected();
   assert.equal(it.sent.length, 0);
   it.state('open');
-  assert.deepEqual(it.sent[0], { hello: { protocol: PROTOCOL_VERSION, client: 'test', version: '1.0.0' } });
+  assert.deepEqual(it.sent[0], {
+    hello: { protocol: PROTOCOL_VERSION, client: 'test', version: '1.0.0', sessions_on_request: true },
+  });
   assert.equal(it.floon().state.link, 'open');
 });
 
@@ -122,4 +124,29 @@ test('an answer floon refuses fails with its words', async () => {
     event: { type: 'error', code: 'not_found', message: 'That question was answered.', request: request.id },
   } as ServerMessage);
   await assert.rejects(answer, /That question was answered\./);
+});
+
+test('the saved sessions are asked for while a screen shows them, of a floon that sends them only then', () => {
+  const it = connected();
+  it.state('open');
+  const watching = () =>
+    it.requests().flatMap((each) => (each.command.type === 'watch_sessions' ? [each.command.watch] : []));
+  // Watched before floon welcomed the app: asked for once it did.
+  const stop = it.connection.watchSessions();
+  assert.deepEqual(watching(), []);
+  it.receive({ welcome: { protocol: PROTOCOL_VERSION, revision: 2, floon: '0.3.0' } } as ServerMessage);
+  assert.deepEqual(watching(), [true]);
+  const again = it.connection.watchSessions();
+  stop();
+  assert.deepEqual(watching(), [true], 'still shown elsewhere');
+  again();
+  assert.deepEqual(watching(), [true, false]);
+});
+
+test('a floon before revision 2, which sends the saved sessions always, is not asked for them', () => {
+  const it = connected();
+  it.state('open');
+  it.receive({ welcome: { protocol: PROTOCOL_VERSION, revision: 1, floon: '0.2.0' } } as ServerMessage);
+  it.connection.watchSessions()();
+  assert.equal(it.requests().filter((each) => each.command.type === 'watch_sessions').length, 0);
 });
