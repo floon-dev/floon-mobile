@@ -116,6 +116,13 @@ export type Command =
       session: string;
       type: "read_earlier";
     }
+  | {
+      index: number;
+      pane: PaneId;
+      session: string;
+      tool: string;
+      type: "read_image";
+    }
   | FileOp
   | {
       query: string;
@@ -687,6 +694,12 @@ export type Event =
     }
   | {
       data: string;
+      media_type: string;
+      request: RequestId;
+      type: "image";
+    }
+  | {
+      data: string;
       file: string;
       request: RequestId;
       type: "attachment";
@@ -1095,6 +1108,12 @@ export type Entry1 =
        * in revision 1.
        */
       change?: FileChange | null;
+      /**
+       * How many images it returned: a screenshot the agent took, a
+       * picture it opened. Each is read when shown
+       * ([`Command::ReadImage`](crate::Command)). Added in revision 4.
+       */
+      images?: number;
       /**
        * The agent's name of the tool, e.g. `Bash` or `Edit`.
        */
@@ -2473,4 +2492,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 3;
+export const PROTOCOL_REVISION = 4;

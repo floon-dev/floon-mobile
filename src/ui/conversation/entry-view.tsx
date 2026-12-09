@@ -19,6 +19,7 @@ import { DiffView } from './diff-view';
 import { MarkdownView } from './markdown-view';
 import { MessageMenu } from './message-menu';
 import { PromptFiles } from './prompt-files';
+import { ToolImages } from './tool-images';
 import { ToolStateIcon } from './tool-state-icon';
 
 export const ItemView = memo(function ItemView({ item }: { item: Item }) {
@@ -56,11 +57,13 @@ function EntryView({ entry }: { entry: Entry }) {
     case 'tool':
       return (
         <ToolView
+          id={entry.id}
           name={entry.name}
           summary={entry.summary}
           state={entry.state}
           output={entry.output}
           change={entry.change}
+          images={entry.images ?? 0}
         />
       );
     case 'note':
@@ -76,15 +79,18 @@ function EntryView({ entry }: { entry: Entry }) {
 const NOTES = { compacted: 'Conversation compacted', interrupted: 'Interrupted', error: 'Error' } as const;
 
 interface Tool {
+  id: string;
   name: string;
   summary: string;
   state: ToolState;
   output?: string | null;
   change?: FileChange | null;
+  /** How many images it returned, shown under it. */
+  images: number;
 }
 
-/** A tool call: opens to what it changed in a file, else to what it returned. */
-function ToolView({ name, summary, state, output, change }: Tool) {
+/** A tool call: opens to what it changed in a file, else to what it returned; the images it returned show under it. */
+function ToolView({ id, name, summary, state, output, change, images }: Tool) {
   const styles = useStyles();
   const theme = useTheme();
   const [open, setOpen] = useState(false);
@@ -114,6 +120,7 @@ function ToolView({ name, summary, state, output, change }: Tool) {
           {output}
         </Text>
       ) : null}
+      {images > 0 ? <ToolImages tool={id} count={images} /> : null}
     </View>
   );
 }
@@ -158,6 +165,8 @@ function ToolsView({ tools }: { tools: ToolsItem['tools'] }) {
           {tools.map((tool) => (
             <ToolView
               key={tool.id}
+              id={tool.id}
+              images={0}
               name={tool.name}
               summary={tool.summary}
               state={tool.state}

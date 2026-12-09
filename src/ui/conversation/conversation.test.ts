@@ -20,6 +20,15 @@ test('tool calls that went well, one after another, fold into one row', () => {
   );
 });
 
+test('a tool call that returned images stays on its own row, to show them', () => {
+  const shot: Entry = { id: 'shot', type: 'tool', name: 'Read', summary: 'shot.png', state: 'done', images: 1 };
+  const items = conversationItems([tool('t1'), shot, tool('t2')], false);
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ['t1', 'shot', 't2'],
+  );
+});
+
 test('a finished turn ends with all it replied; a turn going on does not', () => {
   const entries = [prompt('p'), reply('r1', 'one'), tool('t'), reply('r2', 'two'), prompt('q'), reply('r3')];
   const working = conversationItems(entries, true);

@@ -9,15 +9,15 @@ import { type SavedFloon, savedFloons } from '@/phone/saved';
 import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId } from '@/protocol';
 
 import type { Agent } from './agents';
-import { READS_EARLIER } from './connection';
+import { READS_EARLIER, READS_IMAGES } from './connection';
 import { connection } from './connections';
-import { type KeptFile, keptFile } from './kept-files';
+import { type KeptFile, keptFile, toolImage, type ToolImageAddress } from './kept-files';
 import { agentsOfFloon, type Machine, machineOf } from './selectors';
 import { byRecent, byUse, projectsOf, recentSessions } from './sessions';
 import { useFloons } from './store';
 
 export type { Agent } from './agents';
-export type { KeptFile } from './kept-files';
+export type { KeptFile, ToolImageAddress } from './kept-files';
 export type { Offered } from './sessions';
 export type { Machine } from './selectors';
 export type { LinkState };
@@ -112,6 +112,11 @@ export function useReadsEarlier(machine: string): boolean {
   return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_EARLIER);
 }
 
+/** Whether `machine`'s floon sends the images tools returned. */
+export function useReadsImages(machine: string): boolean {
+  return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_IMAGES);
+}
+
 /** Whether the paired floons were read, so that "none" means none. */
 export function useLoaded(): boolean {
   return useFloons(({ loaded }) => loaded);
@@ -140,6 +145,24 @@ export function useKeptFile(machine: string, id: string, load = true): KeptFile 
       current = false;
     };
   }, [machine, id, of, load]);
+  return file.of === of ? file : NOT_YET;
+}
+
+/** The image a tool returned, fetched while shown; `{ failed: true }` if floon could not send it. */
+export function useToolImage(machine: string, image: ToolImageAddress): KeptFile {
+  const [file, setFile] = useState<KeptFile & { of?: string }>({ failed: false });
+  const { pane, session, tool, index } = image;
+  const of = `${machine}\n${session}\n${tool}\n${index}`;
+  useEffect(() => {
+    let current = true;
+    toolImage(machine, { pane, session, tool, index }).then(
+      (kept) => current && setFile({ of, uri: kept.uri, failed: false }),
+      () => current && setFile({ of, failed: true }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [machine, pane, session, tool, index, of]);
   return file.of === of ? file : NOT_YET;
 }
 

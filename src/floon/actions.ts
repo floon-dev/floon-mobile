@@ -10,7 +10,7 @@ import { paneWithSession } from './sessions';
 import { useFloons } from './store';
 
 export { connectAll, forget as removeMachine, rename as renameMachine } from './connections';
-export { keptFile } from './kept-files';
+export { keptFile, toolImage } from './kept-files';
 export { pair, type Pairing, readInvite } from './pair';
 
 /** Reads a page of the entries before `before` of the conversation in `pane`, into what the app knows of it. */

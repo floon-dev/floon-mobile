@@ -22,6 +22,9 @@ const SESSIONS_ON_REQUEST = 2;
 /** The revision of floon's protocol that reads a conversation's earlier entries (`read_earlier`). */
 export const READS_EARLIER = 3;
 
+/** The revision from which floon sends the images tools returned (`read_image`). */
+export const READS_IMAGES = 4;
+
 /** How long floon may take to refuse a prompt, an answer or a stop. */
 const REFUSE_WITHIN = 30_000;
 
@@ -138,6 +141,24 @@ export class Connection {
         throw new Error(`${this.name()} did not send them.`);
       },
     ).then(() => undefined);
+  }
+
+  /**
+   * Reads image `index` of what the tool call `tool` returned in the
+   * conversation of `pane`, on `session`: its type and data in base64.
+   */
+  readImage(pane: PaneId, session: string, tool: string, index: number): Promise<{ mediaType: string; data: string }> {
+    return this.ask(
+      { type: 'read_image', pane, session, tool, index },
+      READ_WITHIN,
+      (message, _, request) =>
+        'event' in message && message.event.type === 'image' && message.event.request === request
+          ? { mediaType: message.event.media_type, data: message.event.data }
+          : undefined,
+      () => {
+        throw new Error(`${this.name()} did not send the image.`);
+      },
+    );
   }
 
   /** Watches the conversation in `pane` until the function returned is called. */

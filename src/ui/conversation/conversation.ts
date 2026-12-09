@@ -45,7 +45,7 @@ export function conversationItems(entries: Entry[], working: boolean, previous: 
     const entry = entries[at];
     if (entry.type === 'prompt') endTurn();
     if (entry.type === 'reply') replies.push(entry);
-    if (entry.type === 'tool' && entry.state === 'done') {
+    if (isDoneTool(entry)) {
       let end = at;
       while (end + 1 < entries.length && isDoneTool(entries[end + 1])) end++;
       if (end > at) {
@@ -63,8 +63,9 @@ export function conversationItems(entries: Entry[], working: boolean, previous: 
   return items;
 }
 
+/** A tool call that went well, and has nothing to show: those fold into one line. */
 function isDoneTool(entry: Entry): boolean {
-  return entry.type === 'tool' && entry.state === 'done';
+  return entry.type === 'tool' && entry.state === 'done' && !entry.images;
 }
 
 function sameTools(a: ToolEntry[], b: ToolEntry[]): boolean {

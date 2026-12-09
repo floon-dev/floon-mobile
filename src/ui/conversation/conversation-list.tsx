@@ -4,7 +4,7 @@
 // to its start, it reads what came before.
 
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -28,6 +28,7 @@ import { radius, space, type, useTheme } from '@/ui/kit/theme';
 import { conversationItems, type Item } from './conversation';
 import { ItemView } from './entry-view';
 import { ShownMachine } from './prompt-files';
+import { ShownSession } from './tool-images';
 import { type EarlierEntries, useEarlier } from './use-earlier';
 
 interface Props {
@@ -44,38 +45,41 @@ export function ConversationList({ machine, pane, conversation, working }: Props
   const list = useRef<FlashListRef<Item>>(null);
   const latest = useLatest(items.at(-1)?.id);
   const earlier = useEarlier(machine, pane, conversation);
+  const session = useMemo(() => ({ pane, session: conversation.session }), [pane, conversation.session]);
   return (
     <ShownMachine value={machine}>
-      <View style={styles.conversation}>
-        <FlashList
-          ref={list}
-          data={items}
-          keyExtractor={(item) => item.id}
-          getItemType={(item) => item.type}
-          renderItem={({ item }) => (
-            // A row that cannot be drawn, say of Markdown the app does not expect, takes only itself down.
-            <Contained of={item}>
-              <ItemView item={item} />
-            </Contained>
-          )}
-          ItemSeparatorComponent={Gap}
-          contentContainerStyle={styles.entries}
-          maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
-          keyboardDismissMode="interactive"
-          keyboardShouldPersistTaps="handled"
-          onScroll={latest.onScroll}
-          scrollEventThrottle={100}
-          onStartReached={earlier.more}
-          onStartReachedThreshold={START_NEAR}
-          ListHeaderComponent={<Before earlier={earlier} />}
-          ListFooterComponent={working ? <Working /> : null}
-        />
-        <Fade edge="top" />
-        <Fade edge="bottom" />
-        {latest.away ? (
-          <JumpToLatest fresh={latest.fresh} onPress={() => list.current?.scrollToEnd({ animated: true })} />
-        ) : null}
-      </View>
+      <ShownSession value={session}>
+        <View style={styles.conversation}>
+          <FlashList
+            ref={list}
+            data={items}
+            keyExtractor={(item) => item.id}
+            getItemType={(item) => item.type}
+            renderItem={({ item }) => (
+              // A row that cannot be drawn, say of Markdown the app does not expect, takes only itself down.
+              <Contained of={item}>
+                <ItemView item={item} />
+              </Contained>
+            )}
+            ItemSeparatorComponent={Gap}
+            contentContainerStyle={styles.entries}
+            maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
+            onScroll={latest.onScroll}
+            scrollEventThrottle={100}
+            onStartReached={earlier.more}
+            onStartReachedThreshold={START_NEAR}
+            ListHeaderComponent={<Before earlier={earlier} />}
+            ListFooterComponent={working ? <Working /> : null}
+          />
+          <Fade edge="top" />
+          <Fade edge="bottom" />
+          {latest.away ? (
+            <JumpToLatest fresh={latest.fresh} onPress={() => list.current?.scrollToEnd({ animated: true })} />
+          ) : null}
+        </View>
+      </ShownSession>
     </ShownMachine>
   );
 }
