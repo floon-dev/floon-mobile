@@ -1,0 +1,191 @@
+// A conversation, scrolled to its end: rows that did not change are not
+// drawn again, it fades out under the header and the composer, and a
+// button goes back to the latest when the user scrolled away.
+
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+
+import type { Conversation, Entry } from '@/protocol';
+import { ArrowDownIcon } from '@/ui/kit/icons';
+import { StatusDot } from '@/ui/kit/status-dot';
+import { makeStyles } from '@/ui/kit/styles';
+import { radius, space, type, useTheme } from '@/ui/kit/theme';
+
+import { conversationItems, type Item } from './conversation';
+import { ItemView } from './entry-view';
+import { ShownMachine } from './prompt-files';
+
+interface Props {
+  machine: string;
+  conversation: Conversation;
+  /** The agent works: a row under the last says so. */
+  working: boolean;
+}
+
+export function ConversationList({ machine, conversation, working }: Props) {
+  const styles = useStyles();
+  const items = useItems(conversation.entries, working);
+  const list = useRef<FlashListRef<Item>>(null);
+  const latest = useLatest(items.length);
+  return (
+    <ShownMachine value={machine}>
+      <View style={styles.conversation}>
+        <FlashList
+          ref={list}
+          data={items}
+          keyExtractor={(item) => item.id}
+          getItemType={(item) => item.type}
+          renderItem={({ item }) => <ItemView item={item} />}
+          ItemSeparatorComponent={Gap}
+          contentContainerStyle={styles.entries}
+          maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+          onScroll={latest.onScroll}
+          scrollEventThrottle={100}
+          ListHeaderComponent={
+            conversation.earlier ? <Text style={styles.empty}>Earlier entries are only in floon</Text> : null
+          }
+          ListFooterComponent={working ? <Working /> : null}
+        />
+        <Fade edge="top" />
+        <Fade edge="bottom" />
+        {latest.away ? (
+          <JumpToLatest fresh={latest.fresh} onPress={() => list.current?.scrollToEnd({ animated: true })} />
+        ) : null}
+      </View>
+    </ShownMachine>
+  );
+}
+
+/** Between rows: more before a prompt, which starts a turn; little before a turn's end. */
+function Gap({ leadingItem, trailingItem }: { leadingItem?: Item; trailingItem?: Item }) {
+  const height =
+    trailingItem?.type === 'prompt' && leadingItem ? space.xxl : trailingItem?.type === 'turn-end' ? space.xs : space.m;
+  return <View style={{ height }} />;
+}
+
+/**
+ * The rows of a conversation. Those that did not change stay identical,
+ * so that they do not draw again: worked out again only when it changes.
+ */
+function useItems(entries: Entry[] | undefined, working: boolean): Item[] {
+  const [last, setLast] = useState(() => ({
+    entries,
+    working,
+    items: entries ? conversationItems(entries, working) : [],
+  }));
+  if (last.entries === entries && last.working === working) return last.items;
+  const items = entries ? conversationItems(entries, working, last.items) : [];
+  setLast({ entries, working, items });
+  return items;
+}
+
+/** How far from the end the list may be and still count as there. */
+const NEAR_END = 160;
+
+/**
+ * Whether the list was scrolled away from its end, and whether rows came
+ * since. State changes only when either does, not on every scroll.
+ */
+function useLatest(count: number) {
+  const [away, setAway] = useState(false);
+  const [seen, setSeen] = useState(count);
+  if (!away && seen !== count) setSeen(count);
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    const far = contentSize.height - contentOffset.y - layoutMeasurement.height > NEAR_END;
+    if (far !== away) setAway(far);
+  };
+  return { away, fresh: away && count > seen, onScroll };
+}
+
+/** A round button to the end of the conversation; a dot on it when more came. */
+function JumpToLatest({ fresh, onPress }: { fresh: boolean; onPress(): void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  return (
+    <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.jump}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={fresh ? 'Go to the latest: there is more' : 'Go to the latest'}
+        style={({ pressed }) => [styles.jumpButton, pressed ? styles.pressed : null]}
+      >
+        <ArrowDownIcon color={theme.text} />
+      </Pressable>
+      {fresh ? <View style={styles.freshDot} /> : null}
+    </Animated.View>
+  );
+}
+
+/** Under the last row while the agent works. */
+function Working() {
+  const styles = useStyles();
+  return (
+    <View style={styles.working}>
+      <StatusDot status="working" size={8} />
+      <Text style={styles.workingText}>Working…</Text>
+    </View>
+  );
+}
+
+/** The conversation fades out under the header and the composer instead of ending at a line. */
+function Fade({ edge }: { edge: 'top' | 'bottom' }) {
+  const theme = useTheme();
+  const styles = useStyles();
+  const id = `fade-${edge}`;
+  return (
+    <Svg style={[styles.fade, edge === 'top' ? styles.fadeTop : styles.fadeBottom]} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1={edge === 'top' ? '1' : '0'} x2="0" y2={edge === 'top' ? '0' : '1'}>
+          <Stop offset="0" stopColor={theme.background} stopOpacity={0} />
+          <Stop offset="1" stopColor={theme.background} stopOpacity={1} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+const useStyles = makeStyles((theme) => ({
+  conversation: { flex: 1 },
+  entries: { paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xl },
+  empty: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
+  fade: { position: 'absolute', left: 0, right: 0, height: space.l },
+  fadeTop: { top: 0 },
+  fadeBottom: { bottom: 0 },
+  jump: { position: 'absolute', right: space.l, bottom: space.l },
+  jumpButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.separator,
+    elevation: 3,
+    shadowColor: theme.text,
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  pressed: { backgroundColor: theme.raised },
+  freshDot: {
+    position: 'absolute',
+    top: -1,
+    right: -1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: theme.primary,
+    borderWidth: 2,
+    borderColor: theme.background,
+  },
+  working: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingTop: space.m },
+  workingText: { ...type.footnote, color: theme.secondary },
+}));

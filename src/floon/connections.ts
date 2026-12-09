@@ -1,17 +1,29 @@
 // The connections to the floons the app works with: every paired floon.
 
+import Constants from 'expo-constants';
 import { AppState } from 'react-native';
 
 import { floonLink } from '@/link/floon-link';
 import { wakeRelays } from '@/link/relay';
 
-import { Connection } from './connection';
-import { deviceHello, deviceIdentity, random } from './device';
-import { loadLaunches } from './launches';
-import { forgetFloon, labelFloon, type SavedFloon, savedFloons } from './saved';
-import { addFloon, removeFloon, setLoaded } from './store';
+import { type Client, Connection, type FloonStore } from './connection';
+import { deviceHello, deviceIdentity, random } from '@/phone/device';
+import { loadLaunches } from '@/phone/launches';
+import { forgetFloon, labelFloon, type SavedFloon, savedFloons } from '@/phone/saved';
+import { forgetSelections } from './selectors';
+import { addFloon, removeFloon, setLoaded, updateFloon, useFloons } from './store';
 
 const connections = new Map<string, Connection>();
+
+/** The app's store, as connections keep what they learn in it. */
+const store: FloonStore = {
+  add: addFloon,
+  update: updateFloon,
+  get: (id) => useFloons.getState().floons[id],
+};
+
+/** Who the app is, as it says hello to floon. */
+const CLIENT: Client = { name: 'floon-mobile', version: Constants.expoConfig?.version ?? '0.0.0' };
 
 let started = false;
 
@@ -34,7 +46,7 @@ export async function connect(floon: SavedFloon) {
   connections.get(floon.key)?.close();
   const identity = await deviceIdentity();
   const link = floonLink(floon, identity, deviceHello(), random);
-  connections.set(floon.key, new Connection(floon.key, floon.label || floon.name, link));
+  connections.set(floon.key, new Connection(floon.key, floon.label || floon.name, link, store, CLIENT));
 }
 
 /** Names floon `id` `label` in the app; an empty label gives it floon's own name again. */
@@ -48,10 +60,19 @@ export async function forget(id: string) {
   connections.get(id)?.close();
   connections.delete(id);
   removeFloon(id);
+  forgetSelections(id);
   await forgetFloon(id);
 }
 
 /** The connection to floon `id`. */
 export function connection(id: string): Connection | undefined {
   return connections.get(id);
+}
+
+/** The connection to floon `id` while it is open; throws, naming the machine, if it is not. */
+export function openConnection(id: string): Connection {
+  const link = connections.get(id);
+  const floon = useFloons.getState().floons[id];
+  if (!link || floon?.state.link !== 'open') throw new Error(`${floon?.name ?? 'The machine'} is not connected.`);
+  return link;
 }

@@ -5,13 +5,12 @@ import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { deviceHello, deviceIdentity } from '@/floon/device';
-import { toBase64 } from '@/link/bytes';
-import { useCopy } from '@/ui/copy';
-import { CheckIcon, CopyIcon } from '@/ui/icons';
-import { Group, ListRow } from '@/ui/settings-list';
-import { makeStyles } from '@/ui/styles';
-import { radius, space, type, useTheme } from '@/ui/theme';
+import { deviceHello, devicePublicKey } from '@/phone/device';
+import { useCopy } from '@/ui/kit/copy';
+import { CheckIcon, CopyIcon } from '@/ui/kit/icons';
+import { Group, ListRow } from '@/ui/kit/list';
+import { makeStyles } from '@/ui/kit/styles';
+import { radius, space, type, useTheme } from '@/ui/kit/theme';
 
 export default function Phone() {
   const styles = useStyles();
@@ -19,7 +18,7 @@ export default function Phone() {
   const [key, setKey] = useState('');
   const [copied, copy] = useCopy();
   useEffect(() => {
-    void deviceIdentity().then((identity) => setKey(toBase64(identity.key)));
+    void devicePublicKey().then(setKey);
   }, []);
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">

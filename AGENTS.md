@@ -4,9 +4,22 @@ This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's
 
 - floon decides, the app shows: what agents do, ask and how to answer them is worked out in floon. Don't re-derive it here; add it to floon's protocol instead.
 - `src/protocol/generated.ts` is generated (`npm run protocol`): never edit it by hand.
-- Keep the layers apart: `src/link` (transport) knows nothing of screens; `src/floon` (state) is pure where it can be; `src/ui` (components) reads state only through `src/floon/hooks.ts`.
+- Keep the layers apart:
+  - `src/link`: transport and crypto, plain TypeScript, tested in Node; knows nothing of screens. Here "floon" is the peer of the protocol.
+  - `src/floon`: what the app knows of its floons: the connection (`Connection.ask` for requests that wait for an answer), the store, pure state and selectors, tested in Node.
+  - `src/phone`: what belongs to this phone: its key, secure storage, the paired floons kept, the appearance, what the user last opened and started, the file pickers.
+  - `src/ui`: `kit/` (theme, styles, buttons, lists, sheets, haptics, alerts), `conversation/`, `agents/`, `pairing/`, and `words.ts`, `time.ts`.
+  - `src/app`: screens, only layout and navigation.
+  - Screens and components use `src/floon` only through `hooks.ts` (reading) and `actions.ts` (doing); they may use `src/phone` directly.
+- A machine's id is `machine` in code (params, fields, routes). "floon" is the product and the protocol's peer: the store's `Floon`, `FloonState`, `SavedFloon`.
+- What floon decides, such as the limits of files, comes from floon (e.g. in `welcome`); the app does not repeat it.
+- Words for state (`src/ui/words.ts`), section headings (`SectionHeading`), sheet choices (`ChoiceRow`), grouped rows (`Group`, `ListRow`, `useGroupStyles`) and buttons (`Button`) exist once: use them rather than styling another.
+- Lists subscribe with `useMachines`/`useMachine`, never to whole floons: those change with every word an agent writes.
+- Pressed buttons, cards and icons fade to `PRESSED_OPACITY`, what cannot be pressed to `DISABLED_OPACITY`; pressed rows darken to `theme.raised`. Text sizes come from `type`.
+- Haptics go through `src/ui/kit/haptics.ts` (`tap`, `hold`, `success`); errors reach the user through `src/ui/kit/tell.ts` (`tell`, `attempt`), titled with what did not happen. Messages name the machine, not "floon".
+- Components with more than three props declare `interface Props`; smaller ones type their props inline.
 - Performance first: subscribe components to the smallest slice of state they show, keep unchanged objects identical so memoized rows skip rendering, use FlashList for lists, and run animations on the UI thread (Reanimated).
-- Styles come from `src/ui/theme.ts` through `makeStyles`; no literal colors in components.
+- Styles come from `src/ui/kit/theme.ts` through `makeStyles`; no literal colors in components.
 
 ## Expo has changed — do not trust your training data
 

@@ -2,32 +2,43 @@
 // requests, keeps track of which conversations screens watch, and feeds
 // what floon sends into the store.
 
-import Constants from 'expo-constants';
-
 import type { Connect, Link } from '@/link/link';
-import type { Attachment, Command, ErrorCode, Launch, PaneId, ProjectId, ServerMessage } from '@/protocol';
+import type { Attachment, Command, Launch, PaneId, ProjectId, ServerMessage } from '@/protocol';
 import { PROTOCOL_VERSION } from '@/protocol';
 
-import { keepConversations, reduce } from './state';
-import { addFloon, updateFloon } from './store';
-
-/** A request floon could not do. */
-export interface Failure {
-  floon: string;
-  /** The request it answers, where floon says. */
-  request?: number;
-  code: ErrorCode;
-  message: string;
-}
-
-type Listener = (failure: Failure) => void;
+import { newPane, panesOf } from './sessions';
+import { type FloonState, initialState, keepConversations, reduce } from './state';
+import type { Floon } from './store';
 
 /** How long floon may take to send a file. */
 const READ_WITHIN = 60_000;
 
-interface Reading {
-  resolve(data: string): void;
-  reject(error: Error): void;
+/** How long floon may take to open a tab. */
+const OPEN_WITHIN = 15_000;
+
+/** How long floon may take to refuse a prompt. */
+const REFUSE_WITHIN = 30_000;
+
+/** A request waiting for what answers it. */
+interface Asked {
+  /** Settles it if `message`, or the state it made, answers it. */
+  hear(message: ServerMessage, state: FloonState): void;
+  /** Settles it with floon's refusal. */
+  refuse(error: Error): void;
+}
+
+/** Where a connection keeps what it learns of its floon: the app's store, or a test's. */
+export interface FloonStore {
+  /** Adds floon `id`, or renames it. */
+  add(id: string, name: string): void;
+  update(id: string, change: (state: FloonState) => FloonState): void;
+  get(id: string): Floon | undefined;
+}
+
+/** Who the app is, as it says hello. */
+export interface Client {
+  name: string;
+  version: string;
 }
 
 export class Connection {
@@ -35,20 +46,21 @@ export class Connection {
   private nextRequest = 1;
   /** How many screens watch each pane's conversation. */
   private readonly watched = new Map<PaneId, number>();
-  private readonly failures = new Set<Listener>();
-  /** Files asked for, by request. */
-  private readonly reading = new Map<number, Reading>();
+  /** Requests waiting for their answers, by id. */
+  private readonly asked = new Map<number, Asked>();
 
   constructor(
-    readonly floon: string,
+    readonly machine: string,
     name: string,
     connect: Connect,
+    private readonly store: FloonStore,
+    private readonly client: Client,
   ) {
-    addFloon(floon, name);
+    store.add(machine, name);
     this.link = connect({
       message: (message) => this.receive(message),
       state: (link) => {
-        updateFloon(floon, (state) => ({ ...state, link }));
+        store.update(machine, (state) => ({ ...state, link }));
         if (link === 'open') this.hello();
       },
     });
@@ -56,11 +68,12 @@ export class Connection {
 
   /**
    * Writes a prompt to the agent in `pane` and sends it off, with the
-   * files that come with it; floon takes those from revision 1 on.
-   * Returns the request's id, which a failure names.
+   * files that come with it. Rejects with what floon says if it refuses it.
    */
-  prompt(pane: PaneId, text: string, attachments: Attachment[] = []): number {
-    return this.request({ type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) });
+  prompt(pane: PaneId, text: string, attachments: Attachment[] = []): Promise<void> {
+    const command: Command = { type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) };
+    // floon says nothing of a prompt it took.
+    return this.ask(command, REFUSE_WITHIN, () => undefined, () => undefined);
   }
 
   /** Answers the question `question` of the agent in `pane`. */
@@ -73,28 +86,33 @@ export class Connection {
     this.request({ type: 'interrupt', pane });
   }
 
-  /** Opens a tab in `project` that runs `launch`: a new agent, or a saved session continued. Returns the request's number. */
-  createTab(project: ProjectId, launch: Launch): number {
-    return this.request({ type: 'create_tab', project, launch });
+  /** Opens a tab in `project` that runs `launch`, a new agent or a saved session continued: the pane it runs in. */
+  openTab(project: ProjectId, launch: Launch): Promise<PaneId> {
+    // floon names no pane: it is the one that appears in the project.
+    const before = panesOf(this.state(), project);
+    return this.ask(
+      { type: 'create_tab', project, launch },
+      OPEN_WITHIN,
+      (_, state) => newPane(state, project, before),
+      () => {
+        throw new Error(`${this.name()} did not open it. Is the project still there?`);
+      },
+    );
   }
 
   /** Reads a file that came with a prompt, a `PromptFile` id: its content in base64. */
   readAttachment(file: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const request = this.request({ type: 'read_attachment', file });
-      const timeout = setTimeout(() => {
-        this.reading.delete(request);
-        reject(new Error('floon did not send the file.'));
-      }, READ_WITHIN);
-      const done = () => {
-        clearTimeout(timeout);
-        this.reading.delete(request);
-      };
-      this.reading.set(request, {
-        resolve: (data) => (done(), resolve(data)),
-        reject: (error) => (done(), reject(error)),
-      });
-    });
+    return this.ask(
+      { type: 'read_attachment', file },
+      READ_WITHIN,
+      (message, _, request) =>
+        'event' in message && message.event.type === 'attachment' && message.event.request === request
+          ? message.event.data
+          : undefined,
+      () => {
+        throw new Error(`${this.name()} did not send the file.`);
+      },
+    );
   }
 
   /** Watches the conversation in `pane` until the function returned is called. */
@@ -106,14 +124,8 @@ export class Connection {
       if (count > 0) this.watched.set(pane, count);
       else this.watched.delete(pane);
       this.sendWatched();
-      updateFloon(this.floon, (state) => keepConversations(state, new Set(this.watched.keys())));
+      this.store.update(this.machine, (state) => keepConversations(state, new Set(this.watched.keys())));
     };
-  }
-
-  /** Calls `listener` with every request floon could not do. */
-  onFailure(listener: Listener): () => void {
-    this.failures.add(listener);
-    return () => this.failures.delete(listener);
   }
 
   close() {
@@ -121,8 +133,8 @@ export class Connection {
   }
 
   private hello() {
-    const version = Constants.expoConfig?.version ?? '0.0.0';
-    this.link.send({ hello: { protocol: PROTOCOL_VERSION, client: 'floon-mobile', version } });
+    const { name: client, version } = this.client;
+    this.link.send({ hello: { protocol: PROTOCOL_VERSION, client, version } });
     if (this.watched.size > 0) this.sendWatched();
   }
 
@@ -132,22 +144,67 @@ export class Connection {
     return id;
   }
 
+  /**
+   * Sends `command` and waits for what answers it: `answer` picks that from
+   * every message floon sends and the state it made. Rejects with floon's
+   * refusal; after `within` ms, settles with what `late` returns or throws.
+   */
+  private ask<T>(
+    command: Command,
+    within: number,
+    answer: (message: ServerMessage, state: FloonState, request: number) => T | undefined,
+    late: () => T,
+  ): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const request = this.request(command);
+      const settle = (done: () => void) => {
+        clearTimeout(timeout);
+        this.asked.delete(request);
+        done();
+      };
+      const timeout = setTimeout(
+        () =>
+          settle(() => {
+            try {
+              resolve(late());
+            } catch (error) {
+              reject(error);
+            }
+          }),
+        within,
+      );
+      this.asked.set(request, {
+        hear: (message, state) => {
+          const answered = answer(message, state, request);
+          if (answered !== undefined) settle(() => resolve(answered));
+        },
+        refuse: (error) => settle(() => reject(error)),
+      });
+    });
+  }
+
+  /** What the user calls this floon. */
+  private name(): string {
+    return this.store.get(this.machine)?.name ?? 'The machine';
+  }
+
+  private state(): FloonState {
+    return this.store.get(this.machine)?.state ?? initialState;
+  }
+
   private sendWatched() {
     this.request({ type: 'watch_conversations', panes: [...this.watched.keys()] });
   }
 
   private receive(message: ServerMessage) {
-    if ('event' in message && message.event.type === 'attachment') {
-      // A file goes to who asked for it, never into the state.
-      this.reading.get(message.event.request)?.resolve(message.event.data);
-      return;
+    if ('event' in message && message.event.type === 'error' && message.event.request != null) {
+      this.asked.get(message.event.request)?.refuse(new Error(message.event.message));
     }
-    if ('event' in message && message.event.type === 'error') {
-      const { code, message: text, request } = message.event;
-      if (request != null) this.reading.get(request)?.reject(new Error(text));
-      for (const listener of this.failures)
-        listener({ floon: this.floon, code, message: text, request: request ?? undefined });
+    // A file goes to who asked for it, never into the state.
+    if (!('event' in message && message.event.type === 'attachment')) {
+      this.store.update(this.machine, (state) => reduce(state, message));
     }
-    updateFloon(this.floon, (state) => reduce(state, message));
+    const state = this.state();
+    for (const asked of [...this.asked.values()]) asked.hear(message, state);
   }
 }

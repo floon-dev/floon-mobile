@@ -1,0 +1,56 @@
+// The files chosen to go with the next prompt: picked within floon's
+// limits, taken away one by one, and made ready to send.
+
+import { useState } from 'react';
+import { Alert, Platform } from 'react-native';
+
+import { chooseFiles, choosePhotos, type Draft, megabytes, prepare, takePhoto, tooLarge } from '@/phone/attachments';
+import type { Attachment, AttachmentLimits } from '@/protocol';
+import { tell } from '@/ui/kit/tell';
+
+import type { Source } from './attach-sheet';
+
+export function useDrafts(limits: AttachmentLimits | undefined) {
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+
+  /** Picks files from `source`, as many as still fit; says what does not. */
+  const pick = async (source: Source) => {
+    if (!limits) return;
+    const room = limits.files - drafts.length;
+    if (room <= 0) return Alert.alert(`At most ${limits.files} files go with a prompt`);
+    // iOS opens no picker while a sheet is still closing.
+    if (Platform.OS === 'ios') await new Promise((done) => setTimeout(done, 350));
+    try {
+      const picked =
+        source === 'camera'
+          ? await takePhoto()
+          : source === 'photos'
+            ? await choosePhotos(room)
+            : await chooseFiles(room);
+      const large = tooLarge(picked, limits);
+      if (large.length > 0) {
+        Alert.alert(
+          large.length === 1 ? `${large[0].name} is too large` : 'Some files are too large',
+          `Files go up to ${megabytes(limits.bytes)}.`,
+        );
+      }
+      const fitting = picked.filter((draft) => !large.includes(draft));
+      if (fitting.length > 0) setDrafts((current) => [...current, ...fitting].slice(0, limits.files));
+    } catch (error) {
+      tell('Could not add it', error);
+    }
+  };
+
+  /** Takes the file `id` away. */
+  const remove = (id: string) => setDrafts((current) => current.filter((each) => each.id !== id));
+
+  /** The files as they are sent; throws if they cannot be. */
+  const prepareAll = async (): Promise<Attachment[]> => {
+    if (drafts.length === 0) return [];
+    // Connected again to a floon that takes none.
+    if (!limits) throw new Error('This machine takes no files now. Remove them to send the prompt.');
+    return Promise.all(drafts.map((draft) => prepare(draft, limits)));
+  };
+
+  return { drafts, pick, remove, prepareAll, clear: () => setDrafts([]) };
+}

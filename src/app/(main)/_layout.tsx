@@ -4,17 +4,17 @@
 import { Drawer } from 'expo-router/drawer';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
-import { useAgents, useFloonList, useLoaded } from '@/floon/hooks';
-import type { AgentAddress } from '@/floon/last-agent';
-import { MenuIcon } from '@/ui/icons';
-import { SidePanel } from '@/ui/side-panel';
-import { makeStyles } from '@/ui/styles';
-import { FONTS, space, useTheme } from '@/ui/theme';
+import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
+import type { AgentAddress } from '@/phone/last-agent';
+import { MenuIcon } from '@/ui/kit/icons';
+import { SidePanel } from '@/ui/agents/side-panel';
+import { makeStyles } from '@/ui/kit/styles';
+import { FONTS, space, useTheme } from '@/ui/kit/theme';
 
 export default function MainLayout() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const floons = useFloonList();
+  const floons = useMachines();
   const loaded = useLoaded();
   // Before the first pairing there is nothing to switch to.
   const paired = !loaded || floons.length > 0;
@@ -44,15 +44,16 @@ export default function MainLayout() {
       })}
     >
       <Drawer.Screen name="index" options={{ title: 'floon' }} />
-      <Drawer.Screen name="agent/[floon]/[pane]" options={{ title: '' }} />
+      <Drawer.Screen name="agent/[machine]/[pane]" options={{ title: '' }} />
     </Drawer>
   );
 }
 
 /** The agent a route shows, if it shows one. */
 function openAgent(params: object | undefined): AgentAddress | undefined {
-  if (params && 'floon' in params && 'pane' in params && typeof params.floon === 'string' && typeof params.pane === 'string') {
-    return { floon: params.floon, pane: params.pane };
+  const { machine, pane } = (params ?? {}) as { machine?: unknown; pane?: unknown };
+  if (typeof machine === 'string' && typeof pane === 'string') {
+    return { machine, pane };
   }
   return undefined;
 }
@@ -63,7 +64,7 @@ function MenuButton({ open, onPress }: { open?: AgentAddress; onPress(): void })
   const styles = useStyles();
   const agents = useAgents();
   const waiting = agents.some(
-    (agent) => agent.status === 'needs_input' && !(agent.floon === open?.floon && agent.pane === open?.pane),
+    (agent) => agent.status === 'needs_input' && !(agent.machine === open?.machine && agent.pane === open?.pane),
   );
   return (
     <Pressable

@@ -4,6 +4,7 @@
 import type {
   Activity,
   AgentSessions,
+  AttachmentLimits,
   Conversation,
   Overview,
   PaneId,
@@ -20,6 +21,8 @@ export interface FloonState {
   version?: string;
   /** The additions to the protocol floon knows: the app sends only what it does. */
   revision?: number;
+  /** What files may come with a prompt; none come where floon takes none. */
+  attachments?: AttachmentLimits;
   /** What needs an update, when floon refused the app. */
   refused?: 'floon_too_old' | 'client_too_old';
   workspace?: Workspace;
@@ -36,7 +39,8 @@ export const initialState: FloonState = { link: 'connecting', conversations: {} 
 /** `state` after `message`. Parts that did not change stay the same objects. */
 export function reduce(state: FloonState, message: ServerMessage): FloonState {
   if ('welcome' in message) {
-    return { ...state, version: message.welcome.floon, revision: message.welcome.revision, refused: undefined };
+    const { floon, revision, attachments } = message.welcome;
+    return { ...state, version: floon, revision, attachments: attachments ?? undefined, refused: undefined };
   }
   if ('refused' in message) {
     return { ...state, refused: message.refused.reason };

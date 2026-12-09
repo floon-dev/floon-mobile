@@ -564,6 +564,11 @@ export type ServerMessage =
   | {
       welcome: {
         /**
+         * What may come with a prompt, where this connection takes files:
+         * the client offers no more. Added in revision 1.
+         */
+        attachments?: AttachmentLimits | null;
+        /**
          * floon's version.
          */
         floon: string;
@@ -1584,6 +1589,22 @@ export interface Attachment {
    * The file's name, as the agent will see it: `photo.jpg`.
    */
   name: string;
+}
+/**
+ * The files a connection takes with a prompt.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AttachmentLimits".
+ */
+export interface AttachmentLimits {
+  /**
+   * The largest file, in bytes, decoded.
+   */
+  bytes: number;
+  /**
+   * The most files one prompt brings.
+   */
+  files: number;
 }
 /**
  * One user interface's view of a [`Workspace`].

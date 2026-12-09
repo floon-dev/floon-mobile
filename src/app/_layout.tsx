@@ -1,3 +1,7 @@
+// The app's root: the fonts and the chosen appearance, ready before the
+// splash screen goes; the connections to every paired floon; then the main
+// screens and the modals above them.
+
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -5,11 +9,11 @@ import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
-import { loadAppearance } from '@/floon/appearance';
-import { connectAll } from '@/floon/connections';
-import { useFonts } from '@/ui/fonts';
-import { makeStyles } from '@/ui/styles';
-import { FONTS, useTheme } from '@/ui/theme';
+import { loadAppearance } from '@/phone/appearance';
+import { connectAll } from '@/floon/actions';
+import { useFonts } from '@/ui/kit/fonts';
+import { makeStyles } from '@/ui/kit/styles';
+import { FONTS, useTheme } from '@/ui/kit/theme';
 
 // The splash stays until the fonts are in, so that no text changes its face.
 SplashScreen.preventAutoHideAsync();
@@ -59,9 +63,9 @@ export default function Layout() {
           {/* The agent open and the side panel; what follows comes over them. */}
           <Stack.Screen name="(main)" options={{ headerShown: false }} />
           <Stack.Screen name="pair" options={{ title: 'Add machine', presentation: 'modal' }} />
-          <Stack.Screen name="new/[floon]" options={{ title: 'New agent', presentation: 'modal' }} />
+          <Stack.Screen name="new/[machine]" options={{ title: 'New agent', presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="machine/[floon]" options={{ title: '' }} />
+          <Stack.Screen name="machine/[machine]" options={{ title: '' }} />
           <Stack.Screen name="phone" options={{ title: 'This phone' }} />
         </Stack>
       </ThemeProvider>

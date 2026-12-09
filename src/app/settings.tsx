@@ -4,15 +4,16 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { type Appearance, chooseAppearance, useAppearance } from '@/floon/appearance';
-import { useFloonList } from '@/floon/hooks';
-import { AppearanceIcon, CheckIcon, LockIcon, MachineIcon, PhoneIcon, PlusIcon } from '@/ui/icons';
-import { Group, LinkState, ListRow } from '@/ui/settings-list';
-import { Sheet } from '@/ui/sheet';
-import { makeStyles } from '@/ui/styles';
-import { radius, space, type, useTheme } from '@/ui/theme';
+import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appearance';
+import { useMachines } from '@/floon/hooks';
+import { ChoiceRow } from '@/ui/kit/choice-row';
+import { AppearanceIcon, LockIcon, MachineIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
+import { Group, LinkState, ListRow } from '@/ui/kit/list';
+import { Sheet } from '@/ui/kit/sheet';
+import { makeStyles } from '@/ui/kit/styles';
+import { space, type, useTheme } from '@/ui/kit/theme';
 
 const APPEARANCES: { appearance: Appearance; label: string }[] = [
   { appearance: 'system', label: 'System' },
@@ -23,21 +24,21 @@ const APPEARANCES: { appearance: Appearance; label: string }[] = [
 export default function Settings() {
   const styles = useStyles();
   const theme = useTheme();
-  const floons = useFloonList();
+  const floons = useMachines();
   const appearance = useAppearance();
   const [choosing, setChoosing] = useState(false);
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
       <Group heading="Machines">
-        {floons.map((floon) => (
+        {floons.map((machine) => (
           <ListRow
-            key={floon.id}
+            key={machine.id}
             icon={<MachineIcon color={theme.secondary} />}
-            label={floon.name}
-            value={<LinkState link={floon.state.link} />}
+            label={machine.name}
+            value={<LinkState link={machine.link} />}
             opens
-            onPress={() => router.push({ pathname: '/machine/[floon]', params: { floon: floon.id } })}
+            onPress={() => router.push({ pathname: '/machine/[machine]', params: { machine: machine.id } })}
           />
         ))}
         <ListRow
@@ -77,19 +78,15 @@ export default function Settings() {
       <Sheet open={choosing} title="Appearance" onClose={() => setChoosing(false)}>
         <View>
           {APPEARANCES.map((each) => (
-            <Pressable
+            <ChoiceRow
               key={each.appearance}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: each.appearance === appearance }}
-              onPress={() => {
+              label={each.label}
+              chosen={each.appearance === appearance}
+              onChoose={() => {
                 chooseAppearance(each.appearance);
                 setChoosing(false);
               }}
-              style={({ pressed }) => [styles.option, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.optionText}>{each.label}</Text>
-              {each.appearance === appearance ? <CheckIcon color={theme.primaryInk} /> : null}
-            </Pressable>
+            />
           ))}
         </View>
       </Sheet>
@@ -102,13 +99,4 @@ const useStyles = makeStyles((theme) => ({
   footer: { alignItems: 'center', gap: space.xs, paddingTop: space.s },
   secure: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   footerText: { ...type.footnote, color: theme.secondary },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    paddingHorizontal: space.s,
-    borderRadius: radius.m,
-  },
-  pressed: { backgroundColor: theme.raised },
-  optionText: { ...type.body, color: theme.text, flex: 1 },
 }));

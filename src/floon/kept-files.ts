@@ -4,7 +4,15 @@
 
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { connection } from './connections';
+import { openConnection } from './connections';
+
+/** A file that came with a prompt, as a screen shows it. */
+export interface KeptFile {
+  /** Where it is on the phone, once fetched. */
+  uri?: string;
+  /** floon no longer keeps it, or could not send it. */
+  failed: boolean;
+}
 
 /** What floon names a kept file: its prompt's folder and its name. */
 const KEPT = /^\d+-\d+\/[^/\\]+$/;
@@ -12,26 +20,24 @@ const KEPT = /^\d+-\d+\/[^/\\]+$/;
 /** Fetches in flight, so that one file is fetched once. */
 const fetching = new Map<string, Promise<File>>();
 
-/** The file `id` of floon `floon` on the phone, fetched if it is not yet. */
-export function keptFile(floon: string, id: string): Promise<File> {
-  const key = `${floon}\n${id}`;
+/** The file `id` on `machine` on the phone, fetched if it is not yet. */
+export function keptFile(machine: string, id: string): Promise<File> {
+  const key = `${machine}\n${id}`;
   let file = fetching.get(key);
   if (!file) {
-    file = fetchFile(floon, id).finally(() => fetching.delete(key));
+    file = fetchFile(machine, id).finally(() => fetching.delete(key));
     fetching.set(key, file);
   }
   return file;
 }
 
-async function fetchFile(floon: string, id: string): Promise<File> {
+async function fetchFile(machine: string, id: string): Promise<File> {
   const [folder, name] = id.split('/');
   if (!KEPT.test(id) || name === '.' || name === '..') throw new Error('Not a file floon keeps.');
-  const directory = new Directory(Paths.cache, 'kept', encodeURIComponent(floon), folder);
+  const directory = new Directory(Paths.cache, 'kept', encodeURIComponent(machine), folder);
   const file = new File(directory, name);
   if (file.exists) return file;
-  const link = connection(floon);
-  if (!link) throw new Error('floon is not connected.');
-  const data = await link.readAttachment(id);
+  const data = await openConnection(machine).readAttachment(id);
   directory.create({ intermediates: true, idempotent: true });
   // Written whole elsewhere first: a file half written is never shown.
   const part = new File(directory, `${name}.part`);

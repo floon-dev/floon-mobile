@@ -1,0 +1,104 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { mock, test } from 'node:test';
+
+import type { LinkEvents, LinkState } from '@/link/link';
+import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage, type Workspace } from '@/protocol';
+
+import { Connection, type FloonStore } from './connection';
+import { initialState } from './state';
+import type { Floon } from './store';
+
+/** A connection to a floon that is not there: what the app sends, and a way to answer. */
+function connected() {
+  const floons: Record<string, Floon> = {};
+  const store: FloonStore = {
+    add: (id, name) => (floons[id] = { id, name, state: floons[id]?.state ?? initialState }),
+    update: (id, change) => {
+      if (floons[id]) floons[id] = { ...floons[id], state: change(floons[id].state) };
+    },
+    get: (id) => floons[id],
+  };
+  const sent: ClientMessage[] = [];
+  let events: LinkEvents | undefined;
+  const connection = new Connection(
+    'x1',
+    'x1',
+    (given) => {
+      events = given;
+      return { send: (message) => sent.push(message), close: () => {} };
+    },
+    store,
+    { name: 'test', version: '1.0.0' },
+  );
+  const requests = () => sent.flatMap((message) => ('request' in message ? [message.request] : []));
+  return {
+    connection,
+    sent,
+    requests,
+    state: (link: LinkState) => events!.state(link),
+    receive: (message: ServerMessage) => events!.message(message),
+    floon: () => floons.x1,
+  };
+}
+
+test('says hello once the link opens', () => {
+  const it = connected();
+  assert.equal(it.sent.length, 0);
+  it.state('open');
+  assert.deepEqual(it.sent[0], { hello: { protocol: PROTOCOL_VERSION, client: 'test', version: '1.0.0' } });
+  assert.equal(it.floon().state.link, 'open');
+});
+
+test('a file read goes to who asked for it, never into the state', async () => {
+  const it = connected();
+  it.state('open');
+  const first = it.connection.readAttachment('1-1/a.txt');
+  const second = it.connection.readAttachment('1-1/b.txt');
+  const [a, b] = it.requests().filter((request) => request.command.type === 'read_attachment');
+  const before = it.floon().state;
+  it.receive({ event: { type: 'attachment', request: b.id, data: 'Yg==' } } as ServerMessage);
+  it.receive({ event: { type: 'attachment', request: a.id, data: 'YQ==' } } as ServerMessage);
+  assert.equal(await first, 'YQ==');
+  assert.equal(await second, 'Yg==');
+  assert.equal(it.floon().state, before);
+});
+
+test("a request floon refuses fails with floon's words", async () => {
+  const it = connected();
+  it.state('open');
+  const read = it.connection.readAttachment('1-1/gone.txt');
+  const [request] = it.requests().filter((each) => each.command.type === 'read_attachment');
+  it.receive({
+    event: { type: 'error', code: 'not_found', message: 'That file is gone.', request: request.id },
+  } as ServerMessage);
+  await assert.rejects(read, /That file is gone\./);
+});
+
+test('a tab opened is the pane that appears in the project', async () => {
+  const it = connected();
+  it.state('open');
+  const project = (panes: string[]) =>
+    ({
+      projects: [{ id: 'a', name: 'a', tabs: [{ id: 't', panes: panes.map((id) => ({ id })) }] }],
+    }) as unknown as Workspace;
+  it.receive({ event: { type: 'model', workspace: project(['p1']), view: {} } } as ServerMessage);
+  const opened = it.connection.openTab('a', { type: 'agent', agent: 'claude' } as never);
+  it.receive({ event: { type: 'model', workspace: project(['p1', 'p2']), view: {} } } as ServerMessage);
+  assert.equal(await opened, 'p2');
+});
+
+test('floon saying nothing of a prompt means it took it; of a file, that it failed', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const it = connected();
+    it.state('open');
+    const prompt = it.connection.prompt('p1', 'hi');
+    const read = it.connection.readAttachment('1-1/slow.txt');
+    mock.timers.tick(60_000);
+    await prompt;
+    await assert.rejects(read, /x1 did not send the file\./);
+  } finally {
+    mock.timers.reset();
+  }
+});

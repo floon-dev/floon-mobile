@@ -1,66 +1,84 @@
-// What screens read of the floons, each subscribed to only what it shows.
+// What screens read of the floons, each subscribed to only what it shows,
+// and the types and pure helpers they read it with.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
-import type { Conversation, PaneId } from '@/protocol';
+import type { LinkState } from '@/link/link';
+import type { Launches } from '@/phone/launches';
+import { type SavedFloon, savedFloons } from '@/phone/saved';
+import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId } from '@/protocol';
 
-import { type Agent, type AgentSources, agentsOf } from './agents';
+import type { Agent } from './agents';
 import { connection } from './connections';
-import { keptFile } from './kept-files';
-import { type Floon, useFloons } from './store';
+import { type KeptFile, keptFile } from './kept-files';
+import { agentsOfFloon, type Machine, machineOf } from './selectors';
+import { byRecent, byUse, projectsOf, recentSessions } from './sessions';
+import { useFloons } from './store';
 
-/** Every floon, in the order they were added. */
-export function useFloonList(): Floon[] {
-  return useFloons(useShallow(({ floons }) => Object.values(floons)));
+export type { Agent } from './agents';
+export type { KeptFile } from './kept-files';
+export type { AgentAddress } from '@/phone/last-agent';
+export type { Offered } from './sessions';
+export { projectsOf } from './sessions';
+export type { Machine } from './selectors';
+export type { LinkState };
+
+/**
+ * Every floon, in the order they were added. Follows only what lists show
+ * of them, not the conversations, which change with every word an agent
+ * writes.
+ */
+export function useMachines(): Machine[] {
+  return useFloons(useShallow(({ floons }) => Object.values(floons).map(machineOf)));
 }
+
+/** The floon `id`, as lists show it. */
+export function useMachine(id: string): Machine | undefined {
+  return useFloons(({ floons }) => (floons[id] ? machineOf(floons[id]) : undefined));
+}
+
+/** What the app knows of `machine`, but its conversations, which change far more often. */
+function useFloonSources(machine: string) {
+  return useFloons(
+    useShallow(({ floons }) => {
+      const it = floons[machine];
+      return {
+        name: it?.name,
+        link: it?.state.link,
+        workspace: it?.state.workspace,
+        overview: it?.state.overview,
+        sessions: it?.state.sessions,
+        activity: it?.state.activity,
+      };
+    }),
+  );
+}
+
+const NO_AGENTS: Agent[] = [];
 
 /**
  * The agents of every floon. Follows only what they are worked out from,
  * not the conversations, which change far more often.
  */
 export function useAgents(): Agent[] {
-  const sources = useFloons(
-    useShallow(({ floons }) =>
-      Object.values(floons).flatMap(({ id, state }) => [id, state.workspace, state.activity, state.overview]),
-    ),
-  );
-  return useMemo(() => {
-    const agents: Agent[] = [];
-    for (let at = 0; at < sources.length; at += 4) {
-      const [id, workspace, activity, overview] = sources.slice(at, at + 4) as [
-        string,
-        AgentSources['workspace'],
-        AgentSources['activity'],
-        AgentSources['overview'],
-      ];
-      agents.push(...agentsOf(id, { workspace, activity, overview }));
-    }
-    return agents;
-  }, [sources]);
+  const lists = useFloons(useShallow(({ floons }) => Object.values(floons).map(agentsOfFloon)));
+  return useMemo(() => lists.flat(), [lists]);
 }
 
-/** The agent in `pane` of `floon`, while it runs. */
-export function useAgent(floon: string, pane: PaneId): Agent | undefined {
-  const [workspace, activity, overview] = useFloons(
-    useShallow(({ floons }) => {
-      const state = floons[floon]?.state;
-      return [state?.workspace, state?.activity, state?.overview] as const;
-    }),
-  );
-  return useMemo(
-    () => agentsOf(floon, { workspace, activity, overview }).find((agent) => agent.pane === pane),
-    [floon, pane, workspace, activity, overview],
-  );
+/** The agent in `pane` on `machine`, while it runs. */
+export function useAgent(machine: string, pane: PaneId): Agent | undefined {
+  const agents = useFloons(({ floons }) => (floons[machine] ? agentsOfFloon(floons[machine]) : NO_AGENTS));
+  return useMemo(() => agents.find((agent) => agent.pane === pane), [agents, pane]);
 }
 
 /**
- * The conversation in `pane` of `floon`, watched while the component
+ * The conversation in `pane` on `machine`, watched while the component
  * shows: `undefined` until floon told it, `null` if there is none.
  */
-export function useConversation(floon: string, pane: PaneId): Conversation | null | undefined {
-  useEffect(() => connection(floon)?.watchConversation(pane), [floon, pane]);
-  return useFloons(({ floons }) => floons[floon]?.state.conversations[pane]);
+export function useConversation(machine: string, pane: PaneId): Conversation | null | undefined {
+  useEffect(() => connection(machine)?.watchConversation(pane), [machine, pane]);
+  return useFloons(({ floons }) => floons[machine]?.state.conversations[pane]);
 }
 
 /** Whether the paired floons were read, so that "none" means none. */
@@ -68,36 +86,71 @@ export function useLoaded(): boolean {
   return useFloons(({ loaded }) => loaded);
 }
 
-/** Whether `floon` takes files with prompts: from protocol revision 1 on. */
-export function useTakesAttachments(floon: string): boolean {
-  return useFloons(({ floons }) => (floons[floon]?.state.revision ?? 0) >= 1);
+/** What files `machine` takes with a prompt; `undefined` where it takes none. */
+export function useAttachmentLimits(machine: string): AttachmentLimits | undefined {
+  return useFloons(({ floons }) => floons[machine]?.state.attachments);
 }
 
 const NOT_YET: KeptFile = { failed: false };
 
-/** A file that came with a prompt, on the phone. */
-export interface KeptFile {
-  /** Where it is once fetched. */
-  uri?: string;
-  /** floon no longer keeps it, or could not send it. */
-  failed: boolean;
-}
-
-/** The file `id` of floon `floon`, fetched once `load` is true. */
-export function useKeptFile(floon: string, id: string, load = true): KeptFile {
+/** The file `id` on `machine`, fetched once `load` is true. */
+export function useKeptFile(machine: string, id: string, load = true): KeptFile {
   // Which file it is about: a list reuses rows for others.
   const [file, setFile] = useState<KeptFile & { of?: string }>({ failed: false });
-  const of = `${floon}\n${id}`;
+  const of = `${machine}\n${id}`;
   useEffect(() => {
     if (!load) return;
     let current = true;
-    keptFile(floon, id).then(
+    keptFile(machine, id).then(
       (kept) => current && setFile({ of, uri: kept.uri, failed: false }),
       () => current && setFile({ of, failed: true }),
     );
     return () => {
       current = false;
     };
-  }, [floon, id, of, load]);
+  }, [machine, id, of, load]);
   return file.of === of ? file : NOT_YET;
+}
+
+/**
+ * What there is to start on `machine`, for the New agent screen: its
+ * projects, those worked in lately first; its agents, those started most
+ * first; and the sessions saved in the project chosen, to continue. What
+ * was chosen last time is chosen until the user chooses otherwise.
+ */
+export function useStartChoices(
+  machine: string,
+  remembered: Launches,
+  chosenProject?: ProjectId,
+  chosenAgent?: AgentKind,
+) {
+  const { name, link, workspace, overview, sessions, activity } = useFloonSources(machine);
+  const projects = useMemo(
+    () => byRecent(projectsOf({ workspace, overview }), sessions, remembered.projects[machine]),
+    [workspace, overview, sessions, remembered, machine],
+  );
+  const project = projects.find((each) => each.id === chosenProject) ?? projects[0];
+  const installed = useMemo(() => byUse(sessions?.installed ?? [], remembered.agents), [sessions, remembered]);
+  const agent = [chosenAgent, remembered.agent, installed[0]].find(
+    (each): each is AgentKind => !!each && installed.includes(each),
+  );
+  const recent = useMemo(
+    () => (project ? recentSessions({ sessions, activity }, project.id) : []),
+    [sessions, activity, project],
+  );
+  return { name, connected: link === 'open', overview, projects, project, installed, agent, recent };
+}
+
+/** How floon `id` was paired, as this phone keeps it: read again when it is renamed. */
+export function usePairing(id: string): SavedFloon | undefined {
+  const [saved, setSaved] = useState<SavedFloon>();
+  const name = useFloons(({ floons }) => floons[id]?.name);
+  useEffect(() => {
+    let current = true;
+    void savedFloons().then((list) => current && setSaved(list.find((each) => each.key === id)));
+    return () => {
+      current = false;
+    };
+  }, [id, name]);
+  return saved;
 }
