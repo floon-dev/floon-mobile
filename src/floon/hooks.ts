@@ -178,8 +178,8 @@ export function useStartChoices(
     (each): each is AgentKind => !!each && installed.includes(each),
   );
   const recent = useMemo(
-    () => (project ? recentSessions({ sessions, activity }, project.id) : []),
-    [sessions, activity, project],
+    () => (project ? recentSessions({ sessions, activity, workspace }, project.id) : []),
+    [sessions, activity, workspace, project],
   );
   return { name, connected: link === 'open', overview, projects, project, installed, agent, recent };
 }

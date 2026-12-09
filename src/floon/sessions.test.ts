@@ -57,6 +57,16 @@ test('saved sessions say where one is open', () => {
     ['p1', undefined],
   );
   assert.deepEqual(recentSessions({ sessions, activity }, 'b'), []);
+
+  // As floon starts, a pane holds the session it is about to continue.
+  const continuing = {
+    projects: [{ id: 'a', tabs: [{ panes: [{ id: 'p7', session: { agent: 'claude_code', id: 's1' } }] }] }],
+  } as unknown as Workspace;
+  const starting = recentSessions({ sessions, activity: undefined, workspace: continuing }, 'a');
+  assert.deepEqual(
+    starting.map((each) => each.pane),
+    ['p7', undefined],
+  );
 });
 
 test('the agents started most come first, the rest as floon lists them', () => {

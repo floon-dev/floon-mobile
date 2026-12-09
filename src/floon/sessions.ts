@@ -25,7 +25,10 @@ export interface Offered {
 }
 
 /** The latest sessions saved in `project`, those open in a pane with it. */
-export function recentSessions(state: Pick<FloonState, 'sessions' | 'activity'>, project: ProjectId): Offered[] {
+export function recentSessions(
+  state: Pick<FloonState, 'sessions' | 'activity' | 'workspace'>,
+  project: ProjectId,
+): Offered[] {
   const sessions = state.sessions?.projects[project] ?? [];
   return sessions.slice(0, RECENT_SESSIONS).map((session) => {
     const pane = paneWithSession(state, session.agent, session.id);
@@ -33,13 +36,27 @@ export function recentSessions(state: Pick<FloonState, 'sessions' | 'activity'>,
   });
 }
 
-/** The pane in which `agent` works on session `id`. */
-export function paneWithSession(state: Pick<FloonState, 'activity'>, agent: AgentKind, id: string): PaneId | undefined {
+/**
+ * The pane in which `agent` works on session `id`, or, as floon starts,
+ * is about to continue it: floon notes in each pane the session it holds.
+ */
+export function paneWithSession(
+  state: Pick<FloonState, 'activity' | 'workspace'>,
+  agent: AgentKind,
+  id: string,
+): PaneId | undefined {
   const panes = state.activity?.panes ?? {};
-  return Object.keys(panes).find((pane) => {
-    const running = panes[pane]?.agent;
-    return running?.kind === agent && running.session === id;
+  const running = Object.keys(panes).find((pane) => {
+    const working = panes[pane]?.agent;
+    return working?.kind === agent && working.session === id;
   });
+  if (running) return running;
+  for (const project of state.workspace?.projects ?? []) {
+    for (const tab of project.tabs) {
+      for (const pane of tab.panes) if (pane.session?.agent === agent && pane.session.id === id) return pane.id;
+    }
+  }
+  return undefined;
 }
 
 /** The panes of `project`. */
