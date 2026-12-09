@@ -94,7 +94,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           )}
         </View>
       ) : (
-        <ConversationList machine={machine} conversation={conversation} working={working} />
+        <ConversationList machine={machine} pane={pane} conversation={conversation} working={working} />
       )}
       {question ? (
         <View style={styles.question}>

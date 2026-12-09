@@ -1,15 +1,25 @@
 // A conversation, scrolled to its end: rows that did not change are not
-// drawn again, it fades out under the header and the composer, and a
-// button goes back to the latest when the user scrolled away.
+// drawn again, it fades out under the header and the composer, a button
+// goes back to the latest when the user scrolled away, and scrolled back
+// to its start, it reads what came before.
 
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import type { Conversation, Entry } from '@/protocol';
+import type { Conversation, Entry, PaneId } from '@/protocol';
 import { StatusDot } from '@/ui/agents/status-dot';
+import { Button } from '@/ui/kit/button';
 import { Contained } from '@/ui/kit/crash-view';
 import { ArrowDownIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
@@ -18,19 +28,22 @@ import { radius, space, type, useTheme } from '@/ui/kit/theme';
 import { conversationItems, type Item } from './conversation';
 import { ItemView } from './entry-view';
 import { ShownMachine } from './prompt-files';
+import { type EarlierEntries, useEarlier } from './use-earlier';
 
 interface Props {
   machine: string;
+  pane: PaneId;
   conversation: Conversation;
   /** The agent works: a row under the last says so. */
   working: boolean;
 }
 
-export function ConversationList({ machine, conversation, working }: Props) {
+export function ConversationList({ machine, pane, conversation, working }: Props) {
   const styles = useStyles();
   const items = useItems(conversation.entries, working);
   const list = useRef<FlashListRef<Item>>(null);
-  const latest = useLatest(items.length);
+  const latest = useLatest(items.at(-1)?.id);
+  const earlier = useEarlier(machine, pane, conversation);
   return (
     <ShownMachine value={machine}>
       <View style={styles.conversation}>
@@ -52,9 +65,9 @@ export function ConversationList({ machine, conversation, working }: Props) {
           keyboardShouldPersistTaps="handled"
           onScroll={latest.onScroll}
           scrollEventThrottle={100}
-          ListHeaderComponent={
-            conversation.earlier ? <Text style={styles.empty}>Earlier entries are only in floon</Text> : null
-          }
+          onStartReached={earlier.more}
+          onStartReachedThreshold={START_NEAR}
+          ListHeaderComponent={<Before earlier={earlier} />}
           ListFooterComponent={working ? <Working /> : null}
         />
         <Fade edge="top" />
@@ -65,6 +78,34 @@ export function ConversationList({ machine, conversation, working }: Props) {
       </View>
     </ShownMachine>
   );
+}
+
+/** How near its start, in screens, the list reads the entries before: soon enough that they are there when reached. */
+const START_NEAR = 1.5;
+
+/** Above the first entry: what came before is being read, could not be, or is only in floon. */
+function Before({ earlier }: { earlier: EarlierEntries }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  switch (earlier.state) {
+    case 'none':
+      return null;
+    case 'only-in-floon':
+      return <Text style={styles.empty}>Earlier entries are only in floon</Text>;
+    case 'failed':
+      return (
+        <View style={styles.before}>
+          <Text style={styles.empty}>The earlier entries were not read</Text>
+          <Button title="Try again" kind="plain" onPress={earlier.retry} />
+        </View>
+      );
+    default:
+      return (
+        <View style={styles.before}>
+          <ActivityIndicator color={theme.secondary} />
+        </View>
+      );
+  }
 }
 
 /** Between rows: more before a prompt, which starts a turn; little before a turn's end. */
@@ -95,18 +136,19 @@ const NEAR_END = 160;
 
 /**
  * Whether the list was scrolled away from its end, and whether rows came
- * since. State changes only when either does, not on every scroll.
+ * since, after `last`: those read before the first do not count. State
+ * changes only when either does, not on every scroll.
  */
-function useLatest(count: number) {
+function useLatest(last: string | undefined) {
   const [away, setAway] = useState(false);
-  const [seen, setSeen] = useState(count);
-  if (!away && seen !== count) setSeen(count);
+  const [seen, setSeen] = useState(last);
+  if (!away && seen !== last) setSeen(last);
   const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     const far = contentSize.height - contentOffset.y - layoutMeasurement.height > NEAR_END;
     if (far !== away) setAway(far);
   };
-  return { away, fresh: away && count > seen, onScroll };
+  return { away, fresh: away && last !== seen, onScroll };
 }
 
 /** A round button to the end of the conversation; a dot on it when more came. */
@@ -161,6 +203,7 @@ const useStyles = makeStyles((theme) => ({
   conversation: { flex: 1 },
   entries: { paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xl },
   empty: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
+  before: { alignItems: 'center', paddingBottom: space.l },
   fade: { position: 'absolute', left: 0, right: 0, height: space.l },
   fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },

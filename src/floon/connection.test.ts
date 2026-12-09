@@ -150,3 +150,29 @@ test('a floon before revision 2, which sends the saved sessions always, is not a
   it.connection.watchSessions()();
   assert.equal(it.requests().filter((each) => each.command.type === 'watch_sessions').length, 0);
 });
+
+test('earlier entries asked for arrive in the state, and the request ends with them', async () => {
+  const it = connected();
+  it.state('open');
+  it.receive({ welcome: { protocol: PROTOCOL_VERSION, revision: 3, floon: '0.3.0' } } as ServerMessage);
+  const update = {
+    agent: 'claude_code',
+    session: 's',
+    full: true,
+    entries: [{ id: 'b', type: 'reply', text: 'b' }],
+    earlier: true,
+  };
+  it.receive({ event: { type: 'conversation', pane: 'p', update } } as ServerMessage);
+  const reading = it.connection.readEarlier('p', 's', 'b');
+  const asked = it.requests().at(-1)!;
+  assert.deepEqual(asked.command, { type: 'read_earlier', pane: 'p', session: 's', before: 'b' });
+  const entries = [{ id: 'a', type: 'reply', text: 'a' }];
+  it.receive({
+    event: { type: 'earlier', request: asked.id, pane: 'p', session: 's', entries, earlier: false },
+  } as ServerMessage);
+  await reading;
+  assert.deepEqual(
+    it.floon().state.conversations.p?.entries.map((entry) => entry.id),
+    ['a', 'b'],
+  );
+});

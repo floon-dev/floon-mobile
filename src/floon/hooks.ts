@@ -9,6 +9,7 @@ import { type SavedFloon, savedFloons } from '@/phone/saved';
 import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId } from '@/protocol';
 
 import type { Agent } from './agents';
+import { READS_EARLIER } from './connection';
 import { connection } from './connections';
 import { type KeptFile, keptFile } from './kept-files';
 import { agentsOfFloon, type Machine, machineOf } from './selectors';
@@ -104,6 +105,11 @@ export function useAgent(machine: string, pane: PaneId): Agent | undefined {
 export function useConversation(machine: string, pane: PaneId): Conversation | null | undefined {
   useEffect(() => connection(machine)?.watchConversation(pane), [machine, pane]);
   return useFloons(({ floons }) => floons[machine]?.state.conversations[pane]);
+}
+
+/** Whether `machine` reads a conversation's earlier entries for the app, a page at a time. */
+export function useReadsEarlier(machine: string): boolean {
+  return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_EARLIER);
 }
 
 /** Whether the paired floons were read, so that "none" means none. */

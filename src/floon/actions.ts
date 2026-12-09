@@ -13,6 +13,11 @@ export { connectAll, forget as removeMachine, rename as renameMachine } from './
 export { keptFile } from './kept-files';
 export { pair, type Pairing, readInvite } from './pair';
 
+/** Reads a page of the entries before `before` of the conversation in `pane`, into what the app knows of it. */
+export async function readEarlier(machine: string, pane: PaneId, session: string, before: string): Promise<void> {
+  await openConnection(machine).readEarlier(pane, session, before);
+}
+
 /** Writes a prompt to the agent in `pane` on `machine`. Rejects with what floon says if it refuses it. */
 export async function prompt(machine: string, pane: PaneId, text: string, attachments: Attachment[]): Promise<void> {
   await openConnection(machine).prompt(pane, text, attachments);

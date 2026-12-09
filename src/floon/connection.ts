@@ -19,6 +19,9 @@ const OPEN_WITHIN = 15_000;
 /** The revision of floon's protocol that sends the saved sessions only on request (`watch_sessions`). */
 const SESSIONS_ON_REQUEST = 2;
 
+/** The revision of floon's protocol that reads a conversation's earlier entries (`read_earlier`). */
+export const READS_EARLIER = 3;
+
 /** How long floon may take to refuse a prompt, an answer or a stop. */
 const REFUSE_WITHIN = 30_000;
 
@@ -118,6 +121,23 @@ export class Connection {
         throw new Error(`${this.name()} did not send the file.`);
       },
     );
+  }
+
+  /**
+   * Reads the entries of the conversation in `pane` before `before`, a
+   * page of them, into the state. Rejects with what floon says if it
+   * cannot, say as the agent moved on to another session.
+   */
+  readEarlier(pane: PaneId, session: string, before: string): Promise<void> {
+    return this.ask(
+      { type: 'read_earlier', pane, session, before },
+      READ_WITHIN,
+      (message, _, request) =>
+        'event' in message && message.event.type === 'earlier' && message.event.request === request ? true : undefined,
+      () => {
+        throw new Error(`${this.name()} did not send them.`);
+      },
+    ).then(() => undefined);
   }
 
   /** Watches the conversation in `pane` until the function returned is called. */

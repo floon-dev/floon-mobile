@@ -60,14 +60,42 @@ export function reduce(state: FloonState, message: ServerMessage): FloonState {
       return { ...state, sessions: event.sessions };
     case 'conversation': {
       const before = state.conversations[event.pane] ?? undefined;
-      const after = event.update ? applyConversation(before, event.update) : null;
+      const after = event.update
+        ? keepEarlier(before, applyConversation(before, event.update), event.update.full)
+        : null;
       return { ...state, conversations: { ...state.conversations, [event.pane]: after } };
+    }
+    case 'earlier': {
+      const shown = state.conversations[event.pane];
+      if (!shown || shown.session !== event.session) return state;
+      const known = new Set(shown.entries.map((entry) => entry.id));
+      const entries = [...event.entries.filter((entry) => !known.has(entry.id)), ...shown.entries];
+      return {
+        ...state,
+        conversations: { ...state.conversations, [event.pane]: { ...shown, entries, earlier: event.earlier } },
+      };
     }
     default:
       // Events for floon's own interface (files, git, screenshots), and
       // those that are not state (attention, errors).
       return state;
   }
+}
+
+/**
+ * `after`, a conversation as floon sent it, with the entries the app read
+ * before what floon sends kept: floon sends only its last entries, and
+ * starts again from fewer when they grew many, while the user may have
+ * read further back.
+ */
+function keepEarlier(before: Conversation | undefined, after: Conversation, full: boolean): Conversation {
+  if (!before || before.agent !== after.agent || before.session !== after.session) return after;
+  // Going on: what came before stays as it was, and so does whether more did.
+  if (!full) return after.earlier === before.earlier ? after : { ...after, earlier: before.earlier };
+  const first = after.entries[0];
+  const at = first ? before.entries.findIndex((entry) => entry.id === first.id) : -1;
+  if (at <= 0) return after;
+  return { ...after, entries: [...before.entries.slice(0, at), ...after.entries], earlier: before.earlier };
 }
 
 /** `state` with the conversations of panes no longer watched dropped. */

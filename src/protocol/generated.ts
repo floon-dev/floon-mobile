@@ -110,6 +110,12 @@ export type Command =
       type: "watch_sessions";
       watch: boolean;
     }
+  | {
+      before: string;
+      pane: PaneId;
+      session: string;
+      type: "read_earlier";
+    }
   | FileOp
   | {
       query: string;
@@ -670,6 +676,14 @@ export type Event =
       pane: PaneId;
       type: "conversation";
       update?: ConversationUpdate | null;
+    }
+  | {
+      earlier: boolean;
+      entries: Entry[];
+      pane: PaneId;
+      request: RequestId;
+      session: string;
+      type: "earlier";
     }
   | {
       data: string;
@@ -2438,4 +2452,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 2;
+export const PROTOCOL_REVISION = 3;
