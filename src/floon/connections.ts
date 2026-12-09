@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { floonLink } from '@/link/floon-link';
 import { wakeRelays } from '@/link/relay';
 import { deviceHello, deviceIdentity, random } from '@/phone/device';
+import { recallAgent } from '@/phone/last-agent';
 import { forgetFloon, labelFloon, type SavedFloon, savedFloons } from '@/phone/saved';
 
 import { type Client, Connection, type FloonStore } from './connection';
@@ -32,9 +33,23 @@ export async function connectAll() {
     if (state === 'active') wakeRelays();
   });
   const floons = await savedFloons();
-  await Promise.all(floons.map(connect));
+  // All show at once, connecting.
+  for (const floon of floons) addFloon(floon.key, floon.label || floon.name);
   setLoaded();
+  // The machine of the agent the app opens with first; then the others, apart,
+  // so that their handshakes and first news do not all come with the first screen.
+  const last = await recallAgent();
+  const first = floons.filter((floon) => floon.key === last?.machine);
+  for (const [at, floon] of [...first, ...floons.filter((each) => !first.includes(each))].entries()) {
+    if (at > 0) await new Promise((resolve) => setTimeout(resolve, CONNECT_APART));
+    // Forgotten meanwhile.
+    if (!useFloons.getState().floons[floon.key]) continue;
+    await connect(floon);
+  }
 }
+
+/** How long apart the app connects to its machines as it starts. */
+const CONNECT_APART = 100;
 
 /** Connects to `floon`, e.g. once it paired. */
 export async function connect(floon: SavedFloon) {
