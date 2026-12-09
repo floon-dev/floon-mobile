@@ -45,15 +45,11 @@ export function applyConversation(conversation: Conversation | undefined, update
 const AGENT_NAMES: Record<AgentKind, string> = {
   claude_code: 'Claude Code',
   codex: 'Codex',
-  antigravity: 'Antigravity CLI',
+  antigravity: 'Antigravity',
   open_code: 'OpenCode',
-  aider: 'Aider',
-  cursor_agent: 'Cursor Agent',
-  amp: 'Amp',
-  copilot: 'Copilot',
 };
 
-/** An agent's product name; one this app does not know yet, such as a newer floon's, by a plain word. */
+/** An agent's product name; one this app does not know, such as an older or newer floon's, by a plain word. */
 export function agentName(kind: AgentKind): string {
   return AGENT_NAMES[kind] ?? 'Agent';
 }

@@ -33,7 +33,7 @@ export async function loadLaunches(): Promise<void> {
     // Kept under `floon` by earlier versions.
     const machine = read.machine ?? read.floon;
     const agents: Record<string, number> = typeof read.agents === 'object' && read.agents ? { ...read.agents } : {};
-    // Gemini CLI, which Antigravity CLI took the place of: its starts count for Antigravity.
+    // Gemini CLI, which Antigravity took the place of: its starts count for Antigravity.
     if (typeof agents[GEMINI] === 'number') {
       agents.antigravity = (agents.antigravity ?? 0) + agents[GEMINI];
       delete agents[GEMINI];

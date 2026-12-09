@@ -226,13 +226,15 @@ export type Launch =
       type: "edit";
     };
 /**
- * A coding agent the engine recognises by its process.
+ * A coding agent floon supports: it recognises its process, starts it,
+ * tells its state and continues its sessions. Antigravity (Antigravity
+ * CLI, `agy`) took the place of Gemini CLI in revision 5, when the agents
+ * floon only recognised were left out.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "AgentKind".
  */
-export type AgentKind =
-  ("claude_code" | "codex" | "open_code" | "aider" | "cursor_agent" | "amp" | "copilot") | "antigravity";
+export type AgentKind = "claude_code" | "codex" | "antigravity" | "open_code";
 /**
  * Identifies a tab.
  *
