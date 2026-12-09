@@ -13,14 +13,12 @@ import { connectAll } from '@/floon/actions';
 import { loadAppearance } from '@/phone/appearance';
 import { encryptNatively } from '@/phone/cipher';
 import { loadLaunches } from '@/phone/launches';
-import { blurInAppSwitcher } from '@/phone/privacy';
 import { useFonts } from '@/ui/kit/fonts';
 import { makeStyles } from '@/ui/kit/styles';
 import { FONTS, useTheme } from '@/ui/kit/theme';
 
 // What floon sends is decrypted natively where the build can.
 encryptNatively();
-blurInAppSwitcher();
 
 // The splash stays until the fonts are in, so that no text changes its face.
 SplashScreen.preventAutoHideAsync();
