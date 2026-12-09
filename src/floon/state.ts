@@ -18,6 +18,8 @@ export interface FloonState {
   link: LinkState;
   /** floon's version, once it welcomed the app. */
   version?: string;
+  /** The additions to the protocol floon knows: the app sends only what it does. */
+  revision?: number;
   /** What needs an update, when floon refused the app. */
   refused?: 'floon_too_old' | 'client_too_old';
   workspace?: Workspace;
@@ -34,7 +36,7 @@ export const initialState: FloonState = { link: 'connecting', conversations: {} 
 /** `state` after `message`. Parts that did not change stay the same objects. */
 export function reduce(state: FloonState, message: ServerMessage): FloonState {
   if ('welcome' in message) {
-    return { ...state, version: message.welcome.floon, refused: undefined };
+    return { ...state, version: message.welcome.floon, revision: message.welcome.revision, refused: undefined };
   }
   if ('refused' in message) {
     return { ...state, refused: message.refused.reason };

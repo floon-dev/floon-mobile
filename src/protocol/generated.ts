@@ -130,6 +130,12 @@ export type Command =
       type: "pane";
     }
   | {
+      /**
+       * Files that come with it, such as photos, from a client that has
+       * them where floon cannot read them: floon keeps them, and the
+       * prompt names them where the agent reads them. Added in revision 1.
+       */
+      attachments?: Attachment[];
       pane: PaneId;
       text: string;
       type: "prompt";
@@ -139,6 +145,10 @@ export type Command =
       pane: PaneId;
       question: string;
       type: "answer";
+    }
+  | {
+      file: string;
+      type: "read_attachment";
     }
   | {
       pane: PaneId;
@@ -653,6 +663,12 @@ export type Event =
       update?: ConversationUpdate | null;
     }
   | {
+      data: string;
+      file: string;
+      request: RequestId;
+      type: "attachment";
+    }
+  | {
       sessions: AgentSessions;
       type: "sessions";
     }
@@ -1035,6 +1051,11 @@ export type Entry = {
 export type Entry1 =
   | {
       /**
+       * The files that came with it from a device, which `text` no
+       * longer names. Added in revision 1.
+       */
+      files?: PromptFile[];
+      /**
        * How many images came with it.
        */
       images?: number;
@@ -1046,6 +1067,11 @@ export type Entry1 =
       type: "reply";
     }
   | {
+      /**
+       * What it changed in a file, where it edited or wrote one. Added
+       * in revision 1.
+       */
+      change?: FileChange | null;
       /**
        * The agent's name of the tool, e.g. `Bash` or `Edit`.
        */
@@ -1240,9 +1266,6 @@ export type GitRequest1 =
       request: "outgoing";
     };
 /**
- * A change of the sender's [`View`](model::View): what it shows, not
- * what the workspace contains.
- *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "ViewCommand".
  */
@@ -1543,6 +1566,24 @@ export interface GridSize {
   cell_width_px: number;
   cols: number;
   rows: number;
+}
+/**
+ * A change of the sender's [`View`](model::View): what it shows, not
+ * what the workspace contains.
+ * A file that comes with a prompt.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Attachment".
+ */
+export interface Attachment {
+  /**
+   * Its content, in standard base64.
+   */
+  data: string;
+  /**
+   * The file's name, as the agent will see it: `photo.jpg`.
+   */
+  name: string;
 }
 /**
  * One user interface's view of a [`Workspace`].
@@ -2147,6 +2188,46 @@ export interface ConversationUpdate {
   session: string;
 }
 /**
+ * A file that came with a prompt from a device, kept by floon for a
+ * while: [`Command::ReadAttachment`](crate::Command) reads it while it is.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PromptFile".
+ */
+export interface PromptFile {
+  /**
+   * Which kept file it is, for reading it.
+   */
+  id: string;
+  /**
+   * Its name, as it came.
+   */
+  name: string;
+}
+/**
+ * What a tool changed in a file: the parts that changed, with the lines
+ * around them, as git's diffs show them.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "FileChange".
+ */
+export interface FileChange {
+  /**
+   * How many lines it added and removed, all told.
+   */
+  added: number;
+  /**
+   * The file was made, not changed: every line is new.
+   */
+  created?: boolean;
+  /**
+   * Lines were left out of `hunks`, the change being long.
+   */
+  cut?: boolean;
+  hunks: Hunk[];
+  removed: number;
+}
+/**
  * Saved agent sessions by project, and the agents that can start new ones.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -2325,4 +2406,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 0;
+export const PROTOCOL_REVISION = 1;
