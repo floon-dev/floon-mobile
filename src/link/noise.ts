@@ -10,11 +10,11 @@
 // longer than one Noise message travels in parts, each starting with a
 // byte that says whether more follow.
 
-import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { x25519 } from '@noble/curves/ed25519.js';
 import { blake2s } from '@noble/hashes/blake2.js';
 import { hmac } from '@noble/hashes/hmac.js';
 
+import { aead } from './aead';
 import { concat, utf8 } from './bytes';
 
 /** Binds both sides' handshakes to this protocol. */
@@ -63,13 +63,13 @@ class CipherState {
 
   encrypt(ad: Uint8Array, plain: Uint8Array): Uint8Array {
     if (!this.key) return plain;
-    return chacha20poly1305(this.key, nonce(this.count++), ad).encrypt(plain);
+    return aead().encrypt(this.key, nonce(this.count++), ad, plain);
   }
 
   /** Throws if the message is not authentic. */
   decrypt(ad: Uint8Array, sealed: Uint8Array): Uint8Array {
     if (!this.key) return sealed;
-    return chacha20poly1305(this.key, nonce(this.count++), ad).decrypt(sealed);
+    return aead().decrypt(this.key, nonce(this.count++), ad, sealed);
   }
 }
 
