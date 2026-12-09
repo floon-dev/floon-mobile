@@ -1,45 +1,71 @@
-// One entry of a conversation: the user's prompts as bubbles, the agent's
-// replies as text, its tool calls as quiet rows that open to their
-// output, and notes in between.
+// One row of a conversation: the user's prompts as bubbles, the agent's
+// replies as Markdown, its tool calls as quiet rows that open to their
+// output or the change they made, folded when several went well, and notes
+// in between. A turn the agent finished ends with buttons to copy or share
+// what it replied; a long press on a prompt copies or shares it.
 
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
-import type { Entry, ToolState } from '@/protocol';
+import type { Entry, FileChange, ToolState } from '@/protocol';
 
+import { type Item, type ToolsItem, toolNames } from './conversation';
+import { useCopy } from './copy';
+import { totals } from './diff';
+import { DiffView } from './diff-view';
+import { CheckIcon, CopyIcon, ShareIcon, ToolStateIcon } from './icons';
+import { MarkdownView } from './markdown-view';
+import { MessageMenu } from './message-menu';
+import { PromptFiles } from './prompt-files';
 import { makeStyles } from './styles';
 import { radius, space, type Theme, type, useTheme } from './theme';
 
-export const EntryView = memo(function EntryView({ entry }: { entry: Entry }) {
+export const ItemView = memo(function ItemView({ item }: { item: Item }) {
+  switch (item.type) {
+    case 'tools':
+      return <ToolsView tools={item.tools} />;
+    case 'turn-end':
+      return <TurnEnd text={item.text} />;
+    default:
+      return <EntryView entry={item} />;
+  }
+});
+
+function EntryView({ entry }: { entry: Entry }) {
   const styles = useStyles();
   switch (entry.type) {
     case 'prompt':
       return (
         <View style={styles.promptRow}>
-          <View style={styles.prompt}>
-            <Text style={styles.promptText} selectable>
-              {entry.text}
-            </Text>
-            {entry.images ? (
-              <Text style={styles.images}>
-                {entry.images === 1 ? '1 image' : `${entry.images} images`}
-              </Text>
-            ) : null}
-          </View>
+          {entry.files?.length ? <PromptFiles files={entry.files} /> : null}
+          {entry.text || entry.images ? (
+            <MessageMenu text={entry.text} label={entry.text || 'Images'}>
+              <View style={styles.prompt}>
+                {entry.text ? <Text style={styles.promptText}>{entry.text}</Text> : null}
+                {entry.images ? (
+                  <Text style={styles.images}>{entry.images === 1 ? '1 image' : `${entry.images} images`}</Text>
+                ) : null}
+              </View>
+            </MessageMenu>
+          ) : null}
         </View>
       );
     case 'reply':
-      return (
-        <Text style={styles.reply} selectable>
-          {entry.text}
-        </Text>
-      );
+      return <MarkdownView text={entry.text} />;
     case 'tool':
-      return <ToolView name={entry.name} summary={entry.summary} state={entry.state} output={entry.output} />;
+      return (
+        <ToolView
+          name={entry.name}
+          summary={entry.summary}
+          state={entry.state}
+          output={entry.output}
+          change={entry.change}
+        />
+      );
     case 'note':
       return <Text style={styles.note}>{NOTES[entry.note]}{entry.text ? `: ${entry.text}` : ''}</Text>;
   }
-});
+}
 
 const NOTES = { compacted: 'Conversation compacted', interrupted: 'Interrupted', error: 'Error' } as const;
 
@@ -48,31 +74,125 @@ interface Tool {
   summary: string;
   state: ToolState;
   output?: string | null;
+  change?: FileChange | null;
 }
 
-function ToolView({ name, summary, state, output }: Tool) {
+/** A tool call: opens to what it changed in a file, else to what it returned. */
+function ToolView({ name, summary, state, output, change }: Tool) {
   const styles = useStyles();
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   return (
-    <Pressable disabled={!output} onPress={() => setOpen(!open)} style={styles.tool}>
-      <View style={styles.toolLine}>
-        <Text style={[styles.toolMark, { color: toolColor(theme, state) }]}>{TOOL_MARKS[state]}</Text>
+    <View style={styles.tool}>
+      <Pressable
+        disabled={!output && !change}
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={styles.toolLine}
+      >
+        <View style={styles.toolMark}>
+          <ToolStateIcon state={state} color={toolColor(theme, state)} />
+        </View>
         <Text style={styles.toolName}>{name}</Text>
-        <Text style={styles.toolSummary} numberOfLines={1}>
+        {/* A file's path: its name, at the end, is what tells. */}
+        <Text style={styles.toolSummary} numberOfLines={1} ellipsizeMode={change ? 'head' : 'tail'}>
           {summary}
         </Text>
-      </View>
-      {open && output ? (
+        {change ? <Counts added={change.added} removed={change.removed} /> : null}
+      </Pressable>
+      {open && change ? (
+        <DiffView change={change} />
+      ) : open && output ? (
         <Text style={styles.output} selectable>
           {output}
         </Text>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
-const TOOL_MARKS: Record<ToolState, string> = { running: '●', done: '✓', failed: '✕', denied: '⊘' };
+/** How many lines were added and removed: `+12 −3`. */
+function Counts({ added, removed }: { added: number; removed: number }) {
+  const styles = useStyles();
+  return (
+    <Text style={styles.counts} accessibilityLabel={`${added} lines added, ${removed} removed`}>
+      {added > 0 ? <Text style={styles.addedCount}>+{added}</Text> : null}
+      {added > 0 && removed > 0 ? ' ' : null}
+      {removed > 0 ? <Text style={styles.removedCount}>−{removed}</Text> : null}
+    </Text>
+  );
+}
+
+/** Tool calls that went well, in a line that opens to each of them. */
+function ToolsView({ tools }: { tools: ToolsItem['tools'] }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const changed = totals(tools.map((tool) => tool.change));
+  return (
+    <View style={styles.tool}>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={styles.toolLine}
+      >
+        <View style={styles.toolMark}>
+          <ToolStateIcon state="done" color={theme.done} />
+        </View>
+        <Text style={styles.toolName}>{tools.length} tool calls</Text>
+        <Text style={styles.toolSummary} numberOfLines={1}>
+          {open ? '' : toolNames(tools)}
+        </Text>
+        {changed.added + changed.removed > 0 ? <Counts added={changed.added} removed={changed.removed} /> : null}
+      </Pressable>
+      {open ? (
+        <View style={styles.toolsOpen}>
+          {tools.map((tool) => (
+            <ToolView
+              key={tool.id}
+              name={tool.name}
+              summary={tool.summary}
+              state={tool.state}
+              output={tool.output}
+              change={tool.change}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Copy or share all the agent replied in a turn. */
+function TurnEnd({ text }: { text: string }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const [copied, copy] = useCopy();
+  return (
+    <View style={styles.turnEnd}>
+      <Pressable
+        onPress={() => void copy(text)}
+        accessibilityRole="button"
+        accessibilityLabel={copied ? 'Copied' : 'Copy the reply'}
+        hitSlop={8}
+        style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
+      >
+        {copied ? <CheckIcon color={theme.done} size={18} /> : <CopyIcon color={theme.secondary} />}
+      </Pressable>
+      <Pressable
+        onPress={() => void Share.share({ message: text })}
+        accessibilityRole="button"
+        accessibilityLabel="Share the reply"
+        hitSlop={8}
+        style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
+      >
+        <ShareIcon color={theme.secondary} />
+      </Pressable>
+    </View>
+  );
+}
 
 function toolColor(theme: Theme, state: ToolState): string {
   switch (state) {
@@ -88,7 +208,7 @@ function toolColor(theme: Theme, state: ToolState): string {
 }
 
 const useStyles = makeStyles((theme) => ({
-  promptRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingLeft: space.xxl + space.l },
+  promptRow: { alignItems: 'flex-end', gap: space.s, paddingLeft: space.xxl + space.l },
   prompt: {
     flexShrink: 1,
     backgroundColor: theme.prompt,
@@ -100,12 +220,14 @@ const useStyles = makeStyles((theme) => ({
   },
   promptText: { ...type.body, color: theme.onPrompt },
   images: { ...type.caption, color: theme.onPrompt, opacity: 0.7 },
-  reply: { ...type.body, color: theme.text },
   tool: { gap: space.xs },
-  toolLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
-  toolMark: { ...type.footnote, width: 14, textAlign: 'center' },
+  toolLine: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  toolMark: { width: 14, alignItems: 'center' },
   toolName: { ...type.footnote, fontWeight: '600', color: theme.text },
   toolSummary: { ...type.code, flex: 1, color: theme.secondary },
+  counts: { ...type.code, fontWeight: '600' },
+  addedCount: { color: theme.done },
+  removedCount: { color: theme.danger },
   output: {
     ...type.code,
     color: theme.code.text,
@@ -116,5 +238,9 @@ const useStyles = makeStyles((theme) => ({
     padding: space.s,
     marginLeft: 14 + space.s,
   },
+  toolsOpen: { gap: space.s, marginLeft: 14 + space.s, marginTop: space.xs },
+  turnEnd: { flexDirection: 'row', gap: space.xs, marginLeft: -space.s },
+  action: { padding: space.s, borderRadius: radius.pill },
+  pressed: { backgroundColor: theme.raised },
   note: { ...type.caption, color: theme.secondary, textAlign: 'center' },
 }));

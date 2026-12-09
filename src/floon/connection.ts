@@ -5,7 +5,7 @@
 import Constants from 'expo-constants';
 
 import type { Connect, Link } from '@/link/link';
-import type { Command, ErrorCode, PaneId, ServerMessage } from '@/protocol';
+import type { Attachment, Command, ErrorCode, Launch, PaneId, ProjectId, ServerMessage } from '@/protocol';
 import { PROTOCOL_VERSION } from '@/protocol';
 
 import { keepConversations, reduce } from './state';
@@ -14,11 +14,21 @@ import { addFloon, updateFloon } from './store';
 /** A request floon could not do. */
 export interface Failure {
   floon: string;
+  /** The request it answers, where floon says. */
+  request?: number;
   code: ErrorCode;
   message: string;
 }
 
 type Listener = (failure: Failure) => void;
+
+/** How long floon may take to send a file. */
+const READ_WITHIN = 60_000;
+
+interface Reading {
+  resolve(data: string): void;
+  reject(error: Error): void;
+}
 
 export class Connection {
   private readonly link: Link;
@@ -26,6 +36,8 @@ export class Connection {
   /** How many screens watch each pane's conversation. */
   private readonly watched = new Map<PaneId, number>();
   private readonly failures = new Set<Listener>();
+  /** Files asked for, by request. */
+  private readonly reading = new Map<number, Reading>();
 
   constructor(
     readonly floon: string,
@@ -42,9 +54,13 @@ export class Connection {
     });
   }
 
-  /** Writes a prompt to the agent in `pane` and sends it off. */
-  prompt(pane: PaneId, text: string) {
-    this.request({ type: 'prompt', pane, text });
+  /**
+   * Writes a prompt to the agent in `pane` and sends it off, with the
+   * files that come with it; floon takes those from revision 1 on.
+   * Returns the request's id, which a failure names.
+   */
+  prompt(pane: PaneId, text: string, attachments: Attachment[] = []): number {
+    return this.request({ type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) });
   }
 
   /** Answers the question `question` of the agent in `pane`. */
@@ -55,6 +71,30 @@ export class Connection {
   /** Stops the turn of the agent in `pane`. */
   interrupt(pane: PaneId) {
     this.request({ type: 'interrupt', pane });
+  }
+
+  /** Opens a tab in `project` that runs `launch`: a new agent, or a saved session continued. Returns the request's number. */
+  createTab(project: ProjectId, launch: Launch): number {
+    return this.request({ type: 'create_tab', project, launch });
+  }
+
+  /** Reads a file that came with a prompt, a `PromptFile` id: its content in base64. */
+  readAttachment(file: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const request = this.request({ type: 'read_attachment', file });
+      const timeout = setTimeout(() => {
+        this.reading.delete(request);
+        reject(new Error('floon did not send the file.'));
+      }, READ_WITHIN);
+      const done = () => {
+        clearTimeout(timeout);
+        this.reading.delete(request);
+      };
+      this.reading.set(request, {
+        resolve: (data) => (done(), resolve(data)),
+        reject: (error) => (done(), reject(error)),
+      });
+    });
   }
 
   /** Watches the conversation in `pane` until the function returned is called. */
@@ -86,8 +126,10 @@ export class Connection {
     if (this.watched.size > 0) this.sendWatched();
   }
 
-  private request(command: Command) {
-    this.link.send({ request: { id: this.nextRequest++, command } });
+  private request(command: Command): number {
+    const id = this.nextRequest++;
+    this.link.send({ request: { id, command } });
+    return id;
   }
 
   private sendWatched() {
@@ -95,9 +137,16 @@ export class Connection {
   }
 
   private receive(message: ServerMessage) {
+    if ('event' in message && message.event.type === 'attachment') {
+      // A file goes to who asked for it, never into the state.
+      this.reading.get(message.event.request)?.resolve(message.event.data);
+      return;
+    }
     if ('event' in message && message.event.type === 'error') {
-      const { code, message: text } = message.event;
-      for (const listener of this.failures) listener({ floon: this.floon, code, message: text });
+      const { code, message: text, request } = message.event;
+      if (request != null) this.reading.get(request)?.reject(new Error(text));
+      for (const listener of this.failures)
+        listener({ floon: this.floon, code, message: text, request: request ?? undefined });
     }
     updateFloon(this.floon, (state) => reduce(state, message));
   }

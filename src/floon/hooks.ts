@@ -1,12 +1,13 @@
 // What screens read of the floons, each subscribed to only what it shows.
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { Conversation, PaneId } from '@/protocol';
 
 import { type Agent, type AgentSources, agentsOf } from './agents';
 import { connection } from './connections';
+import { keptFile } from './kept-files';
 import { type Floon, useFloons } from './store';
 
 /** Every floon, in the order they were added. */
@@ -65,4 +66,38 @@ export function useConversation(floon: string, pane: PaneId): Conversation | nul
 /** Whether the paired floons were read, so that "none" means none. */
 export function useLoaded(): boolean {
   return useFloons(({ loaded }) => loaded);
+}
+
+/** Whether `floon` takes files with prompts: from protocol revision 1 on. */
+export function useTakesAttachments(floon: string): boolean {
+  return useFloons(({ floons }) => (floons[floon]?.state.revision ?? 0) >= 1);
+}
+
+const NOT_YET: KeptFile = { failed: false };
+
+/** A file that came with a prompt, on the phone. */
+export interface KeptFile {
+  /** Where it is once fetched. */
+  uri?: string;
+  /** floon no longer keeps it, or could not send it. */
+  failed: boolean;
+}
+
+/** The file `id` of floon `floon`, fetched once `load` is true. */
+export function useKeptFile(floon: string, id: string, load = true): KeptFile {
+  // Which file it is about: a list reuses rows for others.
+  const [file, setFile] = useState<KeptFile & { of?: string }>({ failed: false });
+  const of = `${floon}\n${id}`;
+  useEffect(() => {
+    if (!load) return;
+    let current = true;
+    keptFile(floon, id).then(
+      (kept) => current && setFile({ of, uri: kept.uri, failed: false }),
+      () => current && setFile({ of, failed: true }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [floon, id, of, load]);
+  return file.of === of ? file : NOT_YET;
 }

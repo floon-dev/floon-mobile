@@ -13,7 +13,10 @@ import Animated, {
 
 import type { Status } from '@/protocol';
 
-import { statusColor, useTheme } from './theme';
+import { Text, View } from 'react-native';
+
+import { makeStyles } from './styles';
+import { radius, space, STATUS_WORDS, statusColor, type, useTheme } from './theme';
 
 export function StatusDot({ status, size = 10 }: { status: Status; size?: number }) {
   const theme = useTheme();
@@ -38,3 +41,24 @@ export function StatusDot({ status, size = 10 }: { status: Status; size?: number
     />
   );
 }
+
+/**
+ * How an agent is doing at the end of a row, only where it matters: nothing
+ * while it is ready, a breathing dot while it works, a badge when it needs you.
+ */
+export function RowStatus({ status }: { status: Status }) {
+  const styles = useStyles();
+  if (status === 'needs_input') {
+    return (
+      <View style={styles.needs}>
+        <Text style={styles.needsText}>{STATUS_WORDS[status]}</Text>
+      </View>
+    );
+  }
+  return status === 'working' ? <StatusDot status={status} size={8} /> : null;
+}
+
+const useStyles = makeStyles((theme) => ({
+  needs: { paddingHorizontal: space.s, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: theme.needs },
+  needsText: { ...type.caption, fontWeight: '600', color: theme.background },
+}));

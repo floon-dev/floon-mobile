@@ -18,8 +18,6 @@ on the app reaches floon through a relay, encrypted end to end with
 read. One app works with several floons. How it works is in floon's
 [docs/remote.md](https://github.com/floon-dev/floon/blob/main/docs/remote.md).
 
-Not paired yet? **Try a demo first** runs a demo floon inside the app.
-
 > Early work: no notifications yet.
 
 ## Develop
@@ -71,7 +69,7 @@ npm run protocol        # FLOON=/path/to/floon if it is elsewhere
 | Folder | What |
 |---|---|
 | `src/protocol` | floon's protocol: generated types, and applying its updates |
-| `src/link` | The connection to a floon, behind one interface: the relay, Noise and pairing (plain TypeScript, tested in Node); the demo floon |
+| `src/link` | The connection to a floon, behind one interface: the relay, Noise and pairing (plain TypeScript, tested in Node) |
 | `src/floon` | What the app knows of each floon: a pure reducer of floon's messages, the store, the requests; the floons it is paired with and its own key, in the secure store |
 | `src/ui` | The design system and components |
 | `src/app` | The screens (Expo Router) |

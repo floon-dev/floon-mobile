@@ -44,11 +44,20 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "floon uses the camera to read the pairing code your computer shows.",
+          "cameraPermission": "floon uses the camera to read the pairing code your computer shows, and to take photos you send to your agents.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "floon lets you choose photos to send to your agents.",
+          "cameraPermission": "floon uses the camera to read the pairing code your computer shows, and to take photos you send to your agents.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

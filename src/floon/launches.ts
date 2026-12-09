@@ -1,0 +1,55 @@
+// What the user starts agents with, so that starting the usual one is a
+// tap: the machine and project last chosen, the project last chosen on
+// each machine, and how often each agent was started. Kept between
+// starts, read once when the app starts.
+
+import type { AgentKind, ProjectId } from '@/protocol';
+
+import { load, save } from './storage';
+
+const KEY = 'launches';
+
+export interface Launches {
+  /** The floon last started on. */
+  floon?: string;
+  /** The project last started in, on each floon. */
+  projects: Record<string, ProjectId>;
+  /** How many agents of each kind were started. */
+  agents: Partial<Record<AgentKind, number>>;
+  /** The kind last started. */
+  agent?: AgentKind;
+}
+
+let launches: Launches = { projects: {}, agents: {} };
+
+/** Reads what was kept; until then, as if nothing was started yet. */
+export async function loadLaunches(): Promise<void> {
+  try {
+    const stored = await load(KEY);
+    if (!stored) return;
+    const read = JSON.parse(stored) as Partial<Launches>;
+    launches = {
+      floon: typeof read.floon === 'string' ? read.floon : undefined,
+      projects: typeof read.projects === 'object' && read.projects ? read.projects : {},
+      agents: typeof read.agents === 'object' && read.agents ? read.agents : {},
+      agent: typeof read.agent === 'string' ? read.agent : undefined,
+    };
+  } catch {
+    // Unreadable: as if nothing was started.
+  }
+}
+
+export function recallLaunches(): Launches {
+  return launches;
+}
+
+/** Remembers that `agent` was started, new or continued, in `project` of `floon`. */
+export function rememberLaunch(floon: string, project: ProjectId, agent: AgentKind) {
+  launches = {
+    floon,
+    projects: { ...launches.projects, [floon]: project },
+    agents: { ...launches.agents, [agent]: (launches.agents[agent] ?? 0) + 1 },
+    agent,
+  };
+  void save(KEY, JSON.stringify(launches)).catch(() => {});
+}

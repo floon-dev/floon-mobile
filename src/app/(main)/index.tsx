@@ -1,0 +1,81 @@
+// What the app opens on: the agent open when it last ran, once its floon
+// shows it; until then, and when it is gone, every agent at a glance.
+// Before the first pairing: what the app is for, and how to start.
+
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { useAgents, useFloonList, useLoaded } from '@/floon/hooks';
+import { type AgentAddress, recallAgent } from '@/floon/last-agent';
+import { AgentList } from '@/ui/agent-list';
+import { Balloon } from '@/ui/balloon';
+import { Button } from '@/ui/button';
+import { makeStyles } from '@/ui/styles';
+import { space, type } from '@/ui/theme';
+
+/** How long the app waits for the last agent once its floon is connected. */
+const SHOWS_WITHIN = 3000;
+
+export default function Overview() {
+  const floons = useFloonList();
+  const agents = useAgents();
+  const loaded = useLoaded();
+  useRestore();
+  if (loaded && floons.length === 0) return <Welcome />;
+  return <AgentList floons={floons} agents={agents} />;
+}
+
+/**
+ * Opens the agent open when the app last ran, if its floon still runs it.
+ * The overview shows when the app opens, and only then: it looks once.
+ */
+function useRestore() {
+  const [last, setLast] = useState<AgentAddress | null | undefined>(undefined);
+  const restored = useRef(false);
+  const agents = useAgents();
+  const floons = useFloonList();
+  useEffect(() => {
+    void recallAgent().then((agent) => setLast(agent ?? null));
+  }, []);
+  const floon = last ? floons.find((each) => each.id === last.floon) : undefined;
+  const connected = floon?.state.link === 'open';
+  const shown = !!last && agents.some((agent) => agent.floon === last.floon && agent.pane === last.pane);
+  useEffect(() => {
+    if (restored.current || last === undefined) return;
+    if (last && shown) {
+      restored.current = true;
+      router.navigate({ pathname: '/agent/[floon]/[pane]', params: { floon: last.floon, pane: last.pane } });
+    } else if (!last || !floon) {
+      restored.current = true;
+    } else if (connected) {
+      // Connected, and not shown yet: it may still come, a moment later.
+      const timer = setTimeout(() => (restored.current = true), SHOWS_WITHIN);
+      return () => clearTimeout(timer);
+    }
+  }, [last, shown, floon, connected]);
+}
+
+function Welcome() {
+  const styles = useStyles();
+  return (
+    <View style={styles.welcome}>
+      <Balloon size={104} />
+      <Text style={styles.welcomeTitle}>Your agents, wherever you are</Text>
+      <Text style={styles.welcomeText}>
+        Pair with floon in a terminal on your computer or server to see what its agents do, answer what they ask and
+        write them prompts.
+      </Text>
+      <View style={styles.welcomeActions}>
+        <Button kind="primary" title="Add machine" onPress={() => router.push('/pair')} />
+      </View>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((theme) => ({
+  welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.l },
+  welcomeTitle: { ...type.heading, fontSize: 24, lineHeight: 30, color: theme.text, textAlign: 'center' },
+  welcomeText: { ...type.body, color: theme.secondary, textAlign: 'center', maxWidth: 340 },
+  welcomeActions: { alignSelf: 'stretch', maxWidth: 340, width: '100%', marginHorizontal: 'auto', gap: space.s, paddingTop: space.m },
+}));

@@ -19,6 +19,16 @@ const CORAL_HUE = 35;
 /** The colors of floon's terminal window, as the website draws it. */
 const TERMINAL = { ground: '#111318', bar: '#15181D', line: '#22262E', dim: '#7C828D', text: '#D5D9DF' };
 
+/** Diffs show on the terminal's ground in both modes: one set of tints. */
+const DIFF = {
+  added: 'rgba(63, 185, 80, 0.14)',
+  removed: 'rgba(248, 81, 73, 0.14)',
+  addedWord: 'rgba(63, 185, 80, 0.4)',
+  removedWord: 'rgba(248, 81, 73, 0.4)',
+  addedMark: '#56D364',
+  removedMark: '#F47067',
+};
+
 export interface Theme {
   dark: boolean;
   /** The screen behind everything. */
@@ -27,12 +37,16 @@ export interface Theme {
   surface: string;
   /** Fills inside a surface: secondary buttons, pressed rows, inputs. */
   raised: string;
+  /** The row chosen or pressed in a list on the background, such as the side panel's. */
+  selected: string;
   separator: string;
   text: string;
   secondary: string;
   /** The user's actions: send, the first answer. */
   primary: string;
   onPrimary: string;
+  /** Icons on the balloon's coral, such as the send button's: white, as messengers draw them. */
+  onPrimaryIcon: string;
   /** The primary as text and icons on the background. */
   primaryInk: string;
   /** The user's own prompts. */
@@ -45,6 +59,16 @@ export interface Theme {
   danger: string;
   /** Code and terminal output: always a piece of the terminal. */
   code: { background: string; text: string; dim: string; border: string };
+  /** A diff's lines, on the code's background: added and removed, and their changed words. */
+  diff: { added: string; removed: string; addedWord: string; removedWord: string; addedMark: string; removedMark: string };
+  /** Code within text: a shade under it that it stands out from. */
+  codeSpan: string;
+  /** Over the screen behind a side panel. */
+  scrim: string;
+  /** Behind a photo shown whole, and on it: black in both modes, as galleries show them. */
+  viewer: string;
+  onViewer: string;
+  viewerBar: string;
   project: Record<ProjectColor, string>;
 }
 
@@ -65,19 +89,29 @@ const light: Theme = {
   background: '#F7F5F1',
   surface: '#FFFFFF',
   raised: '#F2EFE9',
+  selected: '#E9E4DA',
   separator: '#E2DDD3',
   text: '#16181D',
   secondary: '#5E636D',
   primary: CORAL,
   onPrimary: '#1A1206',
-  primaryInk: '#AD533F',
-  prompt: '#FFE6DE',
-  onPrompt: '#16181D',
+  onPrimaryIcon: '#FFFFFF',
+  // The coral, deep enough to read as text on paper (4.8:1), and still the coral.
+  primaryInk: oklch(0.55, 0.16, CORAL_HUE),
+  // The user's prompts in the balloon's own coral, in the ink the website's buttons have on it.
+  prompt: CORAL,
+  onPrompt: '#1A1206',
   working: tone('light', HUES.accent),
   needs: '#B87D00',
   done: '#1F8A6B',
   danger: tone('light', HUES.danger),
   code: { background: TERMINAL.bar, text: TERMINAL.text, dim: TERMINAL.dim, border: TERMINAL.bar },
+  diff: DIFF,
+  codeSpan: '#EAE5DB',
+  scrim: 'rgba(0, 0, 0, 0.25)',
+  viewer: '#000000',
+  onViewer: '#FFFFFF',
+  viewerBar: 'rgba(0, 0, 0, 0.45)',
   project: projects('light'),
 };
 
@@ -86,19 +120,28 @@ const dark: Theme = {
   background: TERMINAL.ground,
   surface: '#1A1D23',
   raised: TERMINAL.line,
+  selected: TERMINAL.line,
   separator: '#2A2F38',
   text: '#E8EAED',
   secondary: '#8B919C',
   primary: CORAL,
   onPrimary: '#1A1206',
+  onPrimaryIcon: '#FFFFFF',
   primaryInk: '#FF957D',
-  prompt: oklch(0.34, 0.07, CORAL_HUE),
-  onPrompt: '#FBEDE8',
+  // The same coral as on light, as messengers keep their bubbles in both modes.
+  prompt: CORAL,
+  onPrompt: '#1A1206',
   working: tone('dark', HUES.accent),
   needs: tone('dark', HUES.attention),
   done: tone('dark', HUES.success),
   danger: tone('dark', HUES.danger),
   code: { background: '#0C0E12', text: TERMINAL.text, dim: TERMINAL.dim, border: TERMINAL.line },
+  diff: DIFF,
+  codeSpan: '#262B34',
+  scrim: 'rgba(0, 0, 0, 0.5)',
+  viewer: '#000000',
+  onViewer: '#FFFFFF',
+  viewerBar: 'rgba(0, 0, 0, 0.45)',
   project: projects('dark'),
 };
 
@@ -125,7 +168,7 @@ export function statusColor(theme: Theme, status: Status): string {
 export const STATUS_WORDS: Record<Status, string> = {
   needs_input: 'Needs you',
   working: 'Working',
-  ready: 'Done',
+  ready: 'Ready',
   running: 'Running',
   idle: 'Idle',
 };

@@ -1,27 +1,34 @@
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { loadAppearance } from '@/floon/appearance';
 import { connectAll } from '@/floon/connections';
 import { useFonts } from '@/ui/fonts';
-import { GearIcon, PlusIcon } from '@/ui/icons';
-import { FONTS, space, type Theme, useTheme } from '@/ui/theme';
+import { makeStyles } from '@/ui/styles';
+import { FONTS, useTheme } from '@/ui/theme';
 
 // The splash stays until the fonts are in, so that no text changes its face.
 SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   const theme = useTheme();
+  const styles = useStyles();
   const fonts = useFonts();
+  // The splash also waits for the appearance chosen, so the first screen shows in it.
+  const [appearance, setAppearance] = useState(false);
   useEffect(() => {
     void connectAll();
+    void loadAppearance().then(() => setAppearance(true));
   }, []);
+  const ready = fonts && appearance;
   useEffect(() => {
-    if (fonts) SplashScreen.hideAsync();
-  }, [fonts]);
-  if (!fonts) return null;
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+  if (!ready) return null;
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const navigation = {
     ...base,
@@ -35,7 +42,10 @@ export default function Layout() {
     },
   };
   return (
+    <GestureHandlerRootView style={styles.root}>
     <KeyboardProvider>
+      {/* Dark icons on the light theme, light on the dark: Android keeps light ones otherwise. */}
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <ThemeProvider value={navigation}>
         <Stack
           screenOptions={{
@@ -46,29 +56,20 @@ export default function Layout() {
             headerTitleStyle: { fontFamily: FONTS.roundBold },
           }}
         >
-          <Stack.Screen
-            name="index"
-            options={{ title: 'floon', headerLargeTitleEnabled: true, headerRight: () => <HomeButtons theme={theme} /> }}
-          />
-          <Stack.Screen name="agent/[floon]/[pane]" options={{ title: '' }} />
-          <Stack.Screen name="pair" options={{ title: 'Pair with floon', presentation: 'modal' }} />
+          {/* The agent open and the side panel; what follows comes over them. */}
+          <Stack.Screen name="(main)" options={{ headerShown: false }} />
+          <Stack.Screen name="pair" options={{ title: 'Add machine', presentation: 'modal' }} />
+          <Stack.Screen name="new/[floon]" options={{ title: 'New agent', presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="machine/[floon]" options={{ title: '' }} />
+          <Stack.Screen name="phone" options={{ title: 'This phone' }} />
         </Stack>
       </ThemeProvider>
     </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }
 
-/** Pair with another floon; settings. */
-function HomeButtons({ theme }: { theme: Theme }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: space.l, paddingHorizontal: space.xs }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Pair with floon" hitSlop={8} onPress={() => router.push('/pair')}>
-        <PlusIcon color={theme.primaryInk} />
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={8} onPress={() => router.push('/settings')}>
-        <GearIcon color={theme.primaryInk} />
-      </Pressable>
-    </View>
-  );
-}
+const useStyles = makeStyles((theme) => ({
+  root: { flex: 1, backgroundColor: theme.background },
+}));

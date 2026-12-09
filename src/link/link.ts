@@ -1,6 +1,6 @@
 // The connection to one floon: messages of floon's protocol, both ways.
-// The app sees only this; how the messages travel (the relay, end-to-end
-// encrypted, or the demo floon in this process) is up to each link.
+// The app sees only this; how the messages travel (through the relay,
+// encrypted end to end) is up to the link.
 
 import type { ClientMessage, ServerMessage } from '@/protocol';
 
