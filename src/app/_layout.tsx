@@ -18,6 +18,9 @@ import { FONTS, useTheme } from '@/ui/kit/theme';
 // The splash stays until the fonts are in, so that no text changes its face.
 SplashScreen.preventAutoHideAsync();
 
+/** Whatever fails to draw, the app says so instead of going white. */
+export { CrashView as ErrorBoundary } from '@/ui/kit/crash-view';
+
 export default function Layout() {
   const theme = useTheme();
   const styles = useStyles();

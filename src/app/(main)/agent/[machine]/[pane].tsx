@@ -21,6 +21,9 @@ import { makeStyles } from '@/ui/kit/styles';
 import { space, type } from '@/ui/kit/theme';
 import { STATUS_WORDS, statusSentence } from '@/ui/words';
 
+/** A conversation that fails to draw takes only this screen down: the side panel stays. */
+export { CrashView as ErrorBoundary } from '@/ui/kit/crash-view';
+
 export default function AgentScreen() {
   const { machine, pane, starting } = useLocalSearchParams<{ machine: string; pane: string; starting?: string }>();
   useEffect(() => rememberAgent({ machine, pane }), [machine, pane]);

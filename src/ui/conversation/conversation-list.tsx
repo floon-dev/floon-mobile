@@ -9,6 +9,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { Conversation, Entry } from '@/protocol';
+import { Contained } from '@/ui/kit/crash-view';
 import { ArrowDownIcon } from '@/ui/kit/icons';
 import { StatusDot } from '@/ui/kit/status-dot';
 import { makeStyles } from '@/ui/kit/styles';
@@ -38,7 +39,12 @@ export function ConversationList({ machine, conversation, working }: Props) {
           data={items}
           keyExtractor={(item) => item.id}
           getItemType={(item) => item.type}
-          renderItem={({ item }) => <ItemView item={item} />}
+          renderItem={({ item }) => (
+            // A row that cannot be drawn, say of Markdown the app does not expect, takes only itself down.
+            <Contained of={item}>
+              <ItemView item={item} />
+            </Contained>
+          )}
           ItemSeparatorComponent={Gap}
           contentContainerStyle={styles.entries}
           maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
