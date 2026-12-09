@@ -5,6 +5,9 @@ node_modules/
 
 # Expo
 .expo/
+
+# scripts/dev.sh: the relay's log, the floon to develop against
+.dev/
 dist/
 web-build/
 expo-env.d.ts
