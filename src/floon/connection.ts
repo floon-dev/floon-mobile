@@ -73,7 +73,12 @@ export class Connection {
   prompt(pane: PaneId, text: string, attachments: Attachment[] = []): Promise<void> {
     const command: Command = { type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) };
     // floon says nothing of a prompt it took.
-    return this.ask(command, REFUSE_WITHIN, () => undefined, () => undefined);
+    return this.ask(
+      command,
+      REFUSE_WITHIN,
+      () => undefined,
+      () => undefined,
+    );
   }
 
   /** Answers the question `question` of the agent in `pane`. */

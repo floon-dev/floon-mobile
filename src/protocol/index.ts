@@ -22,10 +22,7 @@ export interface Conversation {
  * not change stay the same objects, so that their rows are not drawn
  * again.
  */
-export function applyConversation(
-  conversation: Conversation | undefined,
-  update: ConversationUpdate,
-): Conversation {
+export function applyConversation(conversation: Conversation | undefined, update: ConversationUpdate): Conversation {
   const { agent, session, earlier } = update;
   if (update.full || !conversation) {
     return { agent, session, earlier, entries: update.entries };

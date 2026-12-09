@@ -5,23 +5,29 @@
 import type { ProjectColor } from '@/protocol';
 
 /** Hues in degrees, as in floon (crates/tui/src/theme.rs). */
-export const HUES = {
-  accent: 278,
-  success: 152,
-  attention: 58,
-  danger: 18,
-} as const;
+export const HUES = { accent: 278, success: 152, attention: 58, danger: 18 } as const;
 
 export const PROJECT_HUES: Record<ProjectColor, number> = {
-  red: 22, orange: 48, amber: 72, yellow: 98, lime: 125, green: 148, emerald: 165, teal: 188,
-  cyan: 210, sky: 232, blue: 255, indigo: 275, violet: 295, purple: 315, fuchsia: 335, pink: 355,
+  red: 22,
+  orange: 48,
+  amber: 72,
+  yellow: 98,
+  lime: 125,
+  green: 148,
+  emerald: 165,
+  teal: 188,
+  cyan: 210,
+  sky: 232,
+  blue: 255,
+  indigo: 275,
+  violet: 295,
+  purple: 315,
+  fuchsia: 335,
+  pink: 355,
 };
 
 /** Lightness and chroma: bright and soft on dark, deeper on light. */
-export const TONES = {
-  dark: { lightness: 0.79, chroma: 0.12 },
-  light: { lightness: 0.56, chroma: 0.15 },
-} as const;
+export const TONES = { dark: { lightness: 0.79, chroma: 0.12 }, light: { lightness: 0.56, chroma: 0.15 } } as const;
 
 /** `#rrggbb` of an OKLCH color, clipped to sRGB. */
 export function oklch(lightness: number, chroma: number, hue: number): string {
@@ -39,7 +45,9 @@ export function oklch(lightness: number, chroma: number, hue: number): string {
   return `#${linear
     .map((c) => {
       const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
-      return Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0');
+      return Math.round(Math.min(1, Math.max(0, v)) * 255)
+        .toString(16)
+        .padStart(2, '0');
     })
     .join('')}`;
 }

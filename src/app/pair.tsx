@@ -61,6 +61,4 @@ export default function Pair() {
   );
 }
 
-const useStyles = makeStyles(() => ({
-  content: { padding: space.l, paddingBottom: space.xxl * 2, gap: space.xl },
-}));
+const useStyles = makeStyles(() => ({ content: { padding: space.l, paddingBottom: space.xxl * 2, gap: space.xl } }));

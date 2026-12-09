@@ -53,12 +53,7 @@ export function SidePanel({ open, close }: Props) {
 
 const useStyles = makeStyles((theme) => ({
   panel: { flex: 1, backgroundColor: theme.background, gap: space.xs },
-  title: {
-    ...type.largeTitle,
-    color: theme.text,
-    paddingHorizontal: space.l + space.xs,
-    paddingBottom: space.m,
-  },
+  title: { ...type.largeTitle, color: theme.text, paddingHorizontal: space.l + space.xs, paddingBottom: space.m },
   action: {
     flexDirection: 'row',
     alignItems: 'center',

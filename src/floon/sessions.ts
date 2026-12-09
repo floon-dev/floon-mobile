@@ -71,11 +71,7 @@ export function byUse(installed: AgentKind[], used: Partial<Record<AgentKind, nu
  * started in), then by their latest saved session; the others in floon's
  * order.
  */
-export function byRecent(
-  projects: Project[],
-  sessions: FloonState['sessions'],
-  first?: ProjectId,
-): Project[] {
+export function byRecent(projects: Project[], sessions: FloonState['sessions'], first?: ProjectId): Project[] {
   const latest = (project: Project) =>
     project.id === first ? Infinity : (sessions?.projects[project.id]?.[0]?.updated ?? 0);
   return projects

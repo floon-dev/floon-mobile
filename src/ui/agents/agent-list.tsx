@@ -158,13 +158,7 @@ function ListItem({
     }
     case 'agent': {
       const row = (
-        <AgentRow
-          agent={item.agent}
-          project={item.project}
-          kind={item.agentKind}
-          selected={selected}
-          onOpen={onOpen}
-        />
+        <AgentRow agent={item.agent} project={item.project} kind={item.agentKind} selected={selected} onOpen={onOpen} />
       );
       // In the panel, on its own ground; in the overview, grouped on a surface, as settings are.
       if (panel) return <View style={styles.panelRow}>{row}</View>;
@@ -191,11 +185,7 @@ const useStyles = makeStyles((theme) => ({
   content: { paddingTop: space.s, paddingBottom: space.xxl },
   overviewNew: { paddingHorizontal: space.l, paddingBottom: space.s },
   panelContent: { paddingBottom: space.l },
-  heading: {
-    paddingHorizontal: space.l + space.xs,
-    paddingTop: space.xl,
-    paddingBottom: space.xs,
-  },
+  heading: { paddingHorizontal: space.l + space.xs, paddingTop: space.xl, paddingBottom: space.xs },
   // Over the rows' text, as settings' headings are.
   overviewHeading: { paddingHorizontal: space.l + space.l },
   headingFirst: { paddingTop: space.m },

@@ -84,15 +84,17 @@ export default function Machine() {
         )}
         <ListRow label="Status" value={<LinkState link={machine.link} />} />
         {saved ? <ListRow label="Connected via" value={relayHost(saved.relay)} /> : null}
-        {saved ? <ListRow label="Paired" value={new Date(saved.paired).toLocaleDateString()} last={!projects.length && !busy} /> : null}
+        {saved ? (
+          <ListRow
+            label="Paired"
+            value={new Date(saved.paired).toLocaleDateString()}
+            last={!projects.length && !busy}
+          />
+        ) : null}
         {busy ? <ListRow label="Agents" value={busy} last={!projects.length} /> : null}
         {projects.length ? <ListRow label="Projects" detail={projects.join(', ')} last /> : null}
       </Group>
-      {editing ? null : (
-        <Text style={styles.hint}>
-          Tap the name to rename it in the app.
-        </Text>
-      )}
+      {editing ? null : <Text style={styles.hint}>Tap the name to rename it in the app.</Text>}
 
       <Group>
         <ListRow label="Remove this machine" tint="danger" onPress={remove} last />
@@ -120,5 +122,11 @@ const useStyles = makeStyles((theme) => ({
     borderBottomWidth: 1,
     borderBottomColor: theme.primary,
   },
-  hint: { ...type.footnote, color: theme.secondary, paddingHorizontal: space.l, marginTop: -space.xs, marginBottom: space.l },
+  hint: {
+    ...type.footnote,
+    color: theme.secondary,
+    paddingHorizontal: space.l,
+    marginTop: -space.xs,
+    marginBottom: space.l,
+  },
 }));

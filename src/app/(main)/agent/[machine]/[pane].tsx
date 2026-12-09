@@ -83,9 +83,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           {agent && !agent.activity.session ? (
             // A new agent: its session starts with the first prompt.
             <>
-              <Text style={styles.emptyTitle}>
-                {statusSentence(AGENT_NAMES[agent.activity.kind], agent.status)}
-              </Text>
+              <Text style={styles.emptyTitle}>{statusSentence(AGENT_NAMES[agent.activity.kind], agent.status)}</Text>
               <Text style={styles.empty}>The conversation shows here from your first prompt.</Text>
             </>
           ) : (

@@ -68,7 +68,12 @@ function countChanged(change: FileChange): number {
 }
 
 const useStyles = makeStyles((theme) => ({
-  diff: { backgroundColor: theme.code.background, borderRadius: radius.s, overflow: 'hidden', paddingVertical: space.xs },
+  diff: {
+    backgroundColor: theme.code.background,
+    borderRadius: radius.s,
+    overflow: 'hidden',
+    paddingVertical: space.xs,
+  },
   lines: { minWidth: '100%' },
   line: { flexDirection: 'row', paddingRight: space.m },
   added: { backgroundColor: theme.diff.added },

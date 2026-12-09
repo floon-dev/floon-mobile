@@ -50,7 +50,9 @@ function InScreenScanner({ onCode }: Props) {
         {permission.canAskAgain ? (
           <Button kind="primary" title="Use the camera" onPress={() => void requestPermission()} />
         ) : (
-          <Text style={styles.askText}>Allow the camera for floon in the system settings, or paste the link below.</Text>
+          <Text style={styles.askText}>
+            Allow the camera for floon in the system settings, or paste the link below.
+          </Text>
         )}
       </View>
     );

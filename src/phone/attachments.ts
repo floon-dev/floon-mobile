@@ -55,13 +55,15 @@ export async function choosePhotos(room: number): Promise<Draft[]> {
 export async function chooseFiles(room: number): Promise<Draft[]> {
   const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
   if (result.canceled) return [];
-  return result.assets.slice(0, room).map((asset) => ({
-    id: nextId(),
-    name: asset.name,
-    uri: asset.uri,
-    photo: !!asset.mimeType?.startsWith('image/') && !asset.mimeType.includes('svg'),
-    size: asset.size,
-  }));
+  return result.assets
+    .slice(0, room)
+    .map((asset) => ({
+      id: nextId(),
+      name: asset.name,
+      uri: asset.uri,
+      photo: !!asset.mimeType?.startsWith('image/') && !asset.mimeType.includes('svg'),
+      size: asset.size,
+    }));
 }
 
 /** A name that says nothing: a number, or an id the camera made up. */

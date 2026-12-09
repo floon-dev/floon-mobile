@@ -215,10 +215,13 @@ export class RelaySocket {
     this.online.clear();
     for (const peer of this.peers.values()) peer.offline();
     if (this.peers.size === 0 || this.replaced) return;
-    this.retry = setTimeout(() => {
-      this.retry = null;
-      this.connect();
-    }, this.wait + Math.random() * 500);
+    this.retry = setTimeout(
+      () => {
+        this.retry = null;
+        this.connect();
+      },
+      this.wait + Math.random() * 500,
+    );
     this.wait = Math.min(this.wait * 2, LONGEST_WAIT);
   }
 

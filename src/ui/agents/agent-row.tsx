@@ -53,7 +53,9 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
         </Text>
         {detail ? (
           <View style={styles.detail}>
-            {project ? <View style={[styles.projectDot, { backgroundColor: theme.project[agent.project.color] }]} /> : null}
+            {project ? (
+              <View style={[styles.projectDot, { backgroundColor: theme.project[agent.project.color] }]} />
+            ) : null}
             <Text style={styles.meta} numberOfLines={1}>
               {detail}
             </Text>

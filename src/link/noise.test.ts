@@ -7,7 +7,13 @@ import { Handshake, Kind, publicKey } from './noise';
 
 const filled = (byte: number) => new Uint8Array(32).fill(byte);
 const start = (psk?: Uint8Array) =>
-  new Handshake({ secret: filled(7), floon: publicKey(filled(9)), psk, payload: utf8('hi'), random: (n) => new Uint8Array(n).fill(4) });
+  new Handshake({
+    secret: filled(7),
+    floon: publicKey(filled(9)),
+    psk,
+    payload: utf8('hi'),
+    random: (n) => new Uint8Array(n).fill(4),
+  });
 
 // floon reads this message (crates/remote/src/noise.rs,
 // the_apps_first_message_is_read): the app's Noise is floon's.

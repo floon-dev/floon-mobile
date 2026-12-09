@@ -108,11 +108,7 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
         {drafts.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.drafts}>
             {drafts.map((draft) => (
-              <DraftView
-                key={draft.id}
-                draft={draft}
-                onRemove={() => files.remove(draft.id)}
-              />
+              <DraftView key={draft.id} draft={draft} onRemove={() => files.remove(draft.id)} />
             ))}
           </ScrollView>
         ) : null}

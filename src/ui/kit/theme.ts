@@ -62,7 +62,14 @@ export interface Theme {
   /** Code and terminal output: always a piece of the terminal. */
   code: { background: string; text: string; dim: string; border: string };
   /** A diff's lines, on the code's background: added and removed, and their changed words. */
-  diff: { added: string; removed: string; addedWord: string; removedWord: string; addedMark: string; removedMark: string };
+  diff: {
+    added: string;
+    removed: string;
+    addedWord: string;
+    removedWord: string;
+    addedMark: string;
+    removedMark: string;
+  };
   /** Code within text: a shade under it that it stands out from. */
   codeSpan: string;
   /** Over the screen behind a side panel. */
@@ -81,9 +88,10 @@ function tone(scheme: 'light' | 'dark', hue: number): string {
 }
 
 function projects(scheme: 'light' | 'dark'): Record<ProjectColor, string> {
-  return Object.fromEntries(
-    Object.entries(PROJECT_HUES).map(([name, hue]) => [name, tone(scheme, hue)]),
-  ) as Record<ProjectColor, string>;
+  return Object.fromEntries(Object.entries(PROJECT_HUES).map(([name, hue]) => [name, tone(scheme, hue)])) as Record<
+    ProjectColor,
+    string
+  >;
 }
 
 const light: Theme = {
@@ -165,7 +173,6 @@ export function statusColor(theme: Theme, status: Status): string {
       return theme.secondary;
   }
 }
-
 
 /** How far what is pressed fades: buttons, cards, icons. Rows darken to `raised` instead. */
 export const PRESSED_OPACITY = 0.7;

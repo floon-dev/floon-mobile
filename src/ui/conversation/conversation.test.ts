@@ -23,7 +23,10 @@ test('tool calls that went well, one after another, fold into one row', () => {
 test('a finished turn ends with all it replied; a turn going on does not', () => {
   const entries = [prompt('p'), reply('r1', 'one'), tool('t'), reply('r2', 'two'), prompt('q'), reply('r3')];
   const working = conversationItems(entries, true);
-  assert.deepEqual(working.map((item) => item.id), ['p', 'r1', 't', 'r2', 'turn-end:r2', 'q', 'r3']);
+  assert.deepEqual(
+    working.map((item) => item.id),
+    ['p', 'r1', 't', 'r2', 'turn-end:r2', 'q', 'r3'],
+  );
   const end = working[4];
   assert.equal(end.type === 'turn-end' && end.text, 'one\n\ntwo');
   const done = conversationItems(entries, false);

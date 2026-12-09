@@ -36,7 +36,8 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
+npm run lint                # ESLint, and Prettier checks the formatting
+npm run format              # formats everything (.prettierrc.json: single quotes, 120 columns)
 npx tsc --noEmit            # typecheck
 npm test                    # the link's tests (src/**/*.test.ts, in Node)
 npx expo-doctor             # diagnose dependency and config issues

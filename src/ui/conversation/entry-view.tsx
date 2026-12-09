@@ -63,7 +63,12 @@ function EntryView({ entry }: { entry: Entry }) {
         />
       );
     case 'note':
-      return <Text style={styles.note}>{NOTES[entry.note]}{entry.text ? `: ${entry.text}` : ''}</Text>;
+      return (
+        <Text style={styles.note}>
+          {NOTES[entry.note]}
+          {entry.text ? `: ${entry.text}` : ''}
+        </Text>
+      );
   }
 }
 

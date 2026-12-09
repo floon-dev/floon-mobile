@@ -76,14 +76,21 @@ export function pairWith(invite: Invite, pairer: Pairer, report: (stage: Pairing
   );
 
   const stopErrors = relay.onError((code) => {
-    if (code === 'invite_unknown') end({ stage: 'failed', reason: 'This code was used or is no longer valid. Show a new one in floon.' });
+    if (code === 'invite_unknown')
+      end({ stage: 'failed', reason: 'This code was used or is no longer valid. Show a new one in floon.' });
   });
   const detach = relay.attach(invite.floon, {
     ready: () => relay.pair(invite.floon, pairingToken(invite.secret)),
     online() {
       if (handshake || channel || !floonKey) return;
       const payload = utf8(JSON.stringify(pairer.hello));
-      handshake = new Handshake({ secret: pairer.identity.secret, floon: floonKey, psk: invite.secret, payload, random: pairer.random });
+      handshake = new Handshake({
+        secret: pairer.identity.secret,
+        floon: floonKey,
+        psk: invite.secret,
+        payload,
+        random: pairer.random,
+      });
       relay.send(invite.floon, handshake.first);
     },
     offline() {
@@ -95,7 +102,7 @@ export function pairWith(invite: Invite, pairer: Pairer, report: (stage: Pairing
           const done = handshake.finish(body.subarray(1));
           handshake = null;
           channel = done.channel;
-          name = (JSON.parse(fromUtf8(done.payload)) as { name?: unknown }).name as string || name;
+          name = ((JSON.parse(fromUtf8(done.payload)) as { name?: unknown }).name as string) || name;
           // The user decides now, without a hurry.
           clearTimeout(timeout);
           report({ stage: 'compare', code: done.code, name });
@@ -103,7 +110,9 @@ export function pairWith(invite: Invite, pairer: Pairer, report: (stage: Pairing
           const message = channel.open(body.subarray(1));
           if (!message) return;
           const { pairing } = JSON.parse(fromUtf8(message)) as { pairing?: unknown };
-          end(pairing === 'allowed' ? { stage: 'allowed', name } : { stage: 'failed', reason: 'Not allowed in floon.' });
+          end(
+            pairing === 'allowed' ? { stage: 'allowed', name } : { stage: 'failed', reason: 'Not allowed in floon.' },
+          );
         }
       } catch {
         end({ stage: 'failed', reason: 'This is not the floon of the code.' });

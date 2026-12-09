@@ -47,33 +47,31 @@ export default function Layout() {
   };
   return (
     <GestureHandlerRootView style={styles.root}>
-    <KeyboardProvider>
-      {/* Dark icons on the light theme, light on the dark: Android keeps light ones otherwise. */}
-      <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <ThemeProvider value={navigation}>
-        <Stack
-          screenOptions={{
-            headerBackButtonDisplayMode: 'minimal',
-            headerShadowVisible: false,
-            headerLargeTitleShadowVisible: false,
-            headerLargeTitleStyle: { fontFamily: FONTS.roundBold },
-            headerTitleStyle: { fontFamily: FONTS.roundBold },
-          }}
-        >
-          {/* The agent open and the side panel; what follows comes over them. */}
-          <Stack.Screen name="(main)" options={{ headerShown: false }} />
-          <Stack.Screen name="pair" options={{ title: 'Add machine', presentation: 'modal' }} />
-          <Stack.Screen name="new/[machine]" options={{ title: 'New agent', presentation: 'modal' }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="machine/[machine]" options={{ title: '' }} />
-          <Stack.Screen name="phone" options={{ title: 'This phone' }} />
-        </Stack>
-      </ThemeProvider>
-    </KeyboardProvider>
+      <KeyboardProvider>
+        {/* Dark icons on the light theme, light on the dark: Android keeps light ones otherwise. */}
+        <StatusBar style={theme.dark ? 'light' : 'dark'} />
+        <ThemeProvider value={navigation}>
+          <Stack
+            screenOptions={{
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerLargeTitleShadowVisible: false,
+              headerLargeTitleStyle: { fontFamily: FONTS.roundBold },
+              headerTitleStyle: { fontFamily: FONTS.roundBold },
+            }}
+          >
+            {/* The agent open and the side panel; what follows comes over them. */}
+            <Stack.Screen name="(main)" options={{ headerShown: false }} />
+            <Stack.Screen name="pair" options={{ title: 'Add machine', presentation: 'modal' }} />
+            <Stack.Screen name="new/[machine]" options={{ title: 'New agent', presentation: 'modal' }} />
+            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            <Stack.Screen name="machine/[machine]" options={{ title: '' }} />
+            <Stack.Screen name="phone" options={{ title: 'This phone' }} />
+          </Stack>
+        </ThemeProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }
 
-const useStyles = makeStyles((theme) => ({
-  root: { flex: 1, backgroundColor: theme.background },
-}));
+const useStyles = makeStyles((theme) => ({ root: { flex: 1, backgroundColor: theme.background } }));

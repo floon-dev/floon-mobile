@@ -179,7 +179,11 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
           hitSlop={10}
           style={({ pressed }) => [styles.codeCopy, pressed ? styles.pressed : null]}
         >
-          {copied ? <CheckIcon color={theme.diff.addedMark} size={15} /> : <CopyIcon color={theme.code.dim} size={15} />}
+          {copied ? (
+            <CheckIcon color={theme.diff.addedMark} size={15} />
+          ) : (
+            <CopyIcon color={theme.code.dim} size={15} />
+          )}
           <Text style={styles.codeCopyText}>{copied ? 'Copied' : 'Copy'}</Text>
         </Pressable>
       </View>
@@ -245,7 +249,13 @@ const useStyles = makeStyles((theme) => ({
   row: { flexDirection: 'row' },
   headerRow: { backgroundColor: theme.raised },
   bodyRow: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.separator },
-  cell: { ...type.callout, lineHeight: 21, color: theme.text, paddingVertical: space.s + 2, paddingHorizontal: space.m },
+  cell: {
+    ...type.callout,
+    lineHeight: 21,
+    color: theme.text,
+    paddingVertical: space.s + 2,
+    paddingHorizontal: space.m,
+  },
   // Smaller and quieter than the cells, as the lists' headings are.
   headerCell: { ...type.footnote, fontWeight: '600', color: theme.secondary, paddingVertical: space.s },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: space.s },

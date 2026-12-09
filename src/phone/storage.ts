@@ -16,9 +16,7 @@ export async function save(key: string, value: string): Promise<void> {
   if (web) return globalThis.localStorage?.setItem(key, value);
   // Readable once the phone was unlocked after it started, so that a
   // notification can be read while it is locked; never in backups.
-  await SecureStore.setItemAsync(key, value, {
-    keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-  });
+  await SecureStore.setItemAsync(key, value, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
 }
 
 export async function remove(key: string): Promise<void> {

@@ -66,13 +66,15 @@ npm run protocol        # FLOON=/path/to/floon if it is elsewhere
 
 ## How it is built
 
-| Folder | What |
-|---|---|
-| `src/protocol` | floon's protocol: generated types, and applying its updates |
-| `src/link` | The connection to a floon, behind one interface: the relay, Noise and pairing (plain TypeScript, tested in Node) |
-| `src/floon` | What the app knows of each floon: a pure reducer of floon's messages, the store, the requests; the floons it is paired with and its own key, in the secure store |
-| `src/ui` | The design system and components |
-| `src/app` | The screens (Expo Router) |
+| Folder                                     | What                                                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/protocol`                             | floon's protocol: generated types, and applying its updates                                                            |
+| `src/link`                                 | The connection to a floon, behind one interface: the relay, Noise and pairing (plain TypeScript, tested in Node)       |
+| `src/floon`                                | What the app knows of each floon: the connection, a pure reducer of its messages, the store, selectors, hooks, actions |
+| `src/phone`                                | What is this phone's: its key, the secure store, the floons it is paired with, the appearance, the file pickers        |
+| `src/ui/kit`                               | The design system: theme, buttons, lists, sheets, icons, haptics, alerts                                               |
+| `src/ui/conversation`, `agents`, `pairing` | The components of each part of the app                                                                                 |
+| `src/app`                                  | The screens (Expo Router): layout and navigation only                                                                  |
 
 floon decides, the app shows: what an agent is doing, what it asks and
 how to answer it are worked out in floon, for every interface.

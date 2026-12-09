@@ -40,9 +40,9 @@ test('lists hold their items, emphasis included', () => {
 });
 
 test('code, quotes, tables, headings and rules are blocks', () => {
-  const types = parseMarkdown('# Title\n\n```ts\nconst a = 1\n```\n\n> quoted\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---').map(
-    (block) => block.type,
-  );
+  const types = parseMarkdown(
+    '# Title\n\n```ts\nconst a = 1\n```\n\n> quoted\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---',
+  ).map((block) => block.type);
   assert.deepEqual(types, ['heading', 'code', 'quote', 'table', 'rule']);
   const [, code] = parseMarkdown('x\n\n```ts\nconst a = 1\n```');
   assert.deepEqual(code, { type: 'code', lang: 'ts', text: 'const a = 1' });

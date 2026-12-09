@@ -61,7 +61,9 @@ function blocks(tokens: Token[]): Block[] {
         return [{ type: 'rule' }];
       // A list item's text: inline, as a paragraph of its own.
       case 'text':
-        return [{ type: 'paragraph', inlines: token.tokens ? inlines(token.tokens) : [{ type: 'text', text: token.text }] }];
+        return [
+          { type: 'paragraph', inlines: token.tokens ? inlines(token.tokens) : [{ type: 'text', text: token.text }] },
+        ];
       case 'html':
         return [{ type: 'paragraph', inlines: [{ type: 'text', text: token.text.trim() }] }];
       default:

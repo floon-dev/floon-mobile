@@ -77,5 +77,12 @@ const useStyles = makeStyles((theme) => ({
   welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.l },
   welcomeTitle: { ...type.largeTitle, color: theme.text, textAlign: 'center' },
   welcomeText: { ...type.body, color: theme.secondary, textAlign: 'center', maxWidth: 340 },
-  welcomeActions: { alignSelf: 'stretch', maxWidth: 340, width: '100%', marginHorizontal: 'auto', gap: space.s, paddingTop: space.m },
+  welcomeActions: {
+    alignSelf: 'stretch',
+    maxWidth: 340,
+    width: '100%',
+    marginHorizontal: 'auto',
+    gap: space.s,
+    paddingTop: space.m,
+  },
 }));

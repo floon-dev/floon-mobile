@@ -16,11 +16,7 @@ import { addFloon, removeFloon, setLoaded, updateFloon, useFloons } from './stor
 const connections = new Map<string, Connection>();
 
 /** The app's store, as connections keep what they learn in it. */
-const store: FloonStore = {
-  add: addFloon,
-  update: updateFloon,
-  get: (id) => useFloons.getState().floons[id],
-};
+const store: FloonStore = { add: addFloon, update: updateFloon, get: (id) => useFloons.getState().floons[id] };
 
 /** Who the app is, as it says hello to floon. */
 const CLIENT: Client = { name: 'floon-mobile', version: Constants.expoConfig?.version ?? '0.0.0' };

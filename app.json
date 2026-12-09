@@ -7,11 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "floon",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon",
-      "bundleIdentifier": "dev.floon.app",
-      "supportsTablet": true
-    },
+    "ios": { "icon": "./assets/expo.icon", "bundleIdentifier": "dev.floon.app", "supportsTablet": true },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#F7F5F1",
@@ -22,10 +18,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "dev.floon.app"
     },
-    "web": {
-      "output": "single",
-      "favicon": "./assets/images/favicon.png"
-    },
+    "web": { "output": "single", "favicon": "./assets/images/favicon.png" },
     "plugins": [
       "expo-router",
       [
@@ -34,9 +27,7 @@
           "backgroundColor": "#F7F5F1",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
-          "dark": {
-            "backgroundColor": "#111318"
-          }
+          "dark": { "backgroundColor": "#111318" }
         }
       ],
       "expo-font",
@@ -59,9 +50,6 @@
       ],
       "expo-sharing"
     ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
-    }
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
   }
 }
