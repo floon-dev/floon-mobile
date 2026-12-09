@@ -92,3 +92,29 @@ test('a connection that stops carrying is noticed and made again', (context) => 
     globalThis.WebSocket = original;
   }
 });
+
+test('who attaches to a connection that is ready already hears it is', async () => {
+  const original = globalThis.WebSocket;
+  globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
+  const detach: (() => void)[] = [];
+  try {
+    const identity = { secret: filled(3), key: publicKey(filled(3)) };
+    const relay = new RelaySocket('wss://relay.test', identity);
+    detach.push(relay.attach(toBase64(filled(9)), { online: () => {}, offline: () => {}, frame: () => {} }));
+    const socket = FakeSocket.made.at(-1)!;
+    socket.say({ type: 'challenge', relay: toBase64(publicKey(filled(5))) });
+    socket.say({ type: 'ready' });
+
+    // As the app pairs with a second floon through the same relay.
+    let ready = false;
+    const peer = { ready: () => (ready = true), online: () => {}, offline: () => {}, frame: () => {} };
+    detach.push(relay.attach(toBase64(filled(8)), peer));
+    await Promise.resolve();
+    assert.ok(ready);
+    assert.equal(FakeSocket.made.at(-1), socket);
+  } finally {
+    // Detached from every floon, it closes, and its timers stop.
+    for (const end of detach) end();
+    globalThis.WebSocket = original;
+  }
+});

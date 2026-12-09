@@ -81,8 +81,14 @@ export class RelaySocket {
     this.replaced = false;
     this.connect();
     this.sendWatched();
-    // Known online already: the relay does not say it again.
-    if (this.ready && this.online.has(key)) queueMicrotask(() => this.peers.get(key) === peer && peer.online());
+    // Ready already, and maybe known online: the relay does not say it again.
+    if (this.ready) {
+      queueMicrotask(() => {
+        if (this.peers.get(key) !== peer || !this.ready) return;
+        peer.ready?.();
+        if (this.online.has(key)) peer.online();
+      });
+    }
     return () => {
       if (this.peers.get(key) !== peer) return;
       this.peers.delete(key);
