@@ -8,10 +8,11 @@ export function tell(title: string, error: unknown) {
   Alert.alert(title, error instanceof Error ? error.message : String(error));
 }
 
-/** Does `act`; if it throws, tells the user under `title`. */
-export function attempt(title: string, act: () => void) {
+/** Does `act`; if it throws, or the promise it returns rejects, tells the user under `title`. */
+export function attempt(title: string, act: () => unknown) {
   try {
-    act();
+    const done = act();
+    if (done instanceof Promise) done.catch((error: unknown) => tell(title, error));
   } catch (error) {
     tell(title, error);
   }

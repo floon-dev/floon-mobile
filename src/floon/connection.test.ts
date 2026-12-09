@@ -102,3 +102,24 @@ test('floon saying nothing of a prompt means it took it; of a file, that it fail
     mock.timers.reset();
   }
 });
+
+test('what waits for floon fails at once when the link is lost, rather than counting as taken', async () => {
+  const it = connected();
+  it.state('open');
+  const prompt = it.connection.prompt('p1', 'hi');
+  const answer = it.connection.answer('p1', 'q1', 0);
+  it.state('offline');
+  await assert.rejects(prompt, /x1 lost the connection\./);
+  await assert.rejects(answer, /x1 lost the connection\./);
+});
+
+test('an answer floon refuses fails with its words', async () => {
+  const it = connected();
+  it.state('open');
+  const answer = it.connection.answer('p1', 'q1', 0);
+  const [request] = it.requests().filter((each) => each.command.type === 'answer');
+  it.receive({
+    event: { type: 'error', code: 'not_found', message: 'That question was answered.', request: request.id },
+  } as ServerMessage);
+  await assert.rejects(answer, /That question was answered\./);
+});

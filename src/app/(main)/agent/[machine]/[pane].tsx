@@ -16,7 +16,7 @@ import { Composer } from '@/ui/conversation/composer';
 import { ConversationList } from '@/ui/conversation/conversation-list';
 import { QuestionCard } from '@/ui/conversation/question-card';
 import { StatusDot } from '@/ui/kit/status-dot';
-import { attempt, tell } from '@/ui/kit/tell';
+import { attempt } from '@/ui/kit/tell';
 import { makeStyles } from '@/ui/kit/styles';
 import { space, type } from '@/ui/kit/theme';
 import { STATUS_WORDS, statusSentence } from '@/ui/words';
@@ -108,9 +108,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         working={working}
         noAgent={!agent}
         limits={limits}
-        onSend={(text, attachments) =>
-          prompt(machine, pane, text, attachments).catch((error) => tell('The prompt was not sent', error))
-        }
+        onSend={(text, attachments) => prompt(machine, pane, text, attachments)}
         onStop={() => attempt('The agent was not stopped', () => interrupt(machine, pane))}
       />
     </KeyboardAvoidingView>

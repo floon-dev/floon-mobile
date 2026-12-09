@@ -18,14 +18,14 @@ export async function prompt(machine: string, pane: PaneId, text: string, attach
   await openConnection(machine).prompt(pane, text, attachments);
 }
 
-/** Answers the question `question` of the agent in `pane` on `machine` with `option`. Throws if it is not connected. */
-export function answer(machine: string, pane: PaneId, question: string, option: number) {
-  openConnection(machine).answer(pane, question, option);
+/** Answers the question `question` of the agent in `pane` on `machine` with `option`. Rejects if it is not connected, or with what floon says if it refuses it. */
+export async function answer(machine: string, pane: PaneId, question: string, option: number): Promise<void> {
+  await openConnection(machine).answer(pane, question, option);
 }
 
-/** Stops the turn of the agent in `pane` on `machine`. Throws if it is not connected. */
-export function interrupt(machine: string, pane: PaneId) {
-  openConnection(machine).interrupt(pane);
+/** Stops the turn of the agent in `pane` on `machine`. Rejects if it is not connected, or with what floon says if it refuses it. */
+export async function interrupt(machine: string, pane: PaneId): Promise<void> {
+  await openConnection(machine).interrupt(pane);
 }
 
 /** Runs `launch` in `project` on `machine`, a new agent or a saved session continued: the pane it runs in. */

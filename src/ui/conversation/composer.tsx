@@ -27,7 +27,8 @@ interface Props {
   noAgent?: boolean;
   /** What files floon takes with a prompt; none if not given. */
   limits?: AttachmentLimits;
-  onSend(text: string, attachments: Attachment[]): void;
+  /** Sends a prompt: rejects if it was not sent, and what was written comes back. */
+  onSend(text: string, attachments: Attachment[]): Promise<void>;
   onStop(): void;
 }
 
@@ -53,7 +54,13 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
     setSending(true);
     try {
       const attachments = await files.prepareAll();
-      onSend(text.trim(), attachments);
+      const sent = text.trim();
+      // floon says nothing of a prompt it took: the field clears at once, and
+      // what was written comes back if it was not sent, unless more is written.
+      onSend(sent, attachments).catch((error: unknown) => {
+        setText((now) => (now.length > 0 ? now : sent));
+        tell('The prompt was not sent', error);
+      });
       setText('');
       files.clear();
     } catch (error) {

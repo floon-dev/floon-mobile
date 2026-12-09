@@ -16,7 +16,7 @@ const READ_WITHIN = 60_000;
 /** How long floon may take to open a tab. */
 const OPEN_WITHIN = 15_000;
 
-/** How long floon may take to refuse a prompt. */
+/** How long floon may take to refuse a prompt, an answer or a stop. */
 const REFUSE_WITHIN = 30_000;
 
 /** A request waiting for what answers it. */
@@ -62,6 +62,8 @@ export class Connection {
       state: (link) => {
         store.update(machine, (state) => ({ ...state, link }));
         if (link === 'open') this.hello();
+        // What floon has not answered yet, it never will: no request waits out its time.
+        else this.giveUp();
       },
     });
   }
@@ -71,24 +73,17 @@ export class Connection {
    * files that come with it. Rejects with what floon says if it refuses it.
    */
   prompt(pane: PaneId, text: string, attachments: Attachment[] = []): Promise<void> {
-    const command: Command = { type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) };
-    // floon says nothing of a prompt it took.
-    return this.ask(
-      command,
-      REFUSE_WITHIN,
-      () => undefined,
-      () => undefined,
-    );
+    return this.tell({ type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) });
   }
 
-  /** Answers the question `question` of the agent in `pane`. */
-  answer(pane: PaneId, question: string, option: number) {
-    this.request({ type: 'answer', pane, question, option });
+  /** Answers the question `question` of the agent in `pane`. Rejects with what floon says if it refuses it. */
+  answer(pane: PaneId, question: string, option: number): Promise<void> {
+    return this.tell({ type: 'answer', pane, question, option });
   }
 
-  /** Stops the turn of the agent in `pane`. */
-  interrupt(pane: PaneId) {
-    this.request({ type: 'interrupt', pane });
+  /** Stops the turn of the agent in `pane`. Rejects with what floon says if it refuses it. */
+  interrupt(pane: PaneId): Promise<void> {
+    return this.tell({ type: 'interrupt', pane });
   }
 
   /** Opens a tab in `project` that runs `launch`, a new agent or a saved session continued: the pane it runs in. */
@@ -135,6 +130,7 @@ export class Connection {
 
   close() {
     this.link.close();
+    this.giveUp();
   }
 
   private hello() {
@@ -186,6 +182,22 @@ export class Connection {
         refuse: (error) => settle(() => reject(error)),
       });
     });
+  }
+
+  /** Sends `command`, of which floon says nothing if it takes it: settles once it had the time to refuse it. */
+  private tell(command: Command): Promise<void> {
+    return this.ask(
+      command,
+      REFUSE_WITHIN,
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  /** Fails every request still waiting, as the link is gone: it may not have reached floon. */
+  private giveUp() {
+    const error = new Error(`${this.name()} lost the connection. It may not have arrived.`);
+    for (const asked of [...this.asked.values()]) asked.refuse(error);
   }
 
   /** What the user calls this floon. */
