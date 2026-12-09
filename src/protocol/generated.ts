@@ -1787,6 +1787,21 @@ export interface Pane {
    * Name given by the user; otherwise the UI shows the running program.
    */
   name?: string | null;
+  /**
+   * The agent session that runs in the pane, where known: continued in
+   * it when floon starts again.
+   */
+  session?: SessionRef | null;
+}
+/**
+ * An agent's session, by its id.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SessionRef".
+ */
+export interface SessionRef {
+  agent: AgentKind;
+  id: string;
 }
 /**
  * Activity of all panes and projects.
