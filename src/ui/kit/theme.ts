@@ -72,6 +72,8 @@ export interface Theme {
   codeSpan: string;
   /** Over the screen behind a side panel. */
   scrim: string;
+  /** Under what floats over the screen, as a round button does. */
+  shadow: string;
   /** Behind a photo shown whole, and on it: black in both modes, as galleries show them. */
   viewer: string;
   onViewer: string;
@@ -118,6 +120,7 @@ const light: Theme = {
   diff: DIFF,
   codeSpan: '#EAE5DB',
   scrim: 'rgba(0, 0, 0, 0.25)',
+  shadow: 'rgba(22, 24, 29, 0.12)',
   viewer: '#000000',
   onViewer: '#FFFFFF',
   viewerBar: 'rgba(0, 0, 0, 0.45)',
@@ -148,6 +151,7 @@ const dark: Theme = {
   diff: DIFF,
   codeSpan: '#262B34',
   scrim: 'rgba(0, 0, 0, 0.5)',
+  shadow: 'rgba(0, 0, 0, 0.4)',
   viewer: '#000000',
   onViewer: '#FFFFFF',
   viewerBar: 'rgba(0, 0, 0, 0.45)',

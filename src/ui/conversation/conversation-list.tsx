@@ -307,6 +307,9 @@ function Fade({ edge }: { edge: 'top' | 'bottom' }) {
   );
 }
 
+/** The round button to the latest, across. */
+const JUMP_SIZE = 40;
+
 const useStyles = makeStyles((theme) => ({
   conversation: { flex: 1 },
   entries: { paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xl },
@@ -316,20 +319,18 @@ const useStyles = makeStyles((theme) => ({
   fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },
   jump: { position: 'absolute', right: space.l, bottom: space.l },
+  // A shadow of its own shape: Android's elevation is drawn from a rougher
+  // outline, an octagon that shows while the button fades.
   jumpButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
+    width: JUMP_SIZE,
+    height: JUMP_SIZE,
+    borderRadius: JUMP_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: theme.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: theme.separator,
-    elevation: 3,
-    shadowColor: theme.text,
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 6, color: theme.shadow }],
   },
   pressed: { backgroundColor: theme.raised },
   freshDot: {
