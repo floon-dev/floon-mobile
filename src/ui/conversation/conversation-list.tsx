@@ -74,7 +74,10 @@ export function ConversationList({ machine, pane, conversation, working, sent }:
             }}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
-            onScroll={latest.onScroll}
+            onScroll={(event) => {
+              latest.onScroll(event);
+              top.onScroll(event);
+            }}
             onContentSizeChange={top.onContentSizeChange}
             onScrollBeginDrag={top.onScrollBeginDrag}
             scrollEventThrottle={100}
@@ -153,6 +156,9 @@ function useItems(entries: Entry[] | undefined, working: boolean): Item[] {
 /** How far below the header a prompt sent from here stops. */
 const PROMPT_TOP = space.l;
 
+/** How long the list takes to scroll a sent prompt to the top. */
+const ARRIVING = 600;
+
 /**
  * A prompt sent from here, once floon shows it, scrolls to the top, and
  * as much room under the last row as it takes to stay there while the
@@ -168,37 +174,56 @@ function useSentOnTop(list: RefObject<FlashListRef<Item> | null>, items: Item[],
   const scrolled = useRef<string>(undefined);
   // Whether the user scrolled since: then the list is theirs again.
   const dragged = useRef(false);
+  // While the list scrolls to the prompt, it is on its way, not moved.
+  const arriving = useRef(false);
   if (awaited.sent !== sent) setAwaited({ sent, after: lastPrompt });
   else if (awaited.after !== lastPrompt && lastPrompt !== undefined && pinned !== lastPrompt && sent > 0) {
     setAwaited({ sent, after: lastPrompt });
     setPinned(lastPrompt);
   }
   const index = pinned ? items.findIndex((item) => item.id === pinned) : -1;
+  /** Where the list stands with the prompt at its top, once laid out. */
+  const place = useCallback(() => {
+    const ref = list.current;
+    const layout = index >= 0 ? ref?.getLayout(index) : undefined;
+    return ref && layout ? { ref, at: ref.getFirstItemOffset() + layout.y - PROMPT_TOP } : undefined;
+  }, [list, index]);
+  /** Back to the prompt, if the list moved without the user: rows that end, as "Working…" does, move it. */
+  const hold = useCallback(
+    (offset: number) => {
+      const found = place();
+      if (!found || scrolled.current !== pinned || dragged.current || arriving.current) return;
+      if (Math.abs(offset - found.at) > 1) found.ref.scrollToOffset({ offset: found.at, animated: false });
+    },
+    [place, pinned],
+  );
   const onContentSizeChange = useCallback(
     (_: number, height: number) => {
-      const ref = list.current;
-      const layout = index >= 0 ? ref?.getLayout(index) : undefined;
-      if (!ref || !layout) return;
-      const at = ref.getFirstItemOffset() + layout.y - PROMPT_TOP;
+      const found = place();
+      if (!found) return;
+      const { ref, at } = found;
       // The list must reach a screen below the prompt's place; the room makes up what the rows do not.
       const wanted = Math.max(0, Math.round(at + ref.getWindowSize().height - (height - room)));
       if (Math.abs(wanted - room) > 1) return setRoom(wanted);
-      if (scrolled.current !== pinned) {
-        scrolled.current = pinned;
-        dragged.current = false;
-        return ref.scrollToOffset({ offset: at, animated: true });
-      }
-      // Rows that end, as "Working…" does, shorten the list for a moment and move it: it goes back.
-      if (!dragged.current && Math.abs(ref.getAbsoluteLastScrollOffset() - at) > 1) {
-        ref.scrollToOffset({ offset: at, animated: false });
-      }
+      if (scrolled.current === pinned) return hold(ref.getAbsoluteLastScrollOffset());
+      scrolled.current = pinned;
+      dragged.current = false;
+      arriving.current = true;
+      setTimeout(() => {
+        arriving.current = false;
+      }, ARRIVING);
+      ref.scrollToOffset({ offset: at, animated: true });
     },
-    [list, index, pinned, room],
+    [place, hold, pinned, room],
+  );
+  const onScroll = useCallback(
+    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => hold(nativeEvent.contentOffset.y),
+    [hold],
   );
   const onScrollBeginDrag = useCallback(() => {
     dragged.current = true;
   }, []);
-  return { pinned: pinned !== undefined, room, onContentSizeChange, onScrollBeginDrag };
+  return { pinned: pinned !== undefined, room, onContentSizeChange, onScroll, onScrollBeginDrag };
 }
 
 /** How far from the end the list may be and still count as there. */
