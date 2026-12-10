@@ -5,7 +5,7 @@
 // instead.
 
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +41,7 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
   const [sheet, setSheet] = useState(false);
   const [sending, setSending] = useState(false);
   const [focused, setFocused] = useState(false);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   // Clear of the home indicator or gesture bar; the keyboard covers them.
   const { bottom } = useSafeAreaInsets();
   const written = (text.trim().length > 0 || drafts.length > 0) && !noAgent;
@@ -63,6 +64,8 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
       });
       setText('');
       files.clear();
+      // As chat apps do: once sent, the keyboard closes and the composer rests.
+      input.current?.blur();
     } catch (error) {
       tell('Could not send the files', error);
     } finally {
@@ -122,6 +125,7 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
         <View style={styles.line}>
           {open ? null : add}
           <TextInput
+            ref={input}
             style={[styles.input, open ? styles.inputOpen : null]}
             value={text}
             onChangeText={setText}

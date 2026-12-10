@@ -1,10 +1,11 @@
 // A conversation, scrolled to its end: rows that did not change are not
 // drawn again, it fades out under the header and the composer, a button
 // goes back to the latest when the user scrolled away, and scrolled back
-// to its start, it reads what came before.
+// to its start, it reads what came before. A prompt sent from here shows
+// at its top, with room below for the reply, as chat apps have it.
 
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import { useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -37,13 +38,16 @@ interface Props {
   conversation: Conversation;
   /** The agent works: a row under the last says so. */
   working: boolean;
+  /** How many prompts were sent from this screen: the next to come shows at the top. */
+  sent: number;
 }
 
-export function ConversationList({ machine, pane, conversation, working }: Props) {
+export function ConversationList({ machine, pane, conversation, working, sent }: Props) {
   const styles = useStyles();
   const items = useItems(conversation.entries, working);
   const list = useRef<FlashListRef<Item>>(null);
   const latest = useLatest(items.at(-1)?.id);
+  const top = useSentOnTop(list, items, sent);
   const earlier = useEarlier(machine, pane, conversation);
   const session = useMemo(() => ({ pane, session: conversation.session }), [pane, conversation.session]);
   return (
@@ -63,15 +67,26 @@ export function ConversationList({ machine, pane, conversation, working }: Props
             )}
             ItemSeparatorComponent={Gap}
             contentContainerStyle={styles.entries}
-            maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
+            // While a prompt sent from here is at the top, the reply grows below it without moving it.
+            maintainVisibleContentPosition={{
+              startRenderingFromBottom: true,
+              autoscrollToBottomThreshold: top.pinned ? undefined : 0.2,
+            }}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             onScroll={latest.onScroll}
+            onContentSizeChange={top.onContentSizeChange}
+            onScrollBeginDrag={top.onScrollBeginDrag}
             scrollEventThrottle={100}
             onStartReached={earlier.more}
             onStartReachedThreshold={START_NEAR}
             ListHeaderComponent={<Before earlier={earlier} />}
-            ListFooterComponent={working ? <Working /> : null}
+            ListFooterComponent={
+              <>
+                {working ? <Working /> : null}
+                <View style={{ height: top.room }} />
+              </>
+            }
           />
           <Fade edge="top" />
           <Fade edge="bottom" />
@@ -133,6 +148,57 @@ function useItems(entries: Entry[] | undefined, working: boolean): Item[] {
   const items = entries ? conversationItems(entries, working, last.items) : [];
   setLast({ entries, working, items });
   return items;
+}
+
+/** How far below the header a prompt sent from here stops. */
+const PROMPT_TOP = space.l;
+
+/**
+ * A prompt sent from here, once floon shows it, scrolls to the top, and
+ * as much room under the last row as it takes to stay there while the
+ * reply is shorter than the screen. The list then no longer follows its
+ * end, until the next prompt.
+ */
+function useSentOnTop(list: RefObject<FlashListRef<Item> | null>, items: Item[], sent: number) {
+  const lastPrompt = items.findLast((item) => item.type === 'prompt')?.id;
+  // The last prompt when one was sent: the one after it is the one sent.
+  const [awaited, setAwaited] = useState<{ sent: number; after: string | undefined }>({ sent, after: lastPrompt });
+  const [pinned, setPinned] = useState<string>();
+  const [room, setRoom] = useState(0);
+  const scrolled = useRef<string>(undefined);
+  // Whether the user scrolled since: then the list is theirs again.
+  const dragged = useRef(false);
+  if (awaited.sent !== sent) setAwaited({ sent, after: lastPrompt });
+  else if (awaited.after !== lastPrompt && lastPrompt !== undefined && pinned !== lastPrompt && sent > 0) {
+    setAwaited({ sent, after: lastPrompt });
+    setPinned(lastPrompt);
+  }
+  const index = pinned ? items.findIndex((item) => item.id === pinned) : -1;
+  const onContentSizeChange = useCallback(
+    (_: number, height: number) => {
+      const ref = list.current;
+      const layout = index >= 0 ? ref?.getLayout(index) : undefined;
+      if (!ref || !layout) return;
+      const at = ref.getFirstItemOffset() + layout.y - PROMPT_TOP;
+      // The list must reach a screen below the prompt's place; the room makes up what the rows do not.
+      const wanted = Math.max(0, Math.round(at + ref.getWindowSize().height - (height - room)));
+      if (Math.abs(wanted - room) > 1) return setRoom(wanted);
+      if (scrolled.current !== pinned) {
+        scrolled.current = pinned;
+        dragged.current = false;
+        return ref.scrollToOffset({ offset: at, animated: true });
+      }
+      // Rows that end, as "Working…" does, shorten the list for a moment and move it: it goes back.
+      if (!dragged.current && Math.abs(ref.getAbsoluteLastScrollOffset() - at) > 1) {
+        ref.scrollToOffset({ offset: at, animated: false });
+      }
+    },
+    [list, index, pinned, room],
+  );
+  const onScrollBeginDrag = useCallback(() => {
+    dragged.current = true;
+  }, []);
+  return { pinned: pinned !== undefined, room, onContentSizeChange, onScrollBeginDrag };
 }
 
 /** How far from the end the list may be and still count as there. */

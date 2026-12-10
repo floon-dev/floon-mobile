@@ -46,6 +46,8 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   // The screen starts below the header, and the composer keeps clear of
   // the bottom inset, which the keyboard covers: it rises that much less.
   const header = useHeaderHeight();
+  // How many prompts were sent from here: the conversation shows the latest at its top.
+  const [sent, setSent] = useState(0);
   const { bottom } = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={header - bottom} style={styles.screen}>
@@ -94,7 +96,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           )}
         </View>
       ) : (
-        <ConversationList machine={machine} pane={pane} conversation={conversation} working={working} />
+        <ConversationList machine={machine} pane={pane} conversation={conversation} working={working} sent={sent} />
       )}
       {question ? (
         <View style={styles.question}>
@@ -108,7 +110,10 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         working={working}
         noAgent={!agent}
         limits={limits}
-        onSend={(text, attachments) => prompt(machine, pane, text, attachments)}
+        onSend={(text, attachments) => {
+          setSent((count) => count + 1);
+          return prompt(machine, pane, text, attachments);
+        }}
         onStop={() => attempt('The agent was not stopped', () => interrupt(machine, pane))}
       />
     </KeyboardAvoidingView>
