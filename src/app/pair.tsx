@@ -3,7 +3,7 @@
 
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { pair, type Pairing, readInvite } from '@/floon/actions';
 import { success } from '@/ui/kit/haptics';
@@ -35,7 +35,12 @@ export default function Pair() {
   }, []);
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    // The pairing link's field stays above the keyboard.
+    <KeyboardAwareScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={space.l}
+    >
       {stage.stage === 'scan' ? <Scan onCode={start} problem={stage.problem} /> : null}
       {stage.stage === 'connecting' ? <Waiting text="Reaching floon…" /> : null}
       {stage.stage === 'compare' ? <Compare code={stage.code} name={stage.name} /> : null}
@@ -57,7 +62,7 @@ export default function Pair() {
           onAction={() => setStage({ stage: 'scan' })}
         />
       ) : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

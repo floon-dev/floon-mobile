@@ -4,7 +4,7 @@
 
 import { router, useIsFocused } from 'expo-router';
 import { Freeze } from 'react-freeze';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
 import { AgentList } from '@/ui/agents/agent-list';
@@ -37,29 +37,25 @@ function Welcome() {
   const styles = useStyles();
   return (
     <View style={styles.welcome}>
-      <Balloon size={104} />
-      <Text style={styles.welcomeTitle}>Your agents, wherever you are</Text>
-      <Text style={styles.welcomeText}>
-        Pair with floon in a terminal on your computer or server to see what its agents do, answer what they ask and
-        write them prompts.
+      <Balloon size={88} />
+      <Text style={styles.welcomeTitle} numberOfLines={1} adjustsFontSizeToFit>
+        Your agents, anywhere
       </Text>
+      <Text style={styles.welcomeText}>floon is a terminal for coding agents. Work with yours from this phone.</Text>
       <View style={styles.welcomeActions}>
-        <Button kind="primary" title="Add machine" onPress={() => router.push('/pair')} />
+        <Button kind="primary" title="Pair with your computer" onPress={() => router.push('/pair')} />
+        <Button kind="plain" title="New to floon? Get it at floon.dev" onPress={() => void Linking.openURL(SITE)} />
       </View>
     </View>
   );
 }
 
+/** Where someone without floon gets it. */
+const SITE = 'https://floon.dev';
+
 const useStyles = makeStyles((theme) => ({
   welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.l },
   welcomeTitle: { ...type.largeTitle, color: theme.text, textAlign: 'center' },
-  welcomeText: { ...type.body, color: theme.secondary, textAlign: 'center', maxWidth: 340 },
-  welcomeActions: {
-    alignSelf: 'stretch',
-    maxWidth: 340,
-    width: '100%',
-    marginHorizontal: 'auto',
-    gap: space.s,
-    paddingTop: space.m,
-  },
+  welcomeText: { ...type.body, color: theme.secondary, textAlign: 'center', maxWidth: 320 },
+  welcomeActions: { alignSelf: 'stretch', gap: space.xs, paddingTop: space.m },
 }));

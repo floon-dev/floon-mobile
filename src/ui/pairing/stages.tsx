@@ -15,7 +15,7 @@ import { PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
 import { CodeScanner } from './code-scanner';
 
 const STEPS = [
-  { label: 'Start floon in a terminal', detail: 'On the computer or server to add' },
+  { label: 'Start the floon terminal', detail: 'Open floon on your computer. No floon yet? Get it at floon.dev' },
   { label: 'Press Alt+P in floon', detail: 'Or click “Phone” in its status bar' },
   { label: 'Choose “Pair a phone”', detail: 'floon shows a code to scan' },
 ];
