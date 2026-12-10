@@ -49,7 +49,8 @@
         }
       ],
       "expo-sharing",
-      "react-native-quick-crypto"
+      "react-native-quick-crypto",
+      "./plugins/with-release-signing"
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }
   }
