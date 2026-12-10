@@ -13,7 +13,7 @@ import { READS_EARLIER, READS_IMAGES } from './connection';
 import { connection } from './connections';
 import { type KeptFile, keptFile, toolImage, type ToolImageAddress } from './kept-files';
 import { agentsOfFloon, type Machine, machineOf } from './selectors';
-import { byRecent, byUse, projectsOf, recentSessions } from './sessions';
+import { byUse, lastWorkedIn, projectsOf, recentSessions } from './sessions';
 import { useFloons } from './store';
 
 export type { Agent } from './agents';
@@ -178,7 +178,7 @@ export interface StartedBefore {
 
 /**
  * What there is to start on `machine`, for the New agent screen: its
- * projects, those worked in lately first; its agents, those started most
+ * projects, in floon's order, the one worked in lately chosen; its agents, those started most
  * first; and the sessions saved in the project chosen, to continue. What
  * was chosen last time is chosen until the user chooses otherwise.
  */
@@ -191,11 +191,9 @@ export function useStartChoices(
   const { name, link, workspace, overview, sessions, activity } = useFloonSources(machine);
   // floon sends the saved sessions only while they are shown.
   useEffect(() => connection(machine)?.watchSessions(), [machine]);
-  const projects = useMemo(
-    () => byRecent(projectsOf({ workspace, overview }), sessions, before.project),
-    [workspace, overview, sessions, before.project],
-  );
-  const project = projects.find((each) => each.id === chosenProject) ?? projects[0];
+  const projects = useMemo(() => projectsOf({ workspace, overview }), [workspace, overview]);
+  const project =
+    projects.find((each) => each.id === chosenProject) ?? lastWorkedIn(projects, sessions, before.project);
   const installed = useMemo(() => byUse(sessions?.installed ?? [], before.agents), [sessions, before.agents]);
   const agent = [chosenAgent, before.agent, installed[0]].find(
     (each): each is AgentKind => !!each && installed.includes(each),

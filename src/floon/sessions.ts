@@ -84,15 +84,17 @@ export function byUse(installed: AgentKind[], used: Partial<Record<AgentKind, nu
 }
 
 /**
- * `projects`, those worked in lately first: `first` (the one last
- * started in), then by their latest saved session; the others in floon's
- * order.
+ * The project of `projects` to start in unless the user chooses another:
+ * `first` (the one last started in), else the one worked in latest, else
+ * floon's first. The projects stay in floon's order.
  */
-export function byRecent(projects: Project[], sessions: FloonState['sessions'], first?: ProjectId): Project[] {
-  const latest = (project: Project) =>
-    project.id === first ? Infinity : (sessions?.projects[project.id]?.[0]?.updated ?? 0);
-  return projects
-    .map((project, index) => ({ project, index, latest: latest(project) }))
-    .sort((a, b) => b.latest - a.latest || a.index - b.index)
-    .map(({ project }) => project);
+export function lastWorkedIn(projects: Project[], sessions: FloonState['sessions'], first?: ProjectId) {
+  const latest = (project: Project) => sessions?.projects[project.id]?.[0]?.updated ?? 0;
+  return (
+    projects.find((project) => project.id === first) ??
+    projects.reduce<Project | undefined>(
+      (best, each) => (!best || latest(each) > latest(best) ? each : best),
+      undefined,
+    )
+  );
 }

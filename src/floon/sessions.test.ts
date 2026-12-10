@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { Activity, AgentSessions, Overview, Workspace } from '@/protocol';
 
-import { byRecent, byUse, newPane, panesOf, projectsOf, recentSessions } from './sessions';
+import { byUse, lastWorkedIn, newPane, panesOf, projectsOf, recentSessions } from './sessions';
 
 const project = (id: string, panes: string[]) =>
   ({
@@ -78,18 +78,14 @@ test('the agents started most come first, the rest as floon lists them', () => {
   assert.deepEqual(byUse(['claude_code', 'codex'], {}), ['claude_code', 'codex']);
 });
 
-test('projects worked in lately come first', () => {
+test("the project worked in lately is chosen, in floon's order", () => {
   const three = [project('a', []), project('b', []), project('c', [])];
   const sessions = {
     installed: [],
     projects: { c: [{ agent: 'codex', id: 's', title: '', cwd: '/', updated: 50 }], b: [{ updated: 10 }] },
   } as unknown as AgentSessions;
-  assert.deepEqual(
-    byRecent(three, sessions).map((each) => each.id),
-    ['c', 'b', 'a'],
-  );
-  assert.deepEqual(
-    byRecent(three, sessions, 'a').map((each) => each.id),
-    ['a', 'c', 'b'],
-  );
+  assert.equal(lastWorkedIn(three, sessions)?.id, 'c');
+  assert.equal(lastWorkedIn(three, sessions, 'b')?.id, 'b');
+  assert.equal(lastWorkedIn(three, undefined)?.id, 'a');
+  assert.equal(lastWorkedIn([], sessions), undefined);
 });
