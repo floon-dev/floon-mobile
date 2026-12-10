@@ -67,8 +67,10 @@ export function ConversationList({ machine, pane, conversation, working, sent }:
             )}
             ItemSeparatorComponent={Gap}
             contentContainerStyle={styles.entries}
-            // While a prompt sent from here is at the top, the reply grows below it without moving it.
+            // While a prompt sent from here is held at the top, the list keeps its end in place no more:
+            // a row that ends there, as "Working…" does, would move it.
             maintainVisibleContentPosition={{
+              disabled: top.holding,
               startRenderingFromBottom: true,
               autoscrollToBottomThreshold: top.pinned ? undefined : 0.2,
             }}
@@ -156,6 +158,13 @@ function useItems(entries: Entry[] | undefined, working: boolean): Item[] {
 /** How far below the header a prompt sent from here stops. */
 const PROMPT_TOP = space.l;
 
+/**
+ * Room kept beyond what the prompt needs, more than the "Working…" row:
+ * when that row ends, the list does not become too short for a moment,
+ * which would move it.
+ */
+const SPARE_ROOM = 120;
+
 /** How long the list takes to scroll a sent prompt to the top. */
 const ARRIVING = 600;
 
@@ -170,6 +179,8 @@ function useSentOnTop(list: RefObject<FlashListRef<Item> | null>, items: Item[],
   // The last prompt when one was sent: the one after it is the one sent.
   const [awaited, setAwaited] = useState<{ sent: number; after: string | undefined }>({ sent, after: lastPrompt });
   const [pinned, setPinned] = useState<string>();
+  // Held at the top until the user scrolls: the list then keeps nothing else in place.
+  const [holding, setHolding] = useState(false);
   const [room, setRoom] = useState(0);
   const scrolled = useRef<string>(undefined);
   // Whether the user scrolled since: then the list is theirs again.
@@ -180,6 +191,7 @@ function useSentOnTop(list: RefObject<FlashListRef<Item> | null>, items: Item[],
   else if (awaited.after !== lastPrompt && lastPrompt !== undefined && pinned !== lastPrompt && sent > 0) {
     setAwaited({ sent, after: lastPrompt });
     setPinned(lastPrompt);
+    setHolding(true);
   }
   const index = pinned ? items.findIndex((item) => item.id === pinned) : -1;
   /** Where the list stands with the prompt at its top, once laid out. */
@@ -203,7 +215,7 @@ function useSentOnTop(list: RefObject<FlashListRef<Item> | null>, items: Item[],
       if (!found) return;
       const { ref, at } = found;
       // The list must reach a screen below the prompt's place; the room makes up what the rows do not.
-      const wanted = Math.max(0, Math.round(at + ref.getWindowSize().height - (height - room)));
+      const wanted = Math.max(0, Math.round(at + ref.getWindowSize().height - (height - room))) + SPARE_ROOM;
       if (Math.abs(wanted - room) > 1) return setRoom(wanted);
       if (scrolled.current === pinned) return hold(ref.getAbsoluteLastScrollOffset());
       scrolled.current = pinned;
@@ -222,8 +234,9 @@ function useSentOnTop(list: RefObject<FlashListRef<Item> | null>, items: Item[],
   );
   const onScrollBeginDrag = useCallback(() => {
     dragged.current = true;
+    setHolding(false);
   }, []);
-  return { pinned: pinned !== undefined, room, onContentSizeChange, onScroll, onScrollBeginDrag };
+  return { pinned: pinned !== undefined, holding, room, onContentSizeChange, onScroll, onScrollBeginDrag };
 }
 
 /** How far from the end the list may be and still count as there. */
