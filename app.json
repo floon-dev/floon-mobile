@@ -2,7 +2,7 @@
   "expo": {
     "name": "floon",
     "slug": "floon",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "floon",
@@ -16,7 +16,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.floon.app"
+      "package": "dev.floon.app",
+      "versionCode": 2
     },
     "web": { "output": "single", "favicon": "./assets/images/favicon.png" },
     "plugins": [
