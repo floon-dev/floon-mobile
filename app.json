@@ -2,7 +2,7 @@
   "expo": {
     "name": "floon",
     "slug": "floon",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "floon",
@@ -22,7 +22,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "dev.floon.app",
-      "versionCode": 11
+      "versionCode": 12
     },
     "web": { "output": "single", "favicon": "./assets/images/favicon.png" },
     "plugins": [
