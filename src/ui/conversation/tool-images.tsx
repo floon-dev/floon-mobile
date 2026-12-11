@@ -4,7 +4,7 @@
 
 import { Image } from 'expo-image';
 import { createContext, memo, use, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useReadsImages, useToolImage } from '@/floon/hooks';
 import type { PaneId } from '@/protocol';
@@ -63,6 +63,7 @@ function Thumbnail({ tool, index, count, onOpen }: ThumbnailProps) {
       <View style={[styles.thumbnail, styles.gone]} accessibilityLabel={`${name}, no longer at hand`}>
         <PhotosIcon color={theme.secondary} size={20} />
         <Text style={styles.goneText}>No longer at hand</Text>
+        <View style={styles.outline} pointerEvents="none" />
       </View>
     );
   }
@@ -90,6 +91,8 @@ function Thumbnail({ tool, index, count, onOpen }: ThumbnailProps) {
       ) : (
         <ActivityIndicator color={theme.secondary} />
       )}
+      {/* The outline over the image: Android clips what is inside a border at its outer curve, and the image would cover it at the corners. */}
+      <View style={styles.outline} pointerEvents="none" />
     </Pressable>
   );
 }
@@ -101,13 +104,12 @@ const useStyles = makeStyles((theme) => ({
     borderRadius: radius.m,
     overflow: 'hidden',
     backgroundColor: theme.raised,
-    // A screenshot of a page as light as the app's still stands apart.
-    borderWidth: 1,
-    borderColor: theme.separator,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fill: { width: '100%', height: '100%' },
+  fill: { width: '100%', height: '100%', borderRadius: radius.m },
+  // A screenshot of a page as light as the app's still stands apart.
+  outline: { ...StyleSheet.absoluteFill, borderRadius: radius.m, borderWidth: 1, borderColor: theme.separator },
   gone: { aspectRatio: LOADING_SHAPE, gap: space.xs, padding: space.s },
   goneText: { ...type.caption, color: theme.secondary, textAlign: 'center' },
 }));
