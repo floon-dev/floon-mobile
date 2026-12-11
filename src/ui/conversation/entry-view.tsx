@@ -237,7 +237,6 @@ const useStyles = makeStyles((theme) => ({
     flexShrink: 1,
     backgroundColor: theme.prompt,
     borderRadius: radius.l,
-    borderBottomRightRadius: radius.s / 2,
     paddingVertical: space.s + 2,
     paddingHorizontal: space.m + 2,
     gap: space.xs,
