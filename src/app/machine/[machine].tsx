@@ -61,6 +61,8 @@ export default function Machine() {
             label="Name"
             value={
               <TextInput
+                // In landscape, Android would edit in a box over the whole screen.
+                disableFullscreenUI
                 style={styles.input}
                 value={typed}
                 onChangeText={setTyped}

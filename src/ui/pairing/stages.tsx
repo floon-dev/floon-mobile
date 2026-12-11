@@ -53,6 +53,8 @@ export function Scan({ onCode, problem }: { onCode(text: string): void; problem?
       {pasting ? (
         <View style={styles.paste}>
           <TextInput
+            // In landscape, Android would edit in a box over the whole screen.
+            disableFullscreenUI
             style={styles.input}
             value={link}
             onChangeText={setLink}

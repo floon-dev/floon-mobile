@@ -3,7 +3,7 @@
     "name": "floon",
     "slug": "floon",
     "version": "0.1.9",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "floon",
     "userInterfaceStyle": "automatic",

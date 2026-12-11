@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { connectAll } from '@/floon/actions';
 import { loadAppearance } from '@/phone/appearance';
@@ -33,6 +34,9 @@ export { CrashView as ErrorBoundary } from '@/ui/kit/crash-view';
 
 export default function Layout() {
   const theme = useTheme();
+  // In landscape, the camera at the side: the screens' content keeps clear
+  // of it, as their headers do.
+  const { left, right } = useSafeAreaInsets();
   const styles = useStyles();
   const fonts = useFonts();
   // The splash also waits for what this phone keeps: the appearance chosen, so
@@ -72,10 +76,11 @@ export default function Layout() {
               headerLargeTitleShadowVisible: false,
               headerLargeTitleStyle: { fontFamily: FONTS.roundBold },
               headerTitleStyle: { fontFamily: FONTS.roundBold },
+              contentStyle: { paddingLeft: left, paddingRight: right },
             }}
           >
             {/* The agent open and the side panel; what follows comes over them. */}
-            <Stack.Screen name="(main)" options={{ headerShown: false }} />
+            <Stack.Screen name="(main)" options={{ headerShown: false, contentStyle: {} }} />
             <Stack.Screen name="pair" options={{ title: 'Add machine', presentation: 'modal' }} />
             <Stack.Screen name="new/[machine]" options={{ title: 'New agent', presentation: 'modal' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />

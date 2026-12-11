@@ -61,6 +61,8 @@ export function WhereSheet(props: Props) {
       <SectionHeading style={styles.heading}>Project</SectionHeading>
       {props.projects.length >= MANY_PROJECTS ? (
         <TextInput
+          // In landscape, Android would edit in a box over the whole screen.
+          disableFullscreenUI
           style={styles.search}
           value={query}
           onChangeText={setQuery}

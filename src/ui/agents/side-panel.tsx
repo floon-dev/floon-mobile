@@ -23,7 +23,8 @@ interface Props {
 export function SidePanel({ open, close }: Props) {
   const styles = useStyles();
   const theme = useTheme();
-  const { top, bottom } = useSafeAreaInsets();
+  // Clear of the system bars, and in landscape of the camera at the side.
+  const { top, bottom, left } = useSafeAreaInsets();
   const machines = useMachines();
   const agents = useAgents();
   const go = (to: () => void) => {
@@ -31,7 +32,7 @@ export function SidePanel({ open, close }: Props) {
     to();
   };
   return (
-    <View style={[styles.panel, { paddingTop: top + space.s, paddingBottom: bottom + space.s }]}>
+    <View style={[styles.panel, { paddingTop: top + space.s, paddingBottom: bottom + space.s, paddingLeft: left }]}>
       <Text style={styles.title}>floon</Text>
       <View style={styles.newRow}>
         <NewAgentButton near={open?.machine} onPress={close} />

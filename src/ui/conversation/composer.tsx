@@ -131,6 +131,8 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
         <View style={styles.line}>
           {open ? null : add}
           <TextInput
+            // In landscape, Android would edit in a box over the whole screen.
+            disableFullscreenUI
             ref={input}
             style={[styles.input, open ? styles.inputOpen : null]}
             value={text}

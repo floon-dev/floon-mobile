@@ -50,7 +50,8 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const header = useHeaderHeight();
   // How many prompts were sent from here: the conversation shows the latest at its top.
   const [sent, setSent] = useState(0);
-  const { bottom } = useSafeAreaInsets();
+  // In landscape, the camera at the side: nothing under it.
+  const { bottom, left, right } = useSafeAreaInsets();
   // The project's web app, where floon opens it: shown instead of the
   // conversation, and kept as it was while the conversation shows.
   const webApp = useWebApp(machine, agent?.project.id);
@@ -87,7 +88,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
     </>
   );
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingLeft: left, paddingRight: right }]}>
       <Drawer.Screen
         options={{
           headerTransparent: false,
@@ -162,7 +163,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
       </View>
       {webApp && agent && webOpened ? (
         <View
-          style={[styles.over, web ? null : styles.hidden]}
+          style={[styles.over, { left, right }, web ? null : styles.hidden]}
           pointerEvents={web ? 'auto' : 'none'}
           importantForAccessibility={web ? 'auto' : 'no-hide-descendants'}
           accessibilityElementsHidden={!web}
