@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { Preview, Workspace } from '@/protocol';
 
-import { allowing, hostOf, previewOf, refusedOrigins, routedHosts } from './preview';
+import { hostOf, previewOf, refusedOrigins, routedHosts } from './preview';
 
 const shop: Preview = { address: 'http://shop.localhost/admin', also: ['http://localhost:5173'], enabled: true };
 
@@ -32,8 +32,6 @@ test('a web app shows only where floon opens it and it is on', () => {
 test('a refused origin, once allowed, is no longer offered', () => {
   const refused = ['http://localhost:8080', 'http://localhost:5173'];
   assert.deepEqual(refusedOrigins(shop, refused), ['http://localhost:8080']);
-  const more = allowing(shop, 'http://localhost:8080');
-  assert.deepEqual(more.also, ['http://localhost:5173', 'http://localhost:8080']);
+  const more = { ...shop, also: [...(shop.also ?? []), 'http://localhost:8080'] };
   assert.deepEqual(refusedOrigins(more, refused), []);
-  assert.equal(allowing(more, 'http://localhost:8080'), more);
 });

@@ -4,7 +4,7 @@
 
 import type { Connect, Link } from '@/link/link';
 import { type StreamEvents, Tunnel, type TunnelStream } from '@/link/tunnel';
-import type { Attachment, Command, Launch, PaneId, Preview, ProjectId, ServerMessage } from '@/protocol';
+import type { Attachment, Command, Launch, PaneId, ProjectId, ServerMessage } from '@/protocol';
 import { PROTOCOL_VERSION } from '@/protocol';
 
 import { newPane, panesOf } from './sessions';
@@ -89,9 +89,12 @@ export class Connection {
     return this.tunnel.open(project, key, events);
   }
 
-  /** Sets `project`'s web app. Rejects with what floon says if it refuses it. */
-  setPreview(project: ProjectId, preview: Preview): Promise<void> {
-    return this.tell({ type: 'set_project_preview', project, preview });
+  /**
+   * Lets the pages of `project`'s web app reach `origin` too. Rejects with
+   * what floon says if it refuses it, as for a database.
+   */
+  allowPreviewOrigin(project: ProjectId, origin: string): Promise<void> {
+    return this.tell({ type: 'allow_preview_origin', project, origin });
   }
 
   /**

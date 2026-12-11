@@ -54,6 +54,11 @@ export type Command =
       type: "set_project_preview";
     }
   | {
+      origin: string;
+      project: ProjectId;
+      type: "allow_preview_origin";
+    }
+  | {
       project: ProjectId;
       root: string;
       type: "set_project_root";

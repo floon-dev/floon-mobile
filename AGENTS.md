@@ -8,7 +8,7 @@ This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's
   - `src/link`: transport and crypto, plain TypeScript, tested in Node; knows nothing of screens. Here "floon" is the peer of the protocol.
   - `src/floon`: what the app knows of its floons: the connection (`Connection.ask` for requests that wait for an answer), the store, pure state and selectors, tested in Node.
   - `src/phone`: what belongs to this phone: its key, secure storage, the paired floons kept, the appearance, what the user last opened and started, the file pickers.
-  - `src/ui`: `kit/` (theme, styles, buttons, lists, sheets, haptics, alerts), `conversation/`, `agents/`, `pairing/`, and `words.ts`, `time.ts`.
+  - `src/ui`: `kit/` (theme, styles, buttons, lists, sheets, haptics, alerts), `conversation/`, `agents/`, `pairing/`, `preview/` (a project's web app), and `words.ts`, `time.ts`.
   - `src/ui/kit` imports nothing outside itself: what is about floon's protocol (how an agent is doing, a tool call went, a machine is connected) lives in `agents/` and `conversation/`.
   - `src/app`: screens, only layout and navigation.
   - Screens and components use `src/floon` only through `hooks.ts` (reading) and `actions.ts` (doing); they may use `src/phone` directly.

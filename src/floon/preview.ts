@@ -42,9 +42,3 @@ export function refusedOrigins(preview: Preview, refused: readonly string[] | un
   const allowed = new Set(preview.also ?? []);
   return (refused ?? []).filter((origin) => !allowed.has(origin));
 }
-
-/** `preview` with `origin` allowed too. */
-export function allowing(preview: Preview, origin: string): Preview {
-  const also = preview.also ?? [];
-  return also.includes(origin) ? preview : { ...preview, also: [...also, origin] };
-}

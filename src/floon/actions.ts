@@ -6,7 +6,6 @@
 import type { Attachment, Launch, PaneId, ProjectId } from '@/protocol';
 
 import { openConnection } from './connections';
-import { allowing, previewOf } from './preview';
 import { paneWithSession } from './sessions';
 import { useFloons } from './store';
 
@@ -47,8 +46,6 @@ export async function startAgent(machine: string, project: ProjectId, launch: La
 }
 
 /** Lets `project`'s web app on `machine` reach `origin` too, as its pages tried to. */
-export async function allowOrigin(machine: string, project: ProjectId, origin: string): Promise<void> {
-  const preview = previewOf(useFloons.getState().floons[machine]?.state ?? {}, project);
-  if (!preview) return;
-  await openConnection(machine).setPreview(project, allowing(preview, origin));
+export function allowOrigin(machine: string, project: ProjectId, origin: string): Promise<void> {
+  return openConnection(machine).allowPreviewOrigin(project, origin);
 }
