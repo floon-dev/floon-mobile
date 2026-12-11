@@ -26,7 +26,7 @@ function connected() {
     'x1',
     (given) => {
       events = given;
-      return { send: (message) => sent.push(message), close: () => {} };
+      return { send: (message) => sent.push(message), sendTunnel: () => {}, close: () => {} };
     },
     store,
     { name: 'test', version: '1.0.0' },

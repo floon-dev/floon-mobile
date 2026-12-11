@@ -49,6 +49,11 @@ export type Command =
       type: "set_project_hideable";
     }
   | {
+      preview?: Preview | null;
+      project: ProjectId;
+      type: "set_project_preview";
+    }
+  | {
       project: ProjectId;
       root: string;
       type: "set_project_root";
@@ -623,6 +628,12 @@ export type ServerMessage =
       screen: {
         pane: PaneId;
         update: ScreenUpdate;
+      };
+    }
+  | {
+      preview_refused: {
+        origin: string;
+        project: ProjectId;
       };
     };
 /**
@@ -1406,6 +1417,28 @@ export interface Hello {
   version: string;
 }
 /**
+ * The web app of a project, for devices to open.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Preview".
+ */
+export interface Preview {
+  /**
+   * Where the browser opens it, e.g. `http://shop.localhost` or
+   * `http://localhost:3000/admin`.
+   */
+  address: string;
+  /**
+   * Further servers its pages load from, e.g. `http://localhost:5173`
+   * for Vite, `http://localhost:8080` for a WebSocket server.
+   */
+  also?: string[];
+  /**
+   * Whether devices may open it; turned off, the addresses are kept.
+   */
+  enabled: boolean;
+}
+/**
  * A branch, local or of a remote.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -1763,6 +1796,10 @@ export interface Project {
   hideable?: boolean;
   id: ProjectId;
   name: string;
+  /**
+   * Its web app, for devices to open. Added in revision 6.
+   */
+  preview?: Preview | null;
   root: string;
   tabs: Tab[];
 }
@@ -2495,4 +2532,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 5;
+export const PROTOCOL_REVISION = 6;

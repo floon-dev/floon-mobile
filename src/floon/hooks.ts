@@ -12,6 +12,7 @@ import type { Agent } from './agents';
 import { READS_EARLIER, READS_IMAGES } from './connection';
 import { connection } from './connections';
 import { type KeptFile, keptFile, toolImage, type ToolImageAddress } from './kept-files';
+import { previewOf, refusedOrigins, routedHosts } from './preview';
 import { agentsOfFloon, type Machine, machineOf } from './selectors';
 import { byUse, lastWorkedIn, projectsOf, recentSessions } from './sessions';
 import { useFloons } from './store';
@@ -115,6 +116,24 @@ export function useReadsEarlier(machine: string): boolean {
 /** Whether `machine`'s floon sends the images tools returned. */
 export function useReadsImages(machine: string): boolean {
   return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_IMAGES);
+}
+
+/** `project`'s web app on `machine`, while floon opens it and it is on: where it opens, and the hosts that go to floon. */
+export function useWebApp(
+  machine: string,
+  project: ProjectId | undefined,
+): { address: string; hosts: string[] } | undefined {
+  const preview = useFloons(({ floons }) => (project ? previewOf(floons[machine]?.state ?? {}, project) : undefined));
+  return useMemo(() => (preview ? { address: preview.address, hosts: routedHosts(preview) } : undefined), [preview]);
+}
+
+const NO_ORIGINS: string[] = [];
+
+/** The origins `project`'s web app on `machine` reached for, which it does not allow yet. */
+export function useRefusedOrigins(machine: string, project: ProjectId): string[] {
+  const preview = useFloons(({ floons }) => previewOf(floons[machine]?.state ?? {}, project));
+  const refused = useFloons(({ floons }) => floons[machine]?.state.previewRefused?.[project]);
+  return useMemo(() => (preview && refused ? refusedOrigins(preview, refused) : NO_ORIGINS), [preview, refused]);
 }
 
 /** Whether the paired floons were read, so that "none" means none. */

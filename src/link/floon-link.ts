@@ -1,6 +1,7 @@
 // The link to a paired floon through its relay: whenever the relay says
 // floon is online, a handshake opens an encrypted channel, which then
-// carries the protocol's messages as JSON.
+// carries the protocol's messages as JSON, and the tunnel's (`tunnel.ts`),
+// which start with a byte no JSON does.
 
 import type { ServerMessage } from '@/protocol';
 
@@ -8,6 +9,7 @@ import { fromBase64, fromUtf8, utf8 } from './bytes';
 import type { Connect } from './link';
 import { Channel, Handshake, Kind, type Random } from './noise';
 import { type Identity, relayAt } from './relay';
+import { MARK } from './tunnel';
 
 /** Who the app is, told floon in every handshake. */
 export interface DeviceHello {
@@ -45,6 +47,7 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
       },
       frame(body) {
         let message: ServerMessage | null = null;
+        let tunnel: Uint8Array | null = null;
         try {
           if (body[0] === Kind.accept && handshake) {
             channel = handshake.finish(body.subarray(1)).channel;
@@ -52,8 +55,12 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
           } else if (body[0] === Kind.data && channel) {
             const plain = channel.open(body.subarray(1));
             if (!plain) return;
-            message = JSON.parse(fromUtf8(plain)) as ServerMessage;
-            if (typeof message !== 'object' || message === null) return;
+            if (plain[0] === MARK) {
+              tunnel = plain;
+            } else {
+              message = JSON.parse(fromUtf8(plain)) as ServerMessage;
+              if (typeof message !== 'object' || message === null) return;
+            }
           } else {
             return;
           }
@@ -62,9 +69,10 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
           return start();
         }
         // What the app does with it is not the channel's concern.
-        if (!message) return events.state('open');
+        if (!message && !tunnel) return events.state('open');
         try {
-          events.message(message);
+          if (tunnel) events.tunnel(tunnel);
+          else if (message) events.message(message);
         } catch (error) {
           // A message the app does not understand is passed over, not fatal.
           console.warn('A message from floon was not understood:', error);
@@ -76,6 +84,10 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
       send(message) {
         if (!channel) return;
         for (const frame of channel.seal(utf8(JSON.stringify(message)))) relay.send(address.key, frame);
+      },
+      sendTunnel(message) {
+        if (!channel) return;
+        for (const frame of channel.seal(message)) relay.send(address.key, frame);
       },
       close() {
         detach();

@@ -6,10 +6,12 @@
 import type { Attachment, Launch, PaneId, ProjectId } from '@/protocol';
 
 import { openConnection } from './connections';
+import { allowing, previewOf } from './preview';
 import { paneWithSession } from './sessions';
 import { useFloons } from './store';
 
 export { connectAll, forget as removeMachine, rename as renameMachine } from './connections';
+export { type Browser, openBrowser } from './browser';
 export { keptFile, toolImage } from './kept-files';
 export { pair, type Pairing, readInvite } from './pair';
 
@@ -42,4 +44,11 @@ export async function startAgent(machine: string, project: ProjectId, launch: La
     if (open) return open;
   }
   return link.openTab(project, launch);
+}
+
+/** Lets `project`'s web app on `machine` reach `origin` too, as its pages tried to. */
+export async function allowOrigin(machine: string, project: ProjectId, origin: string): Promise<void> {
+  const preview = previewOf(useFloons.getState().floons[machine]?.state ?? {}, project);
+  if (!preview) return;
+  await openConnection(machine).setPreview(project, allowing(preview, origin));
 }

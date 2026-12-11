@@ -9,6 +9,7 @@ import type {
   Conversation,
   Overview,
   PaneId,
+  ProjectId,
   ServerMessage,
   View,
   Workspace,
@@ -32,6 +33,8 @@ export interface FloonState {
   sessions?: AgentSessions;
   /** The conversations of the panes watched; `null` where there is none. */
   conversations: Record<PaneId, Conversation | null>;
+  /** The origins each project's web app reached for, which the project does not allow. */
+  previewRefused?: Record<ProjectId, string[]>;
 }
 
 export const initialState: FloonState = { link: 'connecting', conversations: {} };
@@ -44,6 +47,12 @@ export function reduce(state: FloonState, message: ServerMessage): FloonState {
   }
   if ('refused' in message) {
     return { ...state, refused: message.refused.reason };
+  }
+  if ('preview_refused' in message) {
+    const { project, origin } = message.preview_refused;
+    const known = state.previewRefused?.[project] ?? [];
+    if (known.includes(origin)) return state;
+    return { ...state, previewRefused: { ...state.previewRefused, [project]: [...known, origin] } };
   }
   if (!('event' in message)) {
     return state;

@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.floon'
+version = '1.0.0'
+
+android {
+  namespace "dev.floon.preview"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // The web views' proxy, with the hosts that use it (reverse bypass): as react-native-webview has it.
+  implementation "androidx.webkit:webkit:1.14.0"
+}

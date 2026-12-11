@@ -10,12 +10,16 @@ export type LinkState = 'connecting' | 'open' | 'offline';
 /** What a link tells the app. */
 export interface LinkEvents {
   message(message: ServerMessage): void;
+  /** A message of the tunnel that carries the browser's connections (`tunnel.ts`). */
+  tunnel(message: Uint8Array): void;
   state(state: LinkState): void;
 }
 
 /** An open link to a floon. */
 export interface Link {
   send(message: ClientMessage): void;
+  /** Sends a message of the tunnel (`tunnel.ts`). */
+  sendTunnel(message: Uint8Array): void;
   close(): void;
 }
 

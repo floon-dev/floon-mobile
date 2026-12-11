@@ -7,15 +7,19 @@ import Ban from 'lucide-react-native/icons/ban';
 import Camera from 'lucide-react-native/icons/camera';
 import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Copy from 'lucide-react-native/icons/copy';
 import FileIconShape from 'lucide-react-native/icons/file';
+import Globe from 'lucide-react-native/icons/globe';
 import ImageShape from 'lucide-react-native/icons/image';
 import LoaderCircle from 'lucide-react-native/icons/loader-circle';
 import Lock from 'lucide-react-native/icons/lock';
 import Menu from 'lucide-react-native/icons/menu';
+import MessageCircle from 'lucide-react-native/icons/message-circle';
 import Monitor from 'lucide-react-native/icons/monitor';
 import Plus from 'lucide-react-native/icons/plus';
+import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
 import Settings from 'lucide-react-native/icons/settings';
 import Share from 'lucide-react-native/icons/share';
@@ -72,6 +76,31 @@ export function PhoneIcon({ color, size = 18 }: Props) {
 /** Light or dark. */
 export function AppearanceIcon({ color, size = 18 }: Props) {
   return <SunMoon color={color} size={size} strokeWidth={2} />;
+}
+
+/** A web app: the browser. */
+export function WebIcon({ color, size = 22 }: Props) {
+  return <Globe color={color} size={size} strokeWidth={2} />;
+}
+
+/** The conversation with an agent. */
+export function ChatIcon({ color, size = 22 }: Props) {
+  return <MessageCircle color={color} size={size} strokeWidth={2} />;
+}
+
+/** Back, in a browser. */
+export function BackIcon({ color, size = 22 }: Props) {
+  return <ChevronLeft color={color} size={size} strokeWidth={2.25} />;
+}
+
+/** Forward, in a browser. */
+export function ForwardIcon({ color, size = 22 }: Props) {
+  return <ChevronRight color={color} size={size} strokeWidth={2.25} />;
+}
+
+/** Loads a page again. */
+export function ReloadIcon({ color, size = 18 }: Props) {
+  return <RotateCw color={color} size={size} strokeWidth={2.25} />;
 }
 
 export function PlusIcon({ color, size = 24 }: Props) {

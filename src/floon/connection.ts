@@ -3,7 +3,8 @@
 // what floon sends into the store.
 
 import type { Connect, Link } from '@/link/link';
-import type { Attachment, Command, Launch, PaneId, ProjectId, ServerMessage } from '@/protocol';
+import { type StreamEvents, Tunnel, type TunnelStream } from '@/link/tunnel';
+import type { Attachment, Command, Launch, PaneId, Preview, ProjectId, ServerMessage } from '@/protocol';
 import { PROTOCOL_VERSION } from '@/protocol';
 
 import { newPane, panesOf } from './sessions';
@@ -52,6 +53,8 @@ export interface Client {
 
 export class Connection {
   private readonly link: Link;
+  /** The connections of the browser to the projects' web apps. */
+  private readonly tunnel: Tunnel;
   private nextRequest = 1;
   /** How many screens watch each pane's conversation. */
   private readonly watched = new Map<PaneId, number>();
@@ -68,8 +71,10 @@ export class Connection {
     private readonly client: Client,
   ) {
     store.add(machine, name);
+    this.tunnel = new Tunnel((message) => this.link.sendTunnel(message));
     this.link = connect({
       message: (message) => this.receive(message),
+      tunnel: (message) => this.tunnel.receive(message),
       state: (link) => {
         store.update(machine, (state) => ({ ...state, link }));
         if (link === 'open') this.hello();
@@ -77,6 +82,16 @@ export class Connection {
         else this.giveUp();
       },
     });
+  }
+
+  /** Opens a connection of the browser to `project`'s web app. */
+  openStream(project: ProjectId, key: string, events: StreamEvents): TunnelStream {
+    return this.tunnel.open(project, key, events);
+  }
+
+  /** Sets `project`'s web app. Rejects with what floon says if it refuses it. */
+  setPreview(project: ProjectId, preview: Preview): Promise<void> {
+    return this.tell({ type: 'set_project_preview', project, preview });
   }
 
   /**
@@ -252,8 +267,9 @@ export class Connection {
     );
   }
 
-  /** Fails every request still waiting, as the link is gone: it may not have reached floon. */
+  /** Fails every request still waiting, as the link is gone: it may not have reached floon; and ends the browser's connections. */
   private giveUp() {
+    this.tunnel.lost();
     const error = new Error(`${this.name()} lost the connection. It may not have arrived.`);
     for (const asked of [...this.asked.values()]) asked.refuse(error);
   }
