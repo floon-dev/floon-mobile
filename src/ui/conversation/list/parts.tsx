@@ -56,14 +56,21 @@ export function EdgeFade({ edge }: { edge: 'top' | 'bottom' }) {
   const styles = useStyles();
   const id = `fade-${edge}`;
   return (
-    <Svg style={[styles.fade, edge === 'top' ? styles.fadeTop : styles.fadeBottom]} pointerEvents="none">
+    // Drawn in a unit square stretched to its size: as wide as the list,
+    // also once the phone turns (a width of 100% stays as first drawn).
+    <Svg
+      style={[styles.fade, edge === 'top' ? styles.fadeTop : styles.fadeBottom]}
+      viewBox="0 0 1 1"
+      preserveAspectRatio="none"
+      pointerEvents="none"
+    >
       <Defs>
         <LinearGradient id={id} x1="0" y1={edge === 'top' ? '1' : '0'} x2="0" y2={edge === 'top' ? '0' : '1'}>
           <Stop offset="0" stopColor={theme.background} stopOpacity={0} />
           <Stop offset="1" stopColor={theme.background} stopOpacity={1} />
         </LinearGradient>
       </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      <Rect width="1" height="1" fill={`url(#${id})`} />
     </Svg>
   );
 }
