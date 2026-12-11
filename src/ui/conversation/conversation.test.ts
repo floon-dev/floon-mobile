@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { Entry } from '@/protocol';
 
-import { conversationItems, toolNames, type ToolEntry } from './conversation';
+import { conversationItems, type ToolEntry } from './conversation';
 
 const prompt = (id: string): Entry => ({ id, type: 'prompt', text: id });
 const reply = (id: string, text = id): Entry => ({ id, type: 'reply', text });
@@ -49,9 +49,4 @@ test('rows that did not change stay identical', () => {
   assert.ok(first.every((item, index) => item === again[index]));
   const grown = conversationItems([...entries.slice(0, 3), tool('c'), reply('r')], false, first);
   assert.notEqual(grown[1], first[1]);
-});
-
-test('a group names what it used', () => {
-  const tools = [tool('a'), tool('b', 'done', 'Read'), tool('c')] as ToolEntry[];
-  assert.equal(toolNames(tools), 'Bash ×2 · Read');
 });

@@ -71,10 +71,3 @@ function isDoneTool(entry: Entry): boolean {
 function sameTools(a: ToolEntry[], b: ToolEntry[]): boolean {
   return a.length === b.length && a.every((tool, index) => tool === b[index]);
 }
-
-/** What a group of tool calls used, in a line: `Bash ×2 · Read`. */
-export function toolNames(tools: ToolEntry[]): string {
-  const counts = new Map<string, number>();
-  for (const tool of tools) counts.set(tool.name, (counts.get(tool.name) ?? 0) + 1);
-  return [...counts].map(([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join(' · ');
-}

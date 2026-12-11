@@ -4,7 +4,8 @@
 // in between. A turn the agent finished ends with buttons to copy or share
 // what it replied; a long press on a prompt copies or shares it.
 
-import { memo, useState } from 'react';
+import { useRecyclingState } from '@shopify/flash-list';
+import { memo } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import type { Entry, FileChange, ToolState } from '@/protocol';
@@ -13,7 +14,7 @@ import { CheckIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
 
-import { type Item, type ToolsItem, toolNames } from './conversation';
+import { type Item, type ToolsItem } from './conversation';
 import { totals } from './diff';
 import { DiffView } from './diff-view';
 import { MarkdownView } from './markdown-view';
@@ -64,6 +65,7 @@ function EntryView({ entry }: { entry: Entry }) {
           output={entry.output}
           change={entry.change}
           images={entry.images ?? 0}
+          quiet
         />
       );
     case 'note':
@@ -87,17 +89,25 @@ interface Tool {
   change?: FileChange | null;
   /** How many images it returned, shown under it. */
   images: number;
+  /** On its own in the conversation: a grey name that opens to the rest. */
+  quiet?: boolean;
 }
 
-/** A tool call: opens to what it changed in a file, else to what it returned; the images it returned show under it. */
-function ToolView({ id, name, summary, state, output, change, images }: Tool) {
+/**
+ * A tool call: opens to what it changed in a file, else to what it returned;
+ * the images it returned show under it. On its own, only its name shows,
+ * grey, until it is opened.
+ */
+function ToolView({ id, name, summary, state, output, change, images, quiet }: Tool) {
   const styles = useStyles();
   const theme = useTheme();
-  const [open, setOpen] = useState(false);
+  // The list reuses rows: what was opened stays with its tool call, not the row.
+  const [open, setOpen] = useRecyclingState(false, [id]);
+  const shown = open || !quiet;
   return (
     <View style={styles.tool}>
       <Pressable
-        disabled={!output && !change}
+        disabled={!output && !change && (!quiet || !summary)}
         onPress={() => setOpen(!open)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -106,11 +116,13 @@ function ToolView({ id, name, summary, state, output, change, images }: Tool) {
         <View style={styles.toolMark}>
           <ToolStateIcon state={state} color={toolColor(theme, state)} />
         </View>
-        <Text style={styles.toolName}>{name}</Text>
-        {/* A file's path: its name, at the end, is what tells. */}
-        <Text style={styles.toolSummary} numberOfLines={1} ellipsizeMode={change ? 'head' : 'tail'}>
-          {summary}
-        </Text>
+        <Text style={shown ? styles.toolName : styles.toolsTitle}>{name}</Text>
+        {shown ? (
+          // A file's path: its name, at the end, is what tells.
+          <Text style={styles.toolSummary} numberOfLines={1} ellipsizeMode={change ? 'head' : 'tail'}>
+            {summary}
+          </Text>
+        ) : null}
         {change ? <Counts added={change.added} removed={change.removed} /> : null}
       </Pressable>
       {open && change ? (
@@ -137,11 +149,11 @@ function Counts({ added, removed }: { added: number; removed: number }) {
   );
 }
 
-/** Tool calls that went well, in a line that opens to each of them. */
+/** Tool calls that went well, in a quiet line that opens to each of them. */
 function ToolsView({ tools }: { tools: ToolsItem['tools'] }) {
   const styles = useStyles();
   const theme = useTheme();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRecyclingState(false, [tools[0]?.id]);
   const changed = totals(tools.map((tool) => tool.change));
   return (
     <View style={styles.tool}>
@@ -154,10 +166,7 @@ function ToolsView({ tools }: { tools: ToolsItem['tools'] }) {
         <View style={styles.toolMark}>
           <ToolStateIcon state="done" color={theme.done} />
         </View>
-        <Text style={styles.toolName}>{tools.length} tool calls</Text>
-        <Text style={styles.toolSummary} numberOfLines={1}>
-          {open ? '' : toolNames(tools)}
-        </Text>
+        <Text style={[styles.toolsTitle, open ? styles.toolsTitleOpen : null]}>{tools.length} tool calls</Text>
         {changed.added + changed.removed > 0 ? <Counts added={changed.added} removed={changed.removed} /> : null}
       </Pressable>
       {open ? (
@@ -240,6 +249,9 @@ const useStyles = makeStyles((theme) => ({
   toolMark: { width: 14, alignItems: 'center' },
   toolName: { ...type.footnote, fontWeight: '600', color: theme.text },
   toolSummary: { ...type.code, flex: 1, color: theme.secondary },
+  // Closed, a tool line is quiet: grey and not bold, as it is once opened.
+  toolsTitle: { ...type.footnote, flex: 1, color: theme.secondary },
+  toolsTitleOpen: { fontWeight: '600', color: theme.text },
   counts: { ...type.code, fontWeight: '600' },
   addedCount: { color: theme.done },
   removedCount: { color: theme.danger },
