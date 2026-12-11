@@ -4,7 +4,7 @@
 // in between. A turn the agent finished ends with buttons to copy or share
 // what it replied; a long press on a prompt copies or shares it.
 
-import { useRecyclingState } from '@shopify/flash-list';
+import { useRecyclingState } from '@legendapp/list/react-native';
 import { memo } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
 import { type Item, type ToolsItem } from './conversation';
 import { totals } from './diff';
 import { DiffView } from './diff-view';
+import { useKeepInPlace } from './list/keep-in-place';
 import { MarkdownView } from './markdown-view';
 import { MessageMenu } from './message-menu';
 import { PromptFiles } from './prompt-files';
@@ -102,13 +103,17 @@ function ToolView({ id, name, summary, state, output, change, images, quiet }: T
   const styles = useStyles();
   const theme = useTheme();
   // The list reuses rows: what was opened stays with its tool call, not the row.
-  const [open, setOpen] = useRecyclingState(false, [id]);
+  const [open, setOpen] = useRecyclingState(false);
+  const keepInPlace = useKeepInPlace();
   const shown = open || !quiet;
   return (
     <View style={styles.tool}>
       <Pressable
         disabled={!output && !change && (!quiet || !summary)}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          keepInPlace();
+          setOpen(!open);
+        }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         style={styles.toolLine}
@@ -153,12 +158,16 @@ function Counts({ added, removed }: { added: number; removed: number }) {
 function ToolsView({ tools }: { tools: ToolsItem['tools'] }) {
   const styles = useStyles();
   const theme = useTheme();
-  const [open, setOpen] = useRecyclingState(false, [tools[0]?.id]);
+  const [open, setOpen] = useRecyclingState(false);
+  const keepInPlace = useKeepInPlace();
   const changed = totals(tools.map((tool) => tool.change));
   return (
     <View style={styles.tool}>
       <Pressable
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          keepInPlace();
+          setOpen(!open);
+        }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         style={styles.toolLine}

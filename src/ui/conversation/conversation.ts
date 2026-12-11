@@ -23,7 +23,8 @@ export interface TurnEndItem {
 export type Item = Entry | ToolsItem | TurnEndItem;
 
 /**
- * The rows of `entries`. While the agent `working`, the last turn goes on.
+ * The rows of `entries`. While the agent `working`, the last turn goes on,
+ * unless `previous` already ended it.
  * Items of `previous` that did not change come back identical, so that
  * their rows need not draw again.
  */
@@ -59,7 +60,10 @@ export function conversationItems(entries: Entry[], working: boolean, previous: 
     }
     items.push(entry);
   }
-  if (!working) endTurn();
+  // A turn shown as ended stays so while nothing came after it: the agent
+  // starts working on a prompt a moment before the prompt shows.
+  const last = entries.at(-1);
+  if (!working || (last !== undefined && before.has(`turn-end:${last.id}`))) endTurn();
   return items;
 }
 

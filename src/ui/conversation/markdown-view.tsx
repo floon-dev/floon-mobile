@@ -43,7 +43,7 @@ const PARSE_LATER = 4000;
 
 /** Long replies parsed lately, kept so that scrolling back to them does not parse them again. */
 const parsedLately = new Map<string, Block[]>();
-const KEEP_PARSED = 64;
+const KEEP_PARSED = 200;
 
 function parseKept(text: string): Block[] {
   const kept = parsedLately.get(text);
@@ -52,6 +52,28 @@ function parseKept(text: string): Block[] {
   parsedLately.set(text, blocks);
   if (parsedLately.size > KEEP_PARSED) parsedLately.delete(parsedLately.keys().next().value as string);
   return blocks;
+}
+
+/**
+ * Parses the long ones of `texts`, nearest first, one at a time while the app is idle:
+ * a reply parsed before its row shows has its height from the start, and does not
+ * move the list when it changes from plain text to Markdown. Returns what stops it.
+ */
+export function parseAhead(texts: string[]): () => void {
+  const waiting = texts.filter((text) => text.length > PARSE_LATER && !parsedLately.has(text)).slice(0, KEEP_PARSED);
+  let idle: number | undefined;
+  const next = () => {
+    const text = waiting.shift();
+    if (text === undefined) return;
+    idle = requestIdleCallback(() => {
+      parseKept(text);
+      next();
+    });
+  };
+  next();
+  return () => {
+    if (idle !== undefined) cancelIdleCallback(idle);
+  };
 }
 
 /** The blocks of `text`; `undefined` while a long one waits to be parsed. */

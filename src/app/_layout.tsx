@@ -6,6 +6,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
@@ -19,6 +20,10 @@ import { FONTS, useTheme } from '@/ui/kit/theme';
 
 // What floon sends is decrypted natively where the build can.
 encryptNatively();
+
+// Legend List's keyboard list hands Reanimated dependencies it ignores on
+// native: harmless, but in a debug build the notice covers the composer.
+LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
 // The splash stays until the fonts are in, so that no text changes its face.
 SplashScreen.preventAutoHideAsync();

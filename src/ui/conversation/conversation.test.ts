@@ -50,3 +50,18 @@ test('rows that did not change stay identical', () => {
   const grown = conversationItems([...entries.slice(0, 3), tool('c'), reply('r')], false, first);
   assert.notEqual(grown[1], first[1]);
 });
+
+test('a turn shown as ended stays so when the agent starts working, until more comes', () => {
+  const entries = [prompt('p'), reply('r')];
+  const ended = conversationItems(entries, false);
+  const starting = conversationItems(entries, true, ended);
+  assert.deepEqual(starting, ended);
+  const next = conversationItems([...entries, prompt('q')], true, starting);
+  assert.deepEqual(
+    next.map((item) => item.id),
+    ['p', 'r', 'turn-end:r', 'q'],
+  );
+  assert.equal(next[2], ended[2]);
+  // Never shown as ended: the turn goes on.
+  assert.equal(conversationItems(entries, true).at(-1)?.id, 'r');
+});

@@ -14,7 +14,7 @@ import { rememberAgent } from '@/phone/last-agent';
 import { agentName } from '@/protocol';
 import { StatusDot } from '@/ui/agents/status-dot';
 import { Composer } from '@/ui/conversation/composer';
-import { ConversationList } from '@/ui/conversation/conversation-list';
+import { ConversationList } from '@/ui/conversation/list/conversation-list';
 import { QuestionCard } from '@/ui/conversation/question-card';
 import { makeStyles } from '@/ui/kit/styles';
 import { attempt } from '@/ui/kit/tell';
@@ -49,8 +49,32 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   // How many prompts were sent from here: the conversation shows the latest at its top.
   const [sent, setSent] = useState(0);
   const { bottom } = useSafeAreaInsets();
+  // The question and the composer: under the conversation, they float over
+  // its end and rise with the keyboard; on their own, the screen makes room.
+  const below = (
+    <>
+      {question ? (
+        <View style={styles.question}>
+          <QuestionCard
+            question={question}
+            onAnswer={(option) => attempt('The answer was not sent', () => answer(machine, pane, question.id, option))}
+          />
+        </View>
+      ) : null}
+      <Composer
+        working={working}
+        noAgent={!agent}
+        limits={limits}
+        onSend={(text, attachments) => {
+          setSent((count) => count + 1);
+          return prompt(machine, pane, text, attachments);
+        }}
+        onStop={() => attempt('The agent was not stopped', () => interrupt(machine, pane))}
+      />
+    </>
+  );
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={header - bottom} style={styles.screen}>
+    <View style={styles.screen}>
       <Drawer.Screen
         options={{
           headerTransparent: false,
@@ -74,49 +98,43 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           ),
         }}
       />
-      {waiting ? (
-        <View style={styles.center}>
-          <ActivityIndicator />
-          <Text style={styles.empty}>Starting…</Text>
-        </View>
-      ) : conversation === undefined ? (
-        <View style={styles.center}>
-          <ActivityIndicator />
-        </View>
-      ) : conversation === null ? (
-        <View style={styles.center}>
-          {agent && !agent.activity.session ? (
-            // A new agent: its session starts with the first prompt.
-            <>
-              <Text style={styles.emptyTitle}>{statusSentence(agentName(agent.activity.kind), agent.status)}</Text>
-              <Text style={styles.empty}>The conversation shows here from your first prompt.</Text>
-            </>
-          ) : (
-            <Text style={styles.empty}>No conversation to show yet</Text>
-          )}
-        </View>
+      {conversation && !waiting ? (
+        <ConversationList
+          machine={machine}
+          pane={pane}
+          conversation={conversation}
+          working={working}
+          sent={sent}
+          below={below}
+        />
       ) : (
-        <ConversationList machine={machine} pane={pane} conversation={conversation} working={working} sent={sent} />
+        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={header - bottom} style={styles.screen}>
+          {waiting ? (
+            <View style={styles.center}>
+              <ActivityIndicator />
+              <Text style={styles.empty}>Starting…</Text>
+            </View>
+          ) : conversation === undefined ? (
+            <View style={styles.center}>
+              <ActivityIndicator />
+            </View>
+          ) : conversation === null ? (
+            <View style={styles.center}>
+              {agent && !agent.activity.session ? (
+                // A new agent: its session starts with the first prompt.
+                <>
+                  <Text style={styles.emptyTitle}>{statusSentence(agentName(agent.activity.kind), agent.status)}</Text>
+                  <Text style={styles.empty}>The conversation shows here from your first prompt.</Text>
+                </>
+              ) : (
+                <Text style={styles.empty}>No conversation to show yet</Text>
+              )}
+            </View>
+          ) : null}
+          {below}
+        </KeyboardAvoidingView>
       )}
-      {question ? (
-        <View style={styles.question}>
-          <QuestionCard
-            question={question}
-            onAnswer={(option) => attempt('The answer was not sent', () => answer(machine, pane, question.id, option))}
-          />
-        </View>
-      ) : null}
-      <Composer
-        working={working}
-        noAgent={!agent}
-        limits={limits}
-        onSend={(text, attachments) => {
-          setSent((count) => count + 1);
-          return prompt(machine, pane, text, attachments);
-        }}
-        onStop={() => attempt('The agent was not stopped', () => interrupt(machine, pane))}
-      />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -125,7 +143,7 @@ const useStyles = makeStyles((theme) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   empty: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
   emptyTitle: { ...type.title, color: theme.text, textAlign: 'center', paddingBottom: space.xs },
-  question: { paddingHorizontal: space.m, paddingBottom: space.s },
+  question: { backgroundColor: theme.background, paddingHorizontal: space.m, paddingBottom: space.s },
   title: { alignItems: 'center', maxWidth: 260 },
   titleText: { ...type.title, color: theme.text },
   subtitle: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 1 },

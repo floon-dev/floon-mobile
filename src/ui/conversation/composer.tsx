@@ -5,7 +5,7 @@
 // instead.
 
 import { Image } from 'expo-image';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, use, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 // From gesture-handler: the side panel opens with a sideways swipe anywhere, and
 // only a gesture-handler ScrollView scrolls sideways before it.
@@ -22,6 +22,7 @@ import { tell } from '@/ui/kit/tell';
 import { DISABLED_OPACITY, PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
 
 import { AttachSheet } from './attach-sheet';
+import { CloseKeyboard } from './list/keyboard';
 import { useDrafts } from './use-drafts';
 
 interface Props {
@@ -45,6 +46,7 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
   const [sending, setSending] = useState(false);
   const [focused, setFocused] = useState(false);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const closeKeyboard = use(CloseKeyboard);
   // Clear of the home indicator or gesture bar; the keyboard covers them.
   const { bottom } = useSafeAreaInsets();
   const written = (text.trim().length > 0 || drafts.length > 0) && !noAgent;
@@ -68,7 +70,8 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
       setText('');
       files.clear();
       // As chat apps do: once sent, the keyboard closes and the composer rests.
-      input.current?.blur();
+      if (closeKeyboard) closeKeyboard();
+      else input.current?.blur();
     } catch (error) {
       tell('Could not send the files', error);
     } finally {
