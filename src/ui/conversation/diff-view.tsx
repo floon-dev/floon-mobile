@@ -4,7 +4,10 @@
 // Wide lines scroll sideways together.
 
 import { memo } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+// From gesture-handler: the side panel opens with a sideways swipe anywhere, and
+// only a gesture-handler ScrollView scrolls sideways before it.
+import { ScrollView } from 'react-native-gesture-handler';
 
 import type { DiffLine, FileChange } from '@/protocol';
 import { makeStyles } from '@/ui/kit/styles';

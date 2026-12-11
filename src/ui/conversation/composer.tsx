@@ -6,7 +6,10 @@
 
 import { Image } from 'expo-image';
 import { type ComponentRef, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+// From gesture-handler: the side panel opens with a sideways swipe anywhere, and
+// only a gesture-handler ScrollView scrolls sideways before it.
+import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

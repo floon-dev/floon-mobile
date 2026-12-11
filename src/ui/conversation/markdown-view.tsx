@@ -3,7 +3,10 @@
 // long one shows as plain text first, and drawn once the app is idle.
 
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+// From gesture-handler: the side panel opens with a sideways swipe anywhere, and
+// only a gesture-handler ScrollView scrolls sideways before it.
+import { ScrollView } from 'react-native-gesture-handler';
 
 import { useCopy } from '@/ui/kit/copy';
 import { CheckIcon, CopyIcon } from '@/ui/kit/icons';
