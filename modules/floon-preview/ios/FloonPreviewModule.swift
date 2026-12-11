@@ -12,7 +12,12 @@ private let mostAtOnce = 32 * 1024
 public class FloonPreviewModule: Module {
   private let queue = DispatchQueue(label: "dev.floon.preview")
   private var listener: NWListener?
+  /// Where it listens, once it does: the web views are routed there.
   private var port: UInt16?
+  /// Who waits for it to listen.
+  private var waiting: [Promise] = []
+  /// It should listen: once iOS took the port, while the app was away, it listens there again.
+  private var wanted = false
   private var clients: [Int: Client] = [:]
   private var nextSocket = 1
 
@@ -24,6 +29,12 @@ public class FloonPreviewModule: Module {
       self.queue.async { self.start(promise) }
     }
 
+    // Whether this phone's web views can be routed: from iOS 17.
+    Function("supported") { () -> Bool in
+      if #available(iOS 17.0, *) { return true }
+      return false
+    }
+
     Function("stop") {
       self.queue.async { self.stop() }
     }
@@ -33,8 +44,12 @@ public class FloonPreviewModule: Module {
       var proxy = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: port))
       // The key floon serves this browser by: no other app on the phone has it.
       proxy.applyCredential(username: "floon", password: key)
+      // Never around it: `localhost` would be the phone itself.
+      proxy.allowFailover = false
       // Only the project's hosts go to floon, the rest of the web as ever.
-      proxy.matchDomains = hosts
+      // Domains match with their subdomains: `localhost` takes `shop.localhost`
+      // too, and addresses go without brackets.
+      proxy.matchDomains = Array(Set(hosts.map(Self.domain)))
       await MainActor.run { WKWebsiteDataStore.default().proxyConfigurations = [proxy] }
       return true
     }
@@ -57,30 +72,59 @@ public class FloonPreviewModule: Module {
       self.queue.async { self.clients[socket]?.allow(bytes) }
     }
 
+    // Back from the background, where iOS may have taken the port: listen there again.
+    OnAppEntersForeground {
+      self.queue.async { self.listenAgain() }
+    }
+
     OnDestroy {
       self.queue.async { self.stop() }
+      if #available(iOS 17.0, *) {
+        DispatchQueue.main.async { WKWebsiteDataStore.default().proxyConfigurations = [] }
+      }
     }
   }
 
+  /// A host as WebKit's proxy configurations match it.
+  private static func domain(_ host: String) -> String {
+    var domain = host
+    if domain.hasPrefix("*.") { domain.removeFirst(2) }
+    if domain.hasPrefix("[") && domain.hasSuffix("]") { domain = String(domain.dropFirst().dropLast()) }
+    return domain
+  }
+
   private func start(_ promise: Promise) {
-    if let port {
+    wanted = true
+    if let port, listener != nil {
       return promise.resolve(Int(port))
     }
+    waiting.append(promise)
+    // Already on its way: it answers them all.
+    if listener == nil { listen(on: port.flatMap { NWEndpoint.Port(rawValue: $0) } ?? .any) }
+  }
+
+  /// Listens on `at`: the port it had, if it had one, as the web views are routed there.
+  private func listen(on at: NWEndpoint.Port) {
     do {
       let parameters = NWParameters.tcp
       // Only the phone itself reaches it.
-      parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+      parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: at)
+      parameters.allowLocalEndpointReuse = true
       let listener = try NWListener(using: parameters)
       listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
-      listener.stateUpdateHandler = { [weak self] state in
-        guard let self else { return }
+      listener.stateUpdateHandler = { [weak self, weak listener] state in
+        guard let self, let listener, self.listener === listener else { return }
         switch state {
         case .ready:
           self.port = listener.port?.rawValue
-          promise.resolve(Int(listener.port?.rawValue ?? 0))
+          self.settle(.success(Int(listener.port?.rawValue ?? 0)))
         case .failed(let error):
+          // iOS took the port, as it may while the app is away: back in front, it listens again.
+          listener.cancel()
           self.listener = nil
-          promise.reject("ERR_PROXY", "The proxy could not listen: \(error)")
+          self.settle(.failure(error))
+        case .cancelled:
+          self.listener = nil
         default:
           break
         }
@@ -88,14 +132,33 @@ public class FloonPreviewModule: Module {
       self.listener = listener
       listener.start(queue: queue)
     } catch {
-      promise.reject("ERR_PROXY", "The proxy could not listen: \(error)")
+      settle(.failure(error))
+    }
+  }
+
+  private func listenAgain() {
+    guard wanted, listener == nil, let port, let at = NWEndpoint.Port(rawValue: port) else { return }
+    listen(on: at)
+  }
+
+  /// Answers everyone waiting for it to listen, once.
+  private func settle(_ result: Result<Int, Error>) {
+    let promises = waiting
+    waiting = []
+    for promise in promises {
+      switch result {
+      case .success(let port): promise.resolve(port)
+      case .failure(let error): promise.reject("ERR_PROXY", "The proxy could not listen: \(error)")
+      }
     }
   }
 
   private func stop() {
+    wanted = false
     listener?.cancel()
     listener = nil
     port = nil
+    settle(.failure(CancellationError()))
     clients.values.forEach { $0.close() }
   }
 
@@ -176,6 +239,7 @@ public class FloonPreviewModule: Module {
     }
 
     func end() {
+      guard !done else { return }
       connection.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .idempotent)
     }
 

@@ -58,7 +58,6 @@ export class Tunnel {
 
   constructor(private readonly send: (message: Uint8Array) => void) {}
 
-  /** Opens a stream to `project`'s web app. */
   /**
    * Opens a stream for a connection of the browser showing `project`'s web
    * app, which proves itself with `key`: floon serves only its requests

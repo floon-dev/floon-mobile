@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+--- a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
++++ b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+@@ -140,7 +140,9 @@
+ 
+     @Override
+     public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host, String realm) {
+-        if (basicAuthCredential != null) {
++        // floon: the credential is the key of floon's proxy on the phone's
++        // loopback; it goes to that proxy only, never to a site that asks.
++        if (basicAuthCredential != null && "127.0.0.1".equals(host) && "floon".equals(realm)) {
+             handler.proceed(basicAuthCredential.username, basicAuthCredential.password);
+             return;
+         }

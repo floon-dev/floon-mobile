@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,11 +16,10 @@ import { StatusDot } from '@/ui/agents/status-dot';
 import { Composer } from '@/ui/conversation/composer';
 import { ConversationList } from '@/ui/conversation/list/conversation-list';
 import { QuestionCard } from '@/ui/conversation/question-card';
-import { tap } from '@/ui/kit/haptics';
-import { ChatIcon, WebIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { attempt } from '@/ui/kit/tell';
-import { PRESSED_OPACITY, space, type, useTheme } from '@/ui/kit/theme';
+import { space, type } from '@/ui/kit/theme';
+import { ViewSwitch } from '@/ui/preview/view-switch';
 import { WebApp } from '@/ui/preview/web-app';
 import { STATUS_WORDS, statusSentence } from '@/ui/words';
 
@@ -182,32 +181,10 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   );
 }
 
-/** Switches between the conversation and the project's web app. */
-function ViewSwitch({ web, onPress }: { web: boolean; onPress(): void }) {
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={web ? 'Conversation' : 'Web app'}
-      hitSlop={8}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={({ pressed }) => [styles.switch, pressed ? styles.pressed : null]}
-    >
-      {web ? <ChatIcon color={theme.text} /> : <WebIcon color={theme.text} />}
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((theme) => ({
   screen: { flex: 1, backgroundColor: theme.background },
   over: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.background },
   hidden: { opacity: 0 },
-  switch: { paddingHorizontal: space.l, paddingVertical: space.s },
-  pressed: { opacity: PRESSED_OPACITY },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   empty: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
   emptyTitle: { ...type.title, color: theme.text, textAlign: 'center', paddingBottom: space.xs },

@@ -8,6 +8,7 @@ import type { TunnelStream } from '@/link/tunnel';
 import { random } from '@/phone/device';
 import {
   onProxy,
+  proxySupported,
   routeHosts,
   socketAllow,
   socketClose,
@@ -38,25 +39,47 @@ export interface Browser {
    * when floon asks.
    */
   credential: { username: string; password: string };
+  /**
+   * Has the browser reach `hosts` through floon, the rest of the web as
+   * ever: before it loads anything, and again when they change. The browser
+   * stays open meanwhile, and its pages with it.
+   */
+  route(hosts: string[]): Promise<void>;
   close(): void;
 }
 
-/** The browser open now: one at a time, as one screen shows it. */
-let current: (() => void) | null = null;
+const UNSUPPORTED = 'This phone’s browser cannot open web apps through floon. An update of the system may help.';
+
+/** The browser open now, how to shut it: one at a time, as one screen shows it. */
+let current: (() => Promise<void>) | null = null;
 
 /**
- * Opens the browser on `project`'s web app on `machine`, reaching `hosts`
- * through floon, with a new key. Rejects if the phone's browser cannot use
- * a proxy.
+ * Opening, routing and closing, one after the other: a browser that closes
+ * late never stops the proxy of the one opened after it.
  */
-export async function openBrowser(machine: string, project: ProjectId, hosts: string[]): Promise<Browser> {
+let turn: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const done = turn.then(work, work);
+  turn = done.catch(() => undefined);
+  return done;
+}
+
+/**
+ * Opens the browser on `project`'s web app on `machine`, with a new key; it
+ * reaches nothing through floon until routed. Rejects if the phone's
+ * browser cannot use a proxy.
+ */
+export function openBrowser(machine: string, project: ProjectId): Promise<Browser> {
+  return inTurn(() => open(machine, project));
+}
+
+async function open(machine: string, project: ProjectId): Promise<Browser> {
+  await current?.();
+  if (!proxySupported()) throw new Error(UNSUPPORTED);
   const link = openConnection(machine);
-  current?.();
   const key = toBase64(random(32));
   const port = await startProxy();
-  if (!(await routeHosts(port, hosts, key))) {
-    throw new Error('This phone’s browser cannot open web apps through floon. An update of the system may help.');
-  }
   const sockets = new Map<number, Carried>();
   const finish = (socket: number, carried: Carried) => {
     if (carried.browserEnded && carried.floonEnded) socketClose(socket);
@@ -100,19 +123,40 @@ export async function openBrowser(machine: string, project: ProjectId, hosts: st
       if (carried && !carried.over && !(carried.browserEnded && carried.floonEnded)) carried.stream.reset();
     }),
   ];
-  const close = () => {
-    if (current !== close) return;
-    current = null;
+  // Its connections end at once; the proxy stops in turn.
+  let gone = false;
+  const letGo = () => {
+    if (gone) return;
+    gone = true;
     for (const subscription of subscriptions) subscription.remove();
     for (const carried of sockets.values()) {
       if (!carried.over && !(carried.browserEnded && carried.floonEnded)) carried.stream.reset();
     }
     sockets.clear();
+  };
+  const shut = async () => {
+    letGo();
+    if (current !== shut) return;
+    current = null;
     // Nothing listens while no web app shows: no other app on the phone
     // finds the proxy then.
     stopProxy();
-    void unrouteHosts();
+    await unrouteHosts();
   };
-  current = close;
-  return { credential: { username: 'floon', password: key }, close };
+  current = shut;
+  return {
+    credential: { username: 'floon', password: key },
+    route: (hosts) =>
+      inTurn(async () => {
+        if (current !== shut) return;
+        if (await routeHosts(port, hosts, key)) return;
+        // Nothing listens for a browser that cannot reach it.
+        await shut();
+        throw new Error(UNSUPPORTED);
+      }),
+    close() {
+      letGo();
+      void inTurn(shut);
+    },
+  };
 }

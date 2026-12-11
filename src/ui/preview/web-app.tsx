@@ -4,7 +4,7 @@
 // that the project does not allow yet, to allow with a tap.
 
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 
@@ -34,8 +34,11 @@ export function WebApp({ machine, project, address, hosts, shown, onLeave }: Pro
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
   const web = useRef<WebView<object>>(null);
-  // The browser opened for the hosts routed now, or why it did not.
-  const [opened, setOpened] = useState<{ of: string; browser?: Browser; failed?: string }>();
+  // The browser, open, or why it did not open.
+  const [opened, setOpened] = useState<{ browser?: Browser; failed?: string }>();
+  // The browser once it reaches the hosts: only then does the page load,
+  // or it would reach for the phone itself.
+  const [routedFor, setRoutedFor] = useState<Browser>();
   const [at, setAt] = useState<WebViewNavigation>();
   const refused = useRefusedOrigins(machine, project);
   // The same hosts, however often the project changes.
@@ -44,23 +47,37 @@ export function WebApp({ machine, project, address, hosts, shown, onLeave }: Pro
   useEffect(() => {
     let close: (() => void) | undefined;
     let current = true;
-    openBrowser(machine, project, routed.split(' ')).then(
+    openBrowser(machine, project).then(
       (browser) => {
         if (current) {
           close = browser.close;
-          setOpened({ of: routed, browser });
+          setOpened({ browser });
         } else {
           browser.close();
         }
       },
-      (error: unknown) =>
-        current && setOpened({ of: routed, failed: error instanceof Error ? error.message : String(error) }),
+      (error: unknown) => current && setOpened({ failed: messageOf(error) }),
     );
     return () => {
       current = false;
       close?.();
     };
-  }, [machine, project, routed]);
+  }, [machine, project]);
+
+  // The hosts change, as when a server is allowed: the browser reaches them,
+  // and keeps its page.
+  const browser = opened?.browser;
+  useEffect(() => {
+    if (!browser) return;
+    let current = true;
+    browser.route(routed.split(' ')).then(
+      () => current && setRoutedFor(browser),
+      (error: unknown) => current && setOpened({ failed: messageOf(error) }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [browser, routed]);
 
   // Once floon allows a server the page reached for, the page loads again:
   // not before, as floon ends the web app's connections when it changes.
@@ -81,9 +98,7 @@ export function WebApp({ machine, project, address, hosts, shown, onLeave }: Pro
     return () => subscription.remove();
   }, [shown, at?.canGoBack, onLeave]);
 
-  const now = opened?.of === routed ? opened : undefined;
-  const browser = now?.browser;
-  const failed = now?.failed;
+  const failed = opened?.failed;
   if (failed) {
     return (
       <View style={styles.center}>
@@ -111,12 +126,14 @@ export function WebApp({ machine, project, address, hosts, shown, onLeave }: Pro
           </Pressable>
         </View>
       ))}
-      {browser ? (
+      {browser && routedFor === browser ? (
         <WebView<object>
           ref={web}
           source={{ uri: address }}
-          // floon asks the browser to prove itself, once: with the key.
-          basicAuthCredential={browser.credential}
+          // floon asks Android's browser to prove itself, once: with the key,
+          // which it hands only to the proxy (patches/react-native-webview).
+          // iOS's has it from the proxy's configuration.
+          basicAuthCredential={Platform.OS === 'android' ? browser.credential : undefined}
           style={styles.web}
           onNavigationStateChange={setAt}
           allowsBackForwardNavigationGestures
@@ -150,6 +167,10 @@ export function WebApp({ machine, project, address, hosts, shown, onLeave }: Pro
       </View>
     </View>
   );
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** An address as the bar shows it: without `http://`, and without a lone `/`. */

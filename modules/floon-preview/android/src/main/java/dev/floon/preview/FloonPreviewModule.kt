@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -50,6 +51,12 @@ class FloonPreviewModule : Module() {
       }
     }
 
+    // Whether this phone's web views can be routed: not with an old WebView.
+    Function("supported") {
+      WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) &&
+        WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE_REVERSE_BYPASS)
+    }
+
     Function("stop") { stop() }
 
     // The key goes to the web view itself, which answers floon's 407 with it.
@@ -72,20 +79,24 @@ class FloonPreviewModule : Module() {
       }
     }
 
-    AsyncFunction("unroute") { promise: Promise ->
-      if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-        promise.resolve(null)
-        return@AsyncFunction
-      }
-      main.execute { ProxyController.getInstance().clearProxyOverride(main) { promise.resolve(null) } }
-    }
+    AsyncFunction("unroute") { promise: Promise -> unroute { promise.resolve(null) } }
 
     Function("write") { socket: Int, data: ByteArray -> sockets[socket]?.write(data) }
     Function("end") { socket: Int -> sockets[socket]?.end() }
     Function("close") { socket: Int -> sockets[socket]?.close() }
     Function("allow") { socket: Int, bytes: Int -> sockets[socket]?.allow(bytes) }
 
-    OnDestroy { stop() }
+    // The app reloads or goes: the web views no longer reach for the proxy.
+    OnDestroy {
+      stop()
+      unroute {}
+    }
+  }
+
+  /** The web views use no proxy again; then `done`. */
+  private fun unroute(done: () -> Unit) {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return done()
+    main.execute { ProxyController.getInstance().clearProxyOverride(main) { done() } }
   }
 
   private fun accept(listening: ServerSocket) {
@@ -120,9 +131,13 @@ class FloonPreviewModule : Module() {
     private val allowed = Semaphore(0)
     private val writer: ExecutorService = Executors.newSingleThreadExecutor()
     private val closed = AtomicBoolean(false)
+    /** The thread that reads it: woken when it closes, should it wait for credit. */
+    @Volatile private var reader: Thread? = null
 
     fun start() {
-      thread(name = "floon-preview-$id", isDaemon = true) { read() }
+      reader = thread(name = "floon-preview-$id", isDaemon = true) { read() }
+      // Closed before it started reading: it does not wait.
+      if (closed.get()) reader?.interrupt()
     }
 
     private fun read() {
@@ -133,15 +148,16 @@ class FloonPreviewModule : Module() {
       }
       val buffer = ByteArray(MOST_AT_ONCE)
       try {
-        while (true) {
+        while (!closed.get()) {
           allowed.acquire()
-          val want = minOf(MOST_AT_ONCE, 1 + allowed.drainPermits())
-          val read = input.read(buffer, 0, want)
+          // All it may read now; what it does not read this time stays allowed.
+          val granted = 1 + allowed.drainPermits()
+          val read = input.read(buffer, 0, minOf(MOST_AT_ONCE, granted))
           if (read < 0) {
             sendEvent("onEnd", mapOf("socket" to id))
             return
           }
-          if (want > read) allowed.release(want - read)
+          if (granted > read) allowed.release(granted - read)
           sendEvent("onData", mapOf("socket" to id, "data" to buffer.copyOf(read)))
         }
       } catch (_: IOException) {
@@ -155,28 +171,27 @@ class FloonPreviewModule : Module() {
       if (bytes > 0) allowed.release(bytes)
     }
 
-    fun write(data: ByteArray) {
-      if (closed.get()) return
-      writer.execute {
-        try {
-          socket.getOutputStream().apply {
-            write(data)
-            flush()
-          }
-        } catch (_: IOException) {
-          close()
-        }
+    fun write(data: ByteArray) = onWriter {
+      socket.getOutputStream().apply {
+        write(data)
+        flush()
       }
     }
 
-    fun end() {
+    fun end() = onWriter { socket.shutdownOutput() }
+
+    /** Runs `work` in order on the writer, unless it is closed: also while it closes. */
+    private fun onWriter(work: () -> Unit) {
       if (closed.get()) return
-      writer.execute {
-        try {
-          socket.shutdownOutput()
-        } catch (_: IOException) {
-          close()
+      try {
+        writer.execute {
+          try {
+            work()
+          } catch (_: IOException) {
+            close()
+          }
         }
+      } catch (_: RejectedExecutionException) {
       }
     }
 
@@ -184,6 +199,7 @@ class FloonPreviewModule : Module() {
       if (!closed.compareAndSet(false, true)) return
       sockets.remove(id)
       writer.shutdown()
+      reader?.interrupt()
       try {
         socket.close()
       } catch (_: IOException) {

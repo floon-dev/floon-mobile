@@ -19,6 +19,8 @@ export type ProxyEvents = {
 };
 
 declare class FloonPreviewModule extends NativeModule<ProxyEvents> {
+  /** Whether the app's web views can be routed here: not with an old Android WebView, nor before iOS 17. */
+  supported(): boolean;
   /** Listens on the loopback, once: the port. */
   start(): Promise<number>;
   /** Closes the proxy and its sockets. */

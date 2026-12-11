@@ -2,12 +2,14 @@
 // listens on the loopback, and the app's web views use it for a project's
 // hosts. Not there on the web, nor in a build made before it.
 
-import type { EventSubscription } from 'expo-modules-core';
+import type { EventSubscription } from 'expo';
 
 import native, { type ProxyEvents } from '../../modules/floon-preview';
 
-/** Whether this phone has the proxy at all. */
-export const hasProxy = native !== null;
+/** Whether the app's web views can use the proxy on this phone. */
+export function proxySupported(): boolean {
+  return native?.supported() ?? false;
+}
 
 /** The proxy, started: its port. */
 export async function startProxy(): Promise<number> {
