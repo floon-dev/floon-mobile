@@ -46,6 +46,8 @@ export function ConversationList({ machine, pane, conversation, working, sent }:
   const styles = useStyles();
   const items = useItems(conversation.entries, working);
   const list = useRef<FlashListRef<Item>>(null);
+  // How tall the footer is, below the last row.
+  const footer = useRef(0);
   const latest = useLatest(items.at(-1)?.id);
   const top = useSentOnTop(list, items, sent);
   const earlier = useEarlier(machine, pane, conversation);
@@ -82,21 +84,38 @@ export function ConversationList({ machine, pane, conversation, working, sent }:
             }}
             onContentSizeChange={top.onContentSizeChange}
             onScrollBeginDrag={top.onScrollBeginDrag}
+            // Scroll events come at most every 100 ms: where the list stops counts too.
+            onScrollEndDrag={latest.onScroll}
+            onMomentumScrollEnd={latest.onScroll}
             scrollEventThrottle={100}
             onStartReached={earlier.more}
             onStartReachedThreshold={START_NEAR}
             ListHeaderComponent={<Before earlier={earlier} />}
             ListFooterComponent={
-              <>
+              <View onLayout={(event) => (footer.current = event.nativeEvent.layout.height)}>
                 {working ? <Working /> : null}
                 <View style={{ height: top.room }} />
-              </>
+                {/* In the list's content, not its padding: scrollToEnd stops short of padding. */}
+                <View style={styles.end} />
+              </View>
             }
           />
           <Fade edge="top" />
           <Fade edge="bottom" />
           {latest.away ? (
-            <JumpToLatest fresh={latest.fresh} onPress={() => list.current?.scrollToEnd({ animated: true })} />
+            <JumpToLatest
+              fresh={latest.fresh}
+              // To the last row and the footer below it in one go: FlashList's scrollToEnd
+              // stops at the last row, then moves again by the footer.
+              onPress={() =>
+                list.current?.scrollToIndex({
+                  index: items.length - 1,
+                  animated: true,
+                  viewPosition: 1,
+                  viewOffset: footer.current,
+                })
+              }
+            />
           ) : null}
         </View>
       </ShownSession>
@@ -264,16 +283,24 @@ function JumpToLatest({ fresh, onPress }: { fresh: boolean; onPress(): void }) {
   const styles = useStyles();
   const theme = useTheme();
   return (
-    <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.jump}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={fresh ? 'Go to the latest: there is more' : 'Go to the latest'}
-        style={({ pressed }) => [styles.jumpButton, pressed ? styles.pressed : null]}
-      >
-        <ArrowDownIcon color={theme.text} />
-      </Pressable>
-      {fresh ? <View style={styles.freshDot} /> : null}
+    // Across the bottom, the button in the middle: only the button takes touches.
+    <Animated.View
+      entering={FadeIn.duration(150)}
+      exiting={FadeOut.duration(150)}
+      style={styles.jump}
+      pointerEvents="box-none"
+    >
+      <View>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={fresh ? 'Go to the latest: there is more' : 'Go to the latest'}
+          style={({ pressed }) => [styles.jumpButton, pressed ? styles.pressed : null]}
+        >
+          <ArrowDownIcon color={theme.text} />
+        </Pressable>
+        {fresh ? <View style={styles.freshDot} /> : null}
+      </View>
     </Animated.View>
   );
 }
@@ -312,13 +339,14 @@ const JUMP_SIZE = 40;
 
 const useStyles = makeStyles((theme) => ({
   conversation: { flex: 1 },
-  entries: { paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xl },
+  entries: { paddingHorizontal: space.l, paddingTop: space.l },
+  end: { height: space.xl },
   empty: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
   before: { alignItems: 'center', paddingBottom: space.l },
   fade: { position: 'absolute', left: 0, right: 0, height: space.l },
   fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },
-  jump: { position: 'absolute', right: space.l, bottom: space.l },
+  jump: { position: 'absolute', left: 0, right: 0, bottom: space.l, alignItems: 'center' },
   // A shadow of its own shape: Android's elevation is drawn from a rougher
   // outline, an octagon that shows while the button fades.
   jumpButton: {
