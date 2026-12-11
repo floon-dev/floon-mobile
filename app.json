@@ -7,7 +7,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "floon",
     "userInterfaceStyle": "automatic",
-    "ios": { "icon": "./assets/expo.icon", "bundleIdentifier": "dev.floon.app", "supportsTablet": true },
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "dev.floon.app",
+      "supportsTablet": true,
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoadsInWebContent": true } }
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#111318",
@@ -51,7 +56,8 @@
       ],
       "expo-sharing",
       "react-native-quick-crypto",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-web-apps"
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }
   }
