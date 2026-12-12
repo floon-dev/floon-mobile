@@ -17,6 +17,8 @@ import { space, type } from '@/ui/kit/theme';
 export default function Overview() {
   // Out of view, behind an agent, it draws nothing until it shows again.
   const focused = useIsFocused();
+  // Also behind an agent: a notification tapped opens its agent.
+  useRestore();
   return (
     <Freeze freeze={!focused}>
       <Agents />
@@ -28,7 +30,6 @@ function Agents() {
   const machines = useMachines();
   const agents = useAgents();
   const loaded = useLoaded();
-  useRestore();
   if (loaded && machines.length === 0) return <Welcome />;
   return <AgentList machines={machines} agents={agents} />;
 }

@@ -1,18 +1,21 @@
-// Reopening the agent that was open when the app last ran, once its
-// machine shows it again.
+// Reopening the agent that was open when the app last ran, or the one of
+// the notification tapped, once its machine shows it.
 
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { useAgents, useMachines } from '@/floon/hooks';
 import { type AgentAddress, recallAgent } from '@/phone/last-agent';
+import { launchedFor, onNotificationTap } from '@/phone/notifications';
 
 /** How long the app waits for the last agent once its machine is connected. */
 const SHOWS_WITHIN = 3000;
 
 /**
- * Opens the agent open when the app last ran, if its machine still runs it.
- * The overview shows when the app opens, and only then: it looks once.
+ * Opens the agent open when the app last ran, if its machine still runs it,
+ * or the agent of the notification that started the app. The overview
+ * shows when the app opens, and only then: it looks once. A notification
+ * tapped later opens its agent too.
  */
 export function useRestore() {
   const [last, setLast] = useState<AgentAddress | null | undefined>(undefined);
@@ -20,7 +23,11 @@ export function useRestore() {
   const agents = useAgents();
   const machines = useMachines();
   useEffect(() => {
-    void recallAgent().then((agent) => setLast(agent ?? null));
+    void (async () => setLast((await launchedFor()) ?? (await recallAgent()) ?? null))();
+    return onNotificationTap((agent) => {
+      restored.current = false;
+      setLast({ ...agent });
+    });
   }, []);
   const machine = last ? machines.find((each) => each.id === last.machine) : undefined;
   const connected = machine?.link === 'open';

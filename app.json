@@ -22,7 +22,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "dev.floon.app",
-      "versionCode": 12
+      "versionCode": 12,
+      "googleServicesFile": "./google-services.json"
     },
     "web": { "output": "single", "favicon": "./assets/images/favicon.png" },
     "plugins": [
@@ -38,6 +39,10 @@
       ],
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-notifications",
+        { "icon": "./assets/images/notification-icon.png", "color": "#FF7A5C", "defaultChannel": "agents" }
+      ],
       [
         "expo-camera",
         {

@@ -20,6 +20,20 @@ export type ClientMessage =
       watch_screens: {
         panes: PaneId[];
       };
+    }
+  | {
+      notifications: {
+        /**
+         * The app is in the background: what it would show, it would
+         * show as a notification.
+         */
+        away: boolean;
+        /**
+         * Where the device's push service reaches it; none to have no
+         * notifications, e.g. as the user did not allow them.
+         */
+        push?: PushAddress | null;
+      };
     };
 /**
  * A request to change the workspace or the view of it, or to interact
@@ -584,6 +598,13 @@ export type Scroll =
  * via the `definition` "RequestId".
  */
 export type RequestId = number;
+/**
+ * A push service.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PushService".
+ */
+export type PushService = "fcm";
 /**
  * A message from floon to a client.
  *
@@ -1676,6 +1697,19 @@ export interface Attachment {
   name: string;
 }
 /**
+ * Where a device's push service reaches it.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PushAddress".
+ */
+export interface PushAddress {
+  service: PushService;
+  /**
+   * The device's token at that service.
+   */
+  token: string;
+}
+/**
  * The files a connection takes with a prompt.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -2537,4 +2571,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 6;
+export const PROTOCOL_REVISION = 7;

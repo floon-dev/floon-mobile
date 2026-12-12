@@ -4,7 +4,7 @@
 
 import type { Connect, Link } from '@/link/link';
 import { type StreamEvents, Tunnel, type TunnelStream } from '@/link/tunnel';
-import type { Attachment, Command, Launch, PaneId, ProjectId, ServerMessage } from '@/protocol';
+import type { Attachment, Command, Launch, PaneId, ProjectId, PushAddress, ServerMessage } from '@/protocol';
 import { PROTOCOL_VERSION } from '@/protocol';
 
 import { newPane, panesOf } from './sessions';
@@ -25,6 +25,15 @@ export const READS_EARLIER = 3;
 
 /** The revision from which floon sends the images tools returned (`read_image`). */
 export const READS_IMAGES = 4;
+
+/** The revision from which floon sends notifications while the app is away (`notifications`). */
+const NOTIFIES = 7;
+
+/** How floon reaches the phone while the app is not open, and whether it is away now. */
+export interface NotificationsSaid {
+  push: PushAddress | null;
+  away: boolean;
+}
 
 /** How long floon may take to refuse a prompt, an answer or a stop. */
 const REFUSE_WITHIN = 30_000;
@@ -62,6 +71,8 @@ export class Connection {
   private readonly asked = new Map<number, Asked>();
   /** How many screens show the saved sessions. */
   private sessionsWatched = 0;
+  /** What floon is told of notifications. */
+  private notifications: NotificationsSaid = { push: null, away: false };
 
   constructor(
     readonly machine: string,
@@ -203,6 +214,12 @@ export class Connection {
     };
   }
 
+  /** Tells floon how it reaches the phone while the app is not open, and whether it is away now. */
+  notify(notifications: NotificationsSaid) {
+    this.notifications = notifications;
+    this.sendNotifications();
+  }
+
   close() {
     this.link.close();
     this.giveUp();
@@ -292,6 +309,13 @@ export class Connection {
     this.request({ type: 'watch_sessions', watch: this.sessionsWatched > 0 });
   }
 
+  /** Tells floon of notifications, if it sends them. */
+  private sendNotifications() {
+    if ((this.state().revision ?? 0) < NOTIFIES) return;
+    const { push, away } = this.notifications;
+    this.link.send({ notifications: { away, ...(push ? { push } : {}) } });
+  }
+
   private sendWatched() {
     this.request({ type: 'watch_conversations', panes: [...this.watched.keys()] });
   }
@@ -305,7 +329,10 @@ export class Connection {
       this.store.update(this.machine, (state) => reduce(state, message));
     }
     // Welcomed anew: floon knows its revision, and nothing is watched there yet.
-    if ('welcome' in message && this.sessionsWatched > 0) this.sendSessionsWatched();
+    if ('welcome' in message) {
+      if (this.sessionsWatched > 0) this.sendSessionsWatched();
+      this.sendNotifications();
+    }
     const state = this.state();
     for (const asked of [...this.asked.values()]) asked.hear(message, state);
   }

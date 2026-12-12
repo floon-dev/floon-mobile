@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "525828477054",
+    "project_id": "floon-mobile-app",
+    "storage_bucket": "floon-mobile-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:525828477054:android:971215c379753ccd8e882f",
+        "android_client_info": { "package_name": "dev.floon.app" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyACtdivyFAj9aaYfvA3fhwWSuUmiTow_Wo" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

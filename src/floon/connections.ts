@@ -7,9 +7,10 @@ import { floonLink } from '@/link/floon-link';
 import { wakeRelays } from '@/link/relay';
 import { deviceHello, deviceIdentity, random } from '@/phone/device';
 import { recallAgent } from '@/phone/last-agent';
+import { onPushAddress, pushAddress } from '@/phone/notifications';
 import { forgetFloon, labelFloon, type SavedFloon, savedFloons } from '@/phone/saved';
 
-import { type Client, Connection, type FloonStore } from './connection';
+import { type Client, Connection, type FloonStore, type NotificationsSaid } from './connection';
 import { forgetSelections } from './selectors';
 import { addFloon, removeFloon, setLoaded, updateFloon, useFloons } from './store';
 
@@ -23,6 +24,24 @@ const CLIENT: Client = { name: 'floon-mobile', version: Constants.expoConfig?.ve
 
 let started = false;
 
+/** What every floon is told of notifications: where they reach the phone, and whether the app is away. */
+let notifications: NotificationsSaid = { push: null, away: AppState.currentState === 'background' };
+
+/** Tells every floon of notifications anew, once `change` changed them. */
+function notifyAll(change: Partial<NotificationsSaid>) {
+  notifications = { ...notifications, ...change };
+  for (const each of connections.values()) each.notify(notifications);
+}
+
+/** Learns where notifications reach the phone, asking the user the first time: once the app works with a floon. */
+let addressed = false;
+function addressNotifications() {
+  if (addressed) return;
+  addressed = true;
+  void pushAddress().then((push) => notifyAll({ push }));
+  onPushAddress((push) => notifyAll({ push }));
+}
+
 /** Connects to every paired floon, once. */
 export async function connectAll() {
   if (started) return;
@@ -31,11 +50,15 @@ export async function connectAll() {
   // front, the app connects again at once.
   AppState.addEventListener('change', (state) => {
     if (state === 'active') wakeRelays();
+    // In the background, what floon would show the app becomes a notification.
+    const away = state === 'background';
+    if (away !== notifications.away) notifyAll({ away });
   });
   const floons = await savedFloons();
   // All show at once, connecting.
   for (const floon of floons) addFloon(floon.key, floon.label || floon.name);
   setLoaded();
+  if (floons.length > 0) addressNotifications();
   // The machine of the agent the app opens with first; then the others, apart,
   // so that their handshakes and first news do not all come with the first screen.
   const last = await recallAgent();
@@ -56,7 +79,11 @@ export async function connect(floon: SavedFloon) {
   connections.get(floon.key)?.close();
   const identity = await deviceIdentity();
   const link = floonLink(floon, identity, deviceHello(), random);
-  connections.set(floon.key, new Connection(floon.key, floon.label || floon.name, link, store, CLIENT));
+  const made = new Connection(floon.key, floon.label || floon.name, link, store, CLIENT);
+  made.notify(notifications);
+  connections.set(floon.key, made);
+  // Just paired, it may be the first.
+  addressNotifications();
 }
 
 /** Names floon `id` `label` in the app; an empty label gives it floon's own name again. */
