@@ -35,7 +35,7 @@ export interface NotificationsSaid {
   away: boolean;
 }
 
-/** How long floon may take to refuse a prompt, an answer or a stop. */
+/** How long floon may take to refuse a prompt, an answer or a stop, if it does not say it took it (before revision 8). */
 const REFUSE_WITHIN = 30_000;
 
 /** A request waiting for what answers it. */
@@ -277,14 +277,18 @@ export class Connection {
     });
   }
 
-  /** Sends `command`, of which floon says nothing if it takes it: settles once it had the time to refuse it. */
+  /**
+   * Sends `command`: settles once floon says it took it, or, as floons
+   * before revision 8 say nothing, once it had the time to refuse it.
+   */
   private tell(command: Command): Promise<void> {
     return this.ask(
       command,
       REFUSE_WITHIN,
+      (message, _, request) =>
+        'event' in message && message.event.type === 'taken' && message.event.request === request ? true : undefined,
       () => undefined,
-      () => undefined,
-    );
+    ).then(() => undefined);
   }
 
   /** Fails every request still waiting, as the link is gone: it may not have reached floon; and ends the browser's connections. */

@@ -115,6 +115,16 @@ test('what waits for floon fails at once when the link is lost, rather than coun
   await assert.rejects(answer, /x1 lost the connection\./);
 });
 
+test('what floon took stays sent when the link is lost right after', async () => {
+  const it = connected();
+  it.state('open');
+  const prompt = it.connection.prompt('p1', 'hi');
+  const [request] = it.requests().filter((each) => each.command.type === 'prompt');
+  it.receive({ event: { type: 'taken', request: request.id } } as ServerMessage);
+  it.state('offline');
+  await prompt;
+});
+
 test('an answer floon refuses fails with its words', async () => {
   const it = connected();
   it.state('open');

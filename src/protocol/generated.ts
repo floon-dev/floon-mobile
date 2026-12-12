@@ -758,6 +758,10 @@ export type Event =
       type: "error";
     }
   | {
+      request: RequestId;
+      type: "taken";
+    }
+  | {
       type: "shutdown_complete";
     };
 /**
@@ -2571,4 +2575,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 7;
+export const PROTOCOL_REVISION = 8;
