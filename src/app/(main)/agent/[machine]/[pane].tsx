@@ -78,7 +78,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           <QuestionCard
             question={question}
             maxAnswersHeight={height * ANSWERS_SHARE}
-            onAnswer={(reply) => attempt('The answer was not sent', () => answer(machine, pane, question.id, reply))}
+            onAnswer={(reply) => answer(machine, pane, question.id, reply)}
           />
         </View>
       ) : agent?.status === 'needs_input' ? (

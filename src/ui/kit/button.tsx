@@ -7,6 +7,9 @@ import { tap } from './haptics';
 import { makeStyles } from './styles';
 import { PRESSED_OPACITY, radius, space, type, useTheme } from './theme';
 
+/** How tall every button is. */
+export const BUTTON_HEIGHT = 52;
+
 interface Props {
   title: string;
   onPress(): void;
@@ -43,7 +46,7 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.s,
-    minHeight: 52,
+    minHeight: BUTTON_HEIGHT,
     paddingHorizontal: space.xl,
     borderRadius: radius.l,
   },

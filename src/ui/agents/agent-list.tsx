@@ -2,19 +2,20 @@
 // answerable right there; in the side panel, the open agent is marked.
 
 import { FlashList } from '@shopify/flash-list';
-import { memo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { forwardRef, memo, useState } from 'react';
+import { Text, View, type ScrollViewProps } from 'react-native';
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 import { answer } from '@/floon/actions';
 import type { Agent, Machine } from '@/floon/hooks';
 import type { AgentAddress } from '@/phone/last-agent';
 import { agentName } from '@/protocol';
 import { QuestionCard } from '@/ui/conversation/question-card';
+import { BUTTON_HEIGHT } from '@/ui/kit/button';
 import { MachineIcon } from '@/ui/kit/icons';
 import { useGroupStyles } from '@/ui/kit/list';
 import { SectionHeading } from '@/ui/kit/section-heading';
 import { makeStyles } from '@/ui/kit/styles';
-import { attempt } from '@/ui/kit/tell';
 import { space, type, useTheme } from '@/ui/kit/theme';
 
 import { AgentRow } from './agent-row';
@@ -32,6 +33,16 @@ interface Props {
   onOpen?(): void;
 }
 
+/** Room kept above the keyboard below a question's field: its Send button, and the card's edge. */
+const BELOW_FIELD = space.m + BUTTON_HEIGHT + space.l + space.m;
+
+/** Scrolls the field of a question being answered, and its Send button, above the keyboard. */
+const KeyboardAwareList = forwardRef<KeyboardAwareScrollViewRef, ScrollViewProps>(
+  function KeyboardAwareList(props, ref) {
+    return <KeyboardAwareScrollView {...props} ref={ref} bottomOffset={BELOW_FIELD} />;
+  },
+);
+
 export function AgentList({ machines, agents, panel = false, open, onOpen }: Props) {
   const data = useRows(machines, agents, panel);
   const styles = useStyles();
@@ -42,6 +53,8 @@ export function AgentList({ machines, agents, panel = false, open, onOpen }: Pro
       getItemType={(item) => item.kind}
       extraData={open}
       contentInsetAdjustmentBehavior="automatic"
+      // Only the overview answers questions.
+      renderScrollComponent={panel ? undefined : KeyboardAwareList}
       contentContainerStyle={panel ? styles.panelContent : styles.content}
       // The overview starts agents from its top, as the panel does.
       ListHeaderComponent={
@@ -106,9 +119,7 @@ const ListItem = memo(function ListItem({
         <View style={styles.questionItem}>
           <QuestionCard
             question={question}
-            onAnswer={(reply) =>
-              attempt('The answer was not sent', () => answer(agent.machine, agent.pane, question.id, reply))
-            }
+            onAnswer={(reply) => answer(agent.machine, agent.pane, question.id, reply)}
             heading={
               <Text style={styles.asker} numberOfLines={1}>
                 {[agent.label, agent.project.name, agentName(agent.activity.kind)]

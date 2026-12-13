@@ -3,9 +3,10 @@
 // often "Yes", stands out. Where several may be chosen, presses tick them,
 // and Send gives them together. Where the agent takes an answer of the
 // user's own, a last row opens a field for it, sent with Send, beside the
-// answers ticked.
+// answers ticked. Once sent, the answers fade until the next question
+// comes: pressed again, they would answer it.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Reply } from '@/floon/actions';
@@ -14,13 +15,17 @@ import { Button } from '@/ui/kit/button';
 import { tap } from '@/ui/kit/haptics';
 import { CheckIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
-import { PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
+import { attempt } from '@/ui/kit/tell';
+import { DISABLED_OPACITY, PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
 import { questionPlace } from '@/ui/words';
+
+/** How long an answer sent may take to bring the next question, before the answers may be pressed again. */
+const ANSWER_TAKES = 4000;
 
 interface Props {
   question: Question;
-  /** Gives the answers chosen, and the one written, where the question takes them. */
-  onAnswer(reply: Reply): void;
+  /** Gives the answers chosen, and the one written, where the question takes them; rejects if they were not sent. */
+  onAnswer(reply: Reply): Promise<void>;
   /** Shown above the question, e.g. which agent asks, on the home screen. */
   heading?: React.ReactNode;
   /** The tallest the answers may be; they scroll beyond. */
@@ -35,9 +40,27 @@ export function QuestionCard({ question, onAnswer, heading, maxAnswersHeight }: 
   const chosen = ticked.id === question.id ? ticked.chosen : [];
   const [writing, setWriting] = useState<{ id: string; text: string } | null>(null);
   const written = writing?.id === question.id ? writing.text : null;
+  // The question last answered, while its answer goes.
+  const [sent, setSent] = useState<string | null>(null);
+  const answering = sent === question.id;
+  useEffect(() => {
+    if (!answering) return;
+    const wait = setTimeout(() => setSent(null), ANSWER_TAKES);
+    return () => clearTimeout(wait);
+  }, [answering]);
+  const give = (reply: Reply) => {
+    if (answering) return;
+    setSent(question.id);
+    attempt('The answer was not sent', () =>
+      onAnswer(reply).catch((error: unknown) => {
+        setSent(null);
+        throw error;
+      }),
+    );
+  };
   const press = (option: number) => {
     tap();
-    if (!question.several) return onAnswer({ chosen: [option] });
+    if (!question.several) return give({ chosen: [option] });
     const next = chosen.includes(option) ? chosen.filter((each) => each !== option) : [...chosen, option];
     setTicked({ id: question.id, chosen: next.sort((a, b) => a - b) });
   };
@@ -46,7 +69,7 @@ export function QuestionCard({ question, onAnswer, heading, maxAnswersHeight }: 
   const send = () => {
     // The field goes with the question; the keyboard would move on to the prompt.
     Keyboard.dismiss();
-    onAnswer(reply);
+    give(reply);
   };
   const place = questionPlace(question.header, question.part);
   return (
@@ -59,7 +82,12 @@ export function QuestionCard({ question, onAnswer, heading, maxAnswersHeight }: 
       ) : null}
       {place ? <Text style={styles.place}>{place}</Text> : null}
       <Text style={styles.question}>{question.text}</Text>
-      <ScrollView style={{ maxHeight: maxAnswersHeight }} contentContainerStyle={styles.options} nestedScrollEnabled>
+      <ScrollView
+        style={[{ maxHeight: maxAnswersHeight }, answering ? styles.answering : null]}
+        contentContainerStyle={styles.options}
+        pointerEvents={answering ? 'none' : 'auto'}
+        nestedScrollEnabled
+      >
         {question.options.map((option, index) => {
           const description = question.descriptions?.[index];
           const on = chosen.includes(index);
@@ -112,7 +140,12 @@ export function QuestionCard({ question, onAnswer, heading, maxAnswersHeight }: 
         ) : null}
       </ScrollView>
       {question.several || written !== null ? (
-        <Button title="Send" kind="primary" disabled={reply.chosen.length === 0 && !reply.written} onPress={send} />
+        <Button
+          title="Send"
+          kind="primary"
+          disabled={answering || (reply.chosen.length === 0 && !reply.written)}
+          onPress={send}
+        />
       ) : null}
     </View>
   );
@@ -203,5 +236,6 @@ const useStyles = makeStyles((theme) => ({
   },
   boxOn: { borderColor: theme.primary },
   own: { color: theme.secondary },
+  answering: { opacity: DISABLED_OPACITY },
   ownInput: { ...type.callout, color: theme.text },
 }));
