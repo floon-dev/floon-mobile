@@ -38,6 +38,14 @@ export interface NotificationsSaid {
 /** How long floon may take to refuse a prompt, an answer or a stop, if it does not say it took it (before revision 8). */
 const REFUSE_WITHIN = 30_000;
 
+/** What the user answers a question with. */
+export interface Reply {
+  /** The options chosen: one, or several where the question takes them. */
+  chosen: number[];
+  /** The answer they wrote themselves, where the question takes one. */
+  written?: string;
+}
+
 /** A request waiting for what answers it. */
 interface Asked {
   /** Settles it if `message`, or the state it made, answers it. */
@@ -116,9 +124,23 @@ export class Connection {
     return this.tell({ type: 'prompt', pane, text, ...(attachments.length > 0 ? { attachments } : {}) });
   }
 
-  /** Answers the question `question` of the agent in `pane`. Rejects with what floon says if it refuses it. */
-  answer(pane: PaneId, question: string, option: number): Promise<void> {
-    return this.tell({ type: 'answer', pane, question, option });
+  /**
+   * Answers the question `question` of the agent in `pane` with `reply`:
+   * one option, or several, or an answer written, where it takes them,
+   * which floons from revision 9 ask. Rejects with what floon says if it
+   * refuses it.
+   */
+  answer(pane: PaneId, question: string, { chosen, written }: Reply): Promise<void> {
+    const [option = 0] = chosen;
+    return this.tell({
+      type: 'answer',
+      pane,
+      question,
+      option,
+      // With a written answer, `option` counts for nothing.
+      ...(chosen.length > (written ? 0 : 1) ? { chosen } : {}),
+      ...(written ? { own_answer: written } : {}),
+    });
   }
 
   /** Stops the turn of the agent in `pane`. Rejects with what floon says if it refuses it. */

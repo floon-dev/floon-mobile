@@ -65,6 +65,11 @@ export function useMachine(id: string): Machine | undefined {
   return useFloons(({ floons }) => (floons[id] ? machineOf(floons[id]) : undefined));
 }
 
+/** What the user calls the floon `id`: the slice to subscribe to where only its name shows. */
+export function useMachineName(id: string): string | undefined {
+  return useFloons(({ floons }) => floons[id]?.name);
+}
+
 /** What the app knows of `machine`, but its conversations, which change far more often. */
 function useFloonSources(machine: string) {
   return useFloons(

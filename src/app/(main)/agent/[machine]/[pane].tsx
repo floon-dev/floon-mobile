@@ -4,24 +4,28 @@ import { useLocalSearchParams } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, useWindowDimensions, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { answer, interrupt, prompt } from '@/floon/actions';
-import { useAgent, useAttachmentLimits, useConversation, useWebApp } from '@/floon/hooks';
+import { useAgent, useAttachmentLimits, useConversation, useMachineName, useWebApp } from '@/floon/hooks';
 import { rememberAgent } from '@/phone/last-agent';
 import { agentName } from '@/protocol';
 import { StatusDot } from '@/ui/agents/status-dot';
 import { Composer } from '@/ui/conversation/composer';
 import { ConversationList } from '@/ui/conversation/list/conversation-list';
 import { QuestionCard } from '@/ui/conversation/question-card';
+import { UnshownQuestion } from '@/ui/conversation/unshown-question';
 import { makeStyles } from '@/ui/kit/styles';
 import { attempt } from '@/ui/kit/tell';
 import { space, type } from '@/ui/kit/theme';
 import { ViewSwitch } from '@/ui/preview/view-switch';
 import { WebApp } from '@/ui/preview/web-app';
 import { STATUS_WORDS, statusSentence } from '@/ui/words';
+
+/** The share of the screen a question's answers may take; they scroll beyond, and the conversation stays in sight. */
+const ANSWERS_SHARE = 0.4;
 
 /** A conversation that fails to draw takes only this screen down: the side panel stays. */
 export { CrashView as ErrorBoundary } from '@/ui/kit/crash-view';
@@ -43,6 +47,8 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const styles = useStyles();
   const limits = useAttachmentLimits(machine);
   const question = agent?.activity.question;
+  const machineName = useMachineName(machine);
+  const { height } = useWindowDimensions();
   const working = agent?.status === 'working';
   const busy = working || agent?.status === 'needs_input';
   // The screen starts below the header, and the composer keeps clear of
@@ -71,8 +77,13 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         <View style={styles.question}>
           <QuestionCard
             question={question}
-            onAnswer={(option) => attempt('The answer was not sent', () => answer(machine, pane, question.id, option))}
+            maxAnswersHeight={height * ANSWERS_SHARE}
+            onAnswer={(reply) => attempt('The answer was not sent', () => answer(machine, pane, question.id, reply))}
           />
+        </View>
+      ) : agent?.status === 'needs_input' ? (
+        <View style={styles.question}>
+          <UnshownQuestion agent={agentName(agent.activity.kind)} machine={machineName ?? 'the computer'} />
         </View>
       ) : null}
       <Composer

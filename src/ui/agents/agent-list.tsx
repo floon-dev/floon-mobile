@@ -106,8 +106,8 @@ const ListItem = memo(function ListItem({
         <View style={styles.questionItem}>
           <QuestionCard
             question={question}
-            onAnswer={(option) =>
-              attempt('The answer was not sent', () => answer(agent.machine, agent.pane, question.id, option))
+            onAnswer={(reply) =>
+              attempt('The answer was not sent', () => answer(agent.machine, agent.pane, question.id, reply))
             }
             heading={
               <Text style={styles.asker} numberOfLines={1}>

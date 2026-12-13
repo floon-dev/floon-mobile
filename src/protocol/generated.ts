@@ -182,7 +182,20 @@ export type Command =
       type: "prompt";
     }
   | {
+      /**
+       * Where [`Question::several`](crate::Question) may be chosen:
+       * all the options chosen, `option` among them. Added in
+       * revision 9.
+       */
+      chosen?: number[];
       option: number;
+      /**
+       * Where [`Question::own_answer`](crate::Question) may be given:
+       * the answer the user wrote. Then `option` counts for nothing,
+       * and `chosen` holds the options ticked beside it, where several
+       * may be chosen. Added in revision 9.
+       */
+      own_answer?: string | null;
       pane: PaneId;
       question: string;
       type: "answer";
@@ -1980,10 +1993,21 @@ export interface AgentActivity {
  */
 export interface Question {
   /**
+   * What each answer means, where the agent says it: one for each of
+   * `options`, empty where it says nothing of one; none at all where it
+   * says nothing of any. Added in revision 9.
+   */
+  descriptions?: string[];
+  /**
    * What it is about, as the agent shows it above the question: a
    * command, a file, an explanation.
    */
   detail?: string | null;
+  /**
+   * What it is about in a word or two, e.g. `Color`, where the agent
+   * says. Added in revision 9.
+   */
+  header?: string | null;
   /**
    * Names the question while it is asked. An answer names it, so that
    * it never lands on a question asked since.
@@ -1994,9 +2018,42 @@ export interface Question {
    */
   options: string[];
   /**
+   * The user may write an answer of their own, given with
+   * [`Command::Answer`](crate::Command)'s `own_answer`. Added in
+   * revision 9.
+   */
+  own_answer?: boolean;
+  /**
+   * Where the agent asks several questions together: which this is,
+   * and how many. They are asked one after the other, each once the
+   * one before is answered. Added in revision 9.
+   */
+  part?: QuestionPart | null;
+  /**
+   * Several answers may be chosen together, given with
+   * [`Command::Answer`](crate::Command)'s `chosen`. Added in revision 9.
+   */
+  several?: boolean;
+  /**
    * The question, e.g. `Do you want to proceed?`.
    */
   text: string;
+}
+/**
+ * Where a question is among several asked together.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "QuestionPart".
+ */
+export interface QuestionPart {
+  /**
+   * How many are asked together.
+   */
+  count: number;
+  /**
+   * Which it is, from 1.
+   */
+  number: number;
 }
 /**
  * What the receiver shows, from its view of the workspace.
@@ -2575,4 +2632,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 8;
+export const PROTOCOL_REVISION = 9;

@@ -2,7 +2,7 @@
 // everywhere.
 
 import type { LinkState } from '@/floon/hooks';
-import type { Status } from '@/protocol';
+import type { QuestionPart, Status } from '@/protocol';
 
 /** How an agent is doing. */
 export const STATUS_WORDS: Record<Status, string> = {
@@ -28,4 +28,9 @@ export const LINK_WORDS: Record<LinkState, string> = {
 /** What a machine's agents are busy with: `2 working · 1 waiting`, or nothing. */
 export function busyWords({ working, waiting }: { working: number; waiting: number }): string {
   return [working ? `${working} working` : '', waiting ? `${waiting} waiting` : ''].filter(Boolean).join(' · ');
+}
+
+/** Where a question is among those an agent asks together: `Color · 1 of 2`. */
+export function questionPlace(header: string | null | undefined, part: QuestionPart | null | undefined): string {
+  return [header, part ? `${part.number} of ${part.count}` : ''].filter(Boolean).join(' · ');
 }

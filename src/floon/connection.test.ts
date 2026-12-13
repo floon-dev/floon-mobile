@@ -109,7 +109,7 @@ test('what waits for floon fails at once when the link is lost, rather than coun
   const it = connected();
   it.state('open');
   const prompt = it.connection.prompt('p1', 'hi');
-  const answer = it.connection.answer('p1', 'q1', 0);
+  const answer = it.connection.answer('p1', 'q1', { chosen: [0] });
   it.state('offline');
   await assert.rejects(prompt, /x1 lost the connection\./);
   await assert.rejects(answer, /x1 lost the connection\./);
@@ -125,10 +125,29 @@ test('what floon took stays sent when the link is lost right after', async () =>
   await prompt;
 });
 
+test('several answers go together, one as before, and a written one beside them', () => {
+  const it = connected();
+  it.state('open');
+  void it.connection.answer('p1', 'q1', { chosen: [0, 2] });
+  void it.connection.answer('p1', 'q2', { chosen: [1] });
+  void it.connection.answer('p1', 'q3', { chosen: [], written: 'teal' });
+  void it.connection.answer('p1', 'q4', { chosen: [1], written: 'mango' });
+  const answers = it.requests().filter((each) => each.command.type === 'answer');
+  assert.deepEqual(
+    answers.map((each) => each.command),
+    [
+      { type: 'answer', pane: 'p1', question: 'q1', option: 0, chosen: [0, 2] },
+      { type: 'answer', pane: 'p1', question: 'q2', option: 1 },
+      { type: 'answer', pane: 'p1', question: 'q3', option: 0, own_answer: 'teal' },
+      { type: 'answer', pane: 'p1', question: 'q4', option: 1, chosen: [1], own_answer: 'mango' },
+    ],
+  );
+});
+
 test('an answer floon refuses fails with its words', async () => {
   const it = connected();
   it.state('open');
-  const answer = it.connection.answer('p1', 'q1', 0);
+  const answer = it.connection.answer('p1', 'q1', { chosen: [0] });
   const [request] = it.requests().filter((each) => each.command.type === 'answer');
   it.receive({
     event: { type: 'error', code: 'not_found', message: 'That question was answered.', request: request.id },

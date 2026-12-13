@@ -5,9 +5,12 @@
 
 import type { Attachment, Launch, PaneId, ProjectId } from '@/protocol';
 
+import type { Reply } from './connection';
 import { openConnection } from './connections';
 import { paneWithSession } from './sessions';
 import { useFloons } from './store';
+
+export type { Reply } from './connection';
 
 export { connectAll, forget as removeMachine, rename as renameMachine } from './connections';
 export { type Browser, openBrowser } from './browser';
@@ -24,9 +27,9 @@ export async function prompt(machine: string, pane: PaneId, text: string, attach
   await openConnection(machine).prompt(pane, text, attachments);
 }
 
-/** Answers the question `question` of the agent in `pane` on `machine` with `option`. Rejects if it is not connected, or with what floon says if it refuses it. */
-export async function answer(machine: string, pane: PaneId, question: string, option: number): Promise<void> {
-  await openConnection(machine).answer(pane, question, option);
+/** Answers the question `question` of the agent in `pane` on `machine` with `reply`. Rejects if it is not connected, or with what floon says if it refuses it. */
+export async function answer(machine: string, pane: PaneId, question: string, reply: Reply): Promise<void> {
+  await openConnection(machine).answer(pane, question, reply);
 }
 
 /** Stops the turn of the agent in `pane` on `machine`. Rejects if it is not connected, or with what floon says if it refuses it. */
