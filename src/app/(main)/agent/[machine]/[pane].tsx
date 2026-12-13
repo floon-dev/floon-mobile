@@ -87,6 +87,9 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         </View>
       ) : null}
       <Composer
+        // A composer of its own for each agent, holding what was written to it.
+        key={`${machine}/${pane}`}
+        to={{ machine, pane }}
         working={working}
         noAgent={!agent}
         limits={limits}

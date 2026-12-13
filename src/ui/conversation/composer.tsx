@@ -14,6 +14,8 @@ import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Draft } from '@/phone/attachments';
+import type { AgentAddress } from '@/phone/last-agent';
+import { keepUnsent, unsentTo } from '@/phone/unsent';
 import type { Attachment, AttachmentLimits } from '@/protocol';
 import { tap } from '@/ui/kit/haptics';
 import { CloseIcon, FileIcon, PlusIcon, SendIcon, StopIcon } from '@/ui/kit/icons';
@@ -29,6 +31,8 @@ interface Props {
   working: boolean;
   /** No agent to write to yet: what is written waits. */
   noAgent?: boolean;
+  /** The agent written to, whose unsent text the composer keeps. */
+  to: AgentAddress;
   /** What files floon takes with a prompt; none if not given. */
   limits?: AttachmentLimits;
   /** Sends a prompt: rejects if it was not sent, and what was written comes back. */
@@ -36,10 +40,15 @@ interface Props {
   onStop(): void;
 }
 
-export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
+export function Composer({ to, working, noAgent, limits, onSend, onStop }: Props) {
   const styles = useStyles();
   const theme = useTheme();
-  const [text, setText] = useState('');
+  // What was written and not sent comes back when the conversation opens again.
+  const [text, setShown] = useState(() => unsentTo(to));
+  const setText = (written: string) => {
+    setShown(written);
+    keepUnsent(to, written);
+  };
   const files = useDrafts(limits);
   const { drafts } = files;
   const [sheet, setSheet] = useState(false);
@@ -64,7 +73,8 @@ export function Composer({ working, noAgent, limits, onSend, onStop }: Props) {
       // floon says nothing of a prompt it took: the field clears at once, and
       // what was written comes back if it was not sent, unless more is written.
       onSend(sent, attachments).catch((error: unknown) => {
-        setText((now) => (now.length > 0 ? now : sent));
+        // Kept even if the conversation was left meanwhile.
+        if (unsentTo(to).length === 0) setText(sent);
         tell('The prompt was not sent', error);
       });
       setText('');
