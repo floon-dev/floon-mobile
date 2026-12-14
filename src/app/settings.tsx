@@ -1,5 +1,6 @@
-// Settings: the machines the app is paired with, each opening to its own
-// screen; how the app looks; and this phone.
+// Settings: the machines the app is paired with, and those of others who
+// share sessions with the user, each opening to its own screen; how the
+// app looks; and this phone.
 
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -9,9 +10,10 @@ import { ScrollView, Text, View } from 'react-native';
 import { useMachines } from '@/floon/hooks';
 import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appearance';
 import { LinkState } from '@/ui/agents/link-state';
+import { SHARED_WITH_ME } from '@/ui/agents/list-items';
 import { Balloon } from '@/ui/kit/balloon';
 import { ChoiceRow } from '@/ui/kit/choice-row';
-import { AppearanceIcon, LockIcon, MachineIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
+import { AppearanceIcon, LockIcon, MachineIcon, PeopleIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
 import { Group, ListRow } from '@/ui/kit/list';
 import { Sheet } from '@/ui/kit/sheet';
 import { makeStyles } from '@/ui/kit/styles';
@@ -26,7 +28,9 @@ const APPEARANCES: { appearance: Appearance; label: string }[] = [
 export default function Settings() {
   const styles = useStyles();
   const theme = useTheme();
-  const machines = useMachines();
+  const all = useMachines();
+  const machines = all.filter((machine) => !machine.guest);
+  const owners = all.filter((machine) => machine.guest);
   const appearance = useAppearance();
   const [choosing, setChoosing] = useState(false);
 
@@ -48,6 +52,26 @@ export default function Settings() {
           label="Add machine"
           tint="primary"
           onPress={() => router.push('/pair')}
+          last
+        />
+      </Group>
+
+      <Group heading={SHARED_WITH_ME}>
+        {owners.map((machine) => (
+          <ListRow
+            key={machine.id}
+            icon={<PeopleIcon color={theme.secondary} />}
+            label={machine.name}
+            value={<LinkState link={machine.link} />}
+            opens
+            onPress={() => router.push({ pathname: '/machine/[machine]', params: { machine: machine.id } })}
+          />
+        ))}
+        <ListRow
+          icon={<PlusIcon color={theme.primaryInk} size={20} />}
+          label="Join a session"
+          tint="primary"
+          onPress={() => router.push({ pathname: '/pair', params: { join: '1' } })}
           last
         />
       </Group>

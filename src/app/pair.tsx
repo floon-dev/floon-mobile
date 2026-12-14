@@ -1,38 +1,68 @@
 // Pairing with a floon: scan the code floon shows (or paste its link),
-// compare the code both show, and allow the phone in floon.
+// compare the code both show, and allow the phone in floon. Joining a
+// session someone shares goes the same way, with the user's name asked
+// once, and opens the session once let in.
 
-import { router } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
-import { pair, type Pairing, readInvite } from '@/floon/actions';
+import { type Invite, pair, type Pairing, readInvite } from '@/floon/actions';
+import { usePersonName } from '@/floon/hooks';
+import { keepPersonName, LONGEST_PERSON_NAME } from '@/phone/person';
 import { success } from '@/ui/kit/haptics';
 import { makeStyles } from '@/ui/kit/styles';
 import { space } from '@/ui/kit/theme';
-import { Compare, Outcome, Scan, Waiting } from '@/ui/pairing/stages';
+import { Compare, Name, Outcome, Scan, Waiting } from '@/ui/pairing/stages';
 
-type Stage = { stage: 'scan'; problem?: string } | Pairing;
+type Stage = { stage: 'scan'; problem?: string } | { stage: 'name'; invite: Invite } | Pairing;
 
 export default function Pair() {
   const styles = useStyles();
+  const { join: joining } = useLocalSearchParams<{ join?: string }>();
   const [stage, setStage] = useState<Stage>({ stage: 'scan' });
+  // What the link read is for: the screen says so from then on.
+  const [join, setJoin] = useState(!!joining);
+  const person = usePersonName();
   const cancel = useRef<(() => void) | null>(null);
   // Leaving the screen ends a pairing still going on.
   useEffect(() => () => cancel.current?.(), []);
 
-  const start = useCallback((text: string) => {
-    const invite = readInvite(text);
-    if (!invite) {
-      setStage({ stage: 'scan', problem: "That's not a pairing code from floon." });
-      return;
-    }
+  const go = useCallback((invite: Invite, name?: string) => {
     cancel.current?.();
-    cancel.current = pair(invite, (pairing) => {
-      if (pairing.stage === 'paired') success();
-      if (pairing.stage === 'paired' || pairing.stage === 'failed') cancel.current = null;
-      setStage(pairing);
-    });
+    cancel.current = pair(
+      invite,
+      (pairing) => {
+        if (pairing.stage === 'paired') success();
+        if (pairing.stage === 'paired' || pairing.stage === 'failed') cancel.current = null;
+        // Joined: straight to the session.
+        if (pairing.stage === 'paired' && pairing.pane) {
+          router.back();
+          router.navigate({
+            pathname: '/agent/[machine]/[pane]',
+            params: { machine: pairing.floon.key, pane: pairing.pane },
+          });
+          return;
+        }
+        setStage(pairing);
+      },
+      name,
+    );
   }, []);
+
+  const start = useCallback(
+    (text: string) => {
+      const invite = readInvite(text);
+      if (!invite) {
+        setStage({ stage: 'scan', problem: "That's not a link from floon." });
+        return;
+      }
+      setJoin(invite.purpose === 'join');
+      if (invite.purpose === 'join' && !person) setStage({ stage: 'name', invite });
+      else go(invite, person);
+    },
+    [go, person],
+  );
 
   return (
     // The pairing link's field stays above the keyboard.
@@ -41,14 +71,24 @@ export default function Pair() {
       keyboardShouldPersistTaps="handled"
       bottomOffset={space.l}
     >
-      {stage.stage === 'scan' ? <Scan onCode={start} problem={stage.problem} /> : null}
-      {stage.stage === 'connecting' ? <Waiting text="Reaching floon…" /> : null}
-      {stage.stage === 'compare' ? <Compare code={stage.code} name={stage.name} /> : null}
+      <Stack.Screen options={{ title: join ? 'Join a session' : 'Add machine' }} />
+      {stage.stage === 'scan' ? <Scan onCode={start} problem={stage.problem} join={join} /> : null}
+      {stage.stage === 'name' ? (
+        <Name
+          longest={LONGEST_PERSON_NAME}
+          onName={(name) => {
+            void keepPersonName(name);
+            go(stage.invite, name);
+          }}
+        />
+      ) : null}
+      {stage.stage === 'connecting' ? <Waiting text={join ? 'Reaching their floon…' : 'Reaching floon…'} /> : null}
+      {stage.stage === 'compare' ? <Compare code={stage.code} name={stage.name} join={join} /> : null}
       {stage.stage === 'paired' ? (
         <Outcome
           paired
-          title={`Paired with ${stage.floon.name}`}
-          text="Its agents now show in the side panel."
+          title={join ? `Joined ${stage.floon.name}` : `Paired with ${stage.floon.name}`}
+          text={join ? 'The session shows under “Shared with me”.' : 'Its agents now show in the side panel.'}
           action="Done"
           onAction={() => router.back()}
         />
@@ -56,7 +96,7 @@ export default function Pair() {
       {stage.stage === 'failed' ? (
         <Outcome
           paired={false}
-          title="Not paired"
+          title={join ? 'Not joined' : 'Not paired'}
           text={stage.reason}
           action="Try again"
           onAction={() => setStage({ stage: 'scan' })}

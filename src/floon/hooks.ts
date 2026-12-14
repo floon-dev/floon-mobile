@@ -5,22 +5,35 @@ import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { LinkState } from '@/link/link';
+import { personName } from '@/phone/person';
 import { type SavedFloon, savedFloons } from '@/phone/saved';
-import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId } from '@/protocol';
+import type {
+  AgentKind,
+  AttachmentLimits,
+  Conversation,
+  PaneId,
+  ProjectId,
+  SharedSession,
+  Unshare,
+  Workspace,
+} from '@/protocol';
 
 import type { Agent } from './agents';
-import { READS_EARLIER, READS_IMAGES } from './connection';
+import { READS_EARLIER, READS_IMAGES, SHARES } from './connection';
 import { connection } from './connections';
 import { type KeptFile, keptFile, toolImage, type ToolImageAddress } from './kept-files';
-import { previewOf, refusedOrigins, routedHosts } from './preview';
+import { previewOf, refusedOrigins, routedHosts, sharedWebAppOf } from './preview';
 import { agentsOfFloon, type Machine, machineOf } from './selectors';
 import { byUse, lastWorkedIn, projectsOf, recentSessions } from './sessions';
-import { useFloons } from './store';
+import { type AskShown, asksShown, type SharedPane, sharedPane } from './sharing';
+import type { Sharing } from './state';
+import { endedKey, shown, useFloons } from './store';
 
 export type { Agent } from './agents';
 export type { KeptFile, ToolImageAddress } from './kept-files';
 export type { Offered } from './sessions';
 export type { Machine } from './selectors';
+export type { AskShown, Guest, SharedPane } from './sharing';
 export type { LinkState };
 
 /**
@@ -29,12 +42,12 @@ export type { LinkState };
  * writes.
  */
 export function useMachines(): Machine[] {
-  return useFloons(useShallow(({ floons }) => Object.values(floons).map(machineOf)));
+  return useFloons(useShallow(({ floons }) => Object.values(floons).filter(shown).map(machineOf)));
 }
 
 /** Whether the app is paired with any machine. */
 export function useAnyMachine(): boolean {
-  return useFloons(({ floons }) => Object.keys(floons).length > 0);
+  return useFloons(({ floons }) => Object.values(floons).some(shown));
 }
 
 /**
@@ -52,10 +65,10 @@ export function useAnyWaiting(except?: { machine: string; pane: PaneId }): boole
   );
 }
 
-/** The connected machine to start an agent on: `near` if it is connected, else the first that is. */
+/** The connected machine of the user's to start an agent on: `near` if it is connected, else the first that is. */
 export function useStartOn(near?: string): string | undefined {
   return useFloons(({ floons }) => {
-    const connected = Object.values(floons).filter((floon) => floon.state.link === 'open');
+    const connected = Object.values(floons).filter((floon) => floon.state.link === 'open' && !floon.guest);
     return (connected.find((floon) => floon.id === near) ?? connected[0])?.id;
   });
 }
@@ -123,13 +136,31 @@ export function useReadsImages(machine: string): boolean {
   return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_IMAGES);
 }
 
-/** `project`'s web app on `machine`, while floon opens it and it is on: where it opens, and the hosts that go to floon. */
-export function useWebApp(
-  machine: string,
-  project: ProjectId | undefined,
-): { address: string; hosts: string[] } | undefined {
-  const preview = useFloons(({ floons }) => (project ? previewOf(floons[machine]?.state ?? {}, project) : undefined));
-  return useMemo(() => (preview ? { address: preview.address, hosts: routedHosts(preview) } : undefined), [preview]);
+/** A web app as the browser opens it: the project the tunnel names, where it opens, and the hosts that go to floon. */
+export interface WebAppShown {
+  project: ProjectId;
+  address: string;
+  hosts: string[];
+}
+
+/**
+ * The web app of `pane`'s project on `machine`, while floon opens it and it
+ * is on: the project's own for the user's floons, the one the owner shares
+ * for a guest.
+ */
+export function useWebApp(machine: string, pane: PaneId, project: ProjectId | undefined): WebAppShown | undefined {
+  const preview = useFloons(
+    useShallow(({ floons }) => {
+      const state = floons[machine]?.state ?? {};
+      if (floons[machine]?.guest) return sharedWebAppOf(state, pane);
+      const own = project ? previewOf(state, project) : undefined;
+      return own && project ? { project, address: own.address, also: own.also } : undefined;
+    }),
+  );
+  return useMemo(
+    () => (preview ? { project: preview.project, address: preview.address, hosts: routedHosts(preview) } : undefined),
+    [preview],
+  );
 }
 
 const NO_ORIGINS: string[] = [];
@@ -241,4 +272,72 @@ export function usePairing(id: string): SavedFloon | undefined {
     };
   }, [id, name]);
   return saved;
+}
+
+/** Whether the user can share sessions on `machine`: their own, and a floon that shares. */
+export function useShares(machine: string): boolean {
+  return useFloons(({ floons }) => {
+    const floon = floons[machine];
+    return !!floon && !floon.guest && (floon.state.revision ?? 0) >= SHARES;
+  });
+}
+
+/** Who is in the session in `pane` on the user's own `machine`, and the invite open to it. */
+export function useSharedPane(machine: string, pane: PaneId): SharedPane {
+  const workspace = useFloons(({ floons }) => floons[machine]?.state.workspace);
+  const sharing = useFloons(({ floons }) => floons[machine]?.state.sharing);
+  return useMemo(() => sharedPane(workspace, sharing, pane), [workspace, sharing, pane]);
+}
+
+const NO_ASKS: AskShown[] = [];
+
+/** Who asks to join the user's sessions, or to write in them, on every floon. */
+export function useAsks(): AskShown[] {
+  // Only what asks are worked out from, floon by floon: not the conversations.
+  const sources = useFloons(
+    useShallow(({ floons }) =>
+      Object.values(floons).flatMap((floon) =>
+        floon.state.sharing?.asks.length
+          ? [floon.id, floon.state.workspace, floon.state.sharing, agentsOfFloon(floon)]
+          : [],
+      ),
+    ),
+  );
+  return useMemo(() => {
+    const asks: AskShown[] = [];
+    for (let at = 0; at < sources.length; at += 4) {
+      const [machine, workspace, sharing, agents] = sources.slice(at, at + 4) as [string, Workspace, Sharing, Agent[]];
+      const label = (pane: PaneId) => agents.find((agent) => agent.pane === pane)?.label ?? 'A session';
+      asks.push(...asksShown(machine, workspace, sharing, label));
+    }
+    return asks.length > 0 ? asks : NO_ASKS;
+  }, [sources]);
+}
+
+/** The session in `pane` on someone else's `machine`, while it is shared with the user. */
+export function useSharedSession(machine: string, pane: PaneId): SharedSession | undefined {
+  return useFloons(({ floons }) => floons[machine]?.state.shared?.find((session) => session.pane === pane));
+}
+
+/** Why the session in `pane` on someone else's `machine` ended, once it did. */
+export function useEnded(machine: string, pane: PaneId): Unshare | undefined {
+  return useFloons(({ floons, ended }) => floons[machine]?.state.unshared?.[pane] ?? ended[endedKey(machine, pane)]);
+}
+
+/** Whether `machine` is someone else's, whose sessions the user joined. */
+export function useGuestMachine(machine: string): boolean {
+  return useFloons(({ floons }) => floons[machine]?.guest === true);
+}
+
+/** What the user goes by in sessions they join: `undefined` until read, `''` if they gave no name. */
+export function usePersonName(): string | undefined {
+  const [name, setName] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    void personName().then((kept) => current && setName(kept ?? ''));
+    return () => {
+      current = false;
+    };
+  }, []);
+  return name;
 }

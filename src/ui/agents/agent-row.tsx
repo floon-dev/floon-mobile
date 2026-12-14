@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { Agent } from '@/floon/hooks';
 import { agentName } from '@/protocol';
+import { PeopleIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
 import { STATUS_WORDS } from '@/ui/words';
@@ -40,7 +41,7 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${agent.label}, ${STATUS_WORDS[status]}`}
+      accessibilityLabel={[agent.label, STATUS_WORDS[status], peopleWords(agent.people)].filter(Boolean).join(', ')}
       onPress={() => {
         router.navigate({ pathname: '/agent/[machine]/[pane]', params: { machine: agent.machine, pane: agent.pane } });
         onOpen?.();
@@ -62,10 +63,22 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
           </View>
         ) : null}
       </View>
+      {agent.people !== undefined ? (
+        <View style={styles.people}>
+          <PeopleIcon color={theme.secondary} size={14} />
+          {agent.people > 0 ? <Text style={styles.meta}>{agent.people}</Text> : null}
+        </View>
+      ) : null}
       <RowStatus status={status} />
     </Pressable>
   );
 });
+
+/** Who a shared agent is shared with, for screen readers. */
+function peopleWords(people: number | undefined): string {
+  if (people === undefined) return '';
+  return people === 0 ? 'shared' : `shared with ${people}`;
+}
 
 const useStyles = makeStyles((theme) => ({
   row: {
@@ -84,4 +97,5 @@ const useStyles = makeStyles((theme) => ({
   detail: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   projectDot: { width: 7, height: 7, borderRadius: 4 },
   meta: { ...type.footnote, color: theme.secondary },
+  people: { flexDirection: 'row', alignItems: 'center', gap: 3 },
 }));

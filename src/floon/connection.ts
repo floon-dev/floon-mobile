@@ -38,6 +38,32 @@ export interface NotificationsSaid {
 /** How long floon may take to refuse a prompt, an answer or a stop, if it does not say it took it (before revision 8). */
 const REFUSE_WITHIN = 30_000;
 
+/** The revision from which floon shares sessions with other people. */
+export const SHARES = 10;
+
+/** How long floon may take to refuse what the user does about sharing: it says only what it refuses. */
+const SHARING_REFUSED_WITHIN = 5_000;
+
+/** What the user tells floon about sharing: as the owner, or as a guest. */
+export type SharingCommand = Extract<
+  Command,
+  {
+    type:
+      | 'share'
+      | 'cancel_invite'
+      | 'allow'
+      | 'deny'
+      | 'give_writing'
+      | 'take_writing'
+      | 'remove_guest'
+      | 'stop_sharing'
+      | 'share_web_app'
+      | 'ask_to_write'
+      | 'give_back_writing'
+      | 'leave';
+  }
+>;
+
 /** What the user answers a question with. */
 export interface Reply {
   /** The options chosen: one, or several where the question takes them. */
@@ -141,6 +167,20 @@ export class Connection {
       ...(chosen.length > (written ? 0 : 1) ? { chosen } : {}),
       ...(written ? { own_answer: written } : {}),
     });
+  }
+
+  /**
+   * Tells floon `command` about sharing; what it did shows in what it sends
+   * next. Rejects with what floon says if it refuses it.
+   */
+  shareCommand(command: SharingCommand): Promise<void> {
+    return this.ask(
+      command,
+      SHARING_REFUSED_WITHIN,
+      (message, _, request) =>
+        'event' in message && message.event.type === 'taken' && message.event.request === request ? true : undefined,
+      () => true,
+    ).then(() => undefined);
   }
 
   /** Stops the turn of the agent in `pane`. Rejects with what floon says if it refuses it. */

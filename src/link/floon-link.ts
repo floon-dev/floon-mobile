@@ -15,6 +15,8 @@ import { MARK } from './tunnel';
 export interface DeviceHello {
   name: string;
   platform: string;
+  /** What its user goes by, when joining someone's shared session. */
+  person?: string;
 }
 
 /** Where a paired floon is. */
@@ -31,8 +33,12 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
     const floon = fromBase64(address.key);
     let handshake: Handshake | null = null;
     let channel: Channel | null = null;
+    // Closed, it sends nothing more: its channel's keys are floon's no
+    // longer once another link took its place, and what it sealed with
+    // them would end the session that did.
+    let closed = false;
     const start = () => {
-      if (!floon) return;
+      if (!floon || closed) return;
       channel = null;
       handshake = new Handshake({ secret: identity.secret, floon, payload: utf8(JSON.stringify(hello)), random });
       relay.send(address.key, handshake.first);
@@ -90,6 +96,9 @@ export function floonLink(address: FloonAddress, identity: Identity, hello: Devi
         for (const frame of channel.seal(message)) relay.send(address.key, frame);
       },
       close() {
+        closed = true;
+        handshake = null;
+        channel = null;
         detach();
         events.state('offline');
       },

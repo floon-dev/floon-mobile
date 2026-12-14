@@ -18,6 +18,7 @@ import { loadLaunches } from '@/phone/launches';
 import { useFonts } from '@/ui/kit/fonts';
 import { makeStyles } from '@/ui/kit/styles';
 import { FONTS, useTheme } from '@/ui/kit/theme';
+import { AskBanner } from '@/ui/sharing/ask-banner';
 
 // What floon sends is decrypted natively where the build can.
 encryptNatively();
@@ -87,6 +88,8 @@ export default function Layout() {
             <Stack.Screen name="machine/[machine]" options={{ title: '' }} />
             <Stack.Screen name="phone" options={{ title: 'This phone' }} />
           </Stack>
+          {/* Who asks to join or write: over whatever shows. */}
+          <AskBanner />
         </ThemeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

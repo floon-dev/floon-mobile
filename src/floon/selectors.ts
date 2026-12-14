@@ -22,17 +22,19 @@ export interface Machine {
   projects: Project[];
   working: number;
   waiting: number;
+  /** Someone else's, whose sessions are shared with the user. */
+  guest: boolean;
 }
 
 /** The machines made last, by floon. */
 const machines = new Map<string, Machine>();
 
 /** A floon as lists show it: its machine, the same object while that is. */
-export function machineOf({ id, name, state }: Floon): Machine {
+export function machineOf({ id, name, guest = false, state }: Floon): Machine {
   const last = machines.get(id);
-  const { link, overview } = state;
-  const working = overview?.working.length ?? 0;
-  const waiting = overview?.waiting.length ?? 0;
+  const { link, overview, shared } = state;
+  const working = overview?.working.length ?? shared?.filter((session) => session.status === 'working').length ?? 0;
+  const waiting = overview?.waiting.length ?? shared?.filter((session) => session.status === 'needs_input').length ?? 0;
   const shown = projectsOf(state);
   const projects = last && sameItems(last.projects, shown) ? last.projects : shown;
   if (
@@ -40,11 +42,12 @@ export function machineOf({ id, name, state }: Floon): Machine {
     last.link === link &&
     last.projects === projects &&
     last.working === working &&
-    last.waiting === waiting
+    last.waiting === waiting &&
+    last.guest === guest
   ) {
     return last;
   }
-  const machine = { id, name, link, projects, working, waiting };
+  const machine = { id, name, link, projects, working, waiting, guest };
   machines.set(id, machine);
   return machine;
 }
@@ -60,8 +63,13 @@ const worked = new Map<string, { sources: AgentSources; agents: Agent[] }>();
 export function agentsOfFloon({ id, state }: Floon): Agent[] {
   const last = worked.get(id);
   const same = (key: keyof AgentSources) => last?.sources[key] === state[key];
-  if (last && same('workspace') && same('activity') && same('overview')) return last.agents;
-  const sources = { workspace: state.workspace, activity: state.activity, overview: state.overview };
+  if (last && same('workspace') && same('activity') && same('overview') && same('shared')) return last.agents;
+  const sources = {
+    workspace: state.workspace,
+    activity: state.activity,
+    overview: state.overview,
+    shared: state.shared,
+  };
   const agents = keepSame(agentsOf(id, sources), last?.agents ?? []);
   worked.set(id, { sources, agents });
   return agents;

@@ -21,7 +21,7 @@ export function readSaved(text: string): SavedFloon[] {
 
 function whole(entry: unknown): SavedFloon | undefined {
   if (typeof entry !== 'object' || entry === null) return undefined;
-  const { key, relay, name, paired, label } = entry as Record<string, unknown>;
+  const { key, relay, name, paired, label, guest, leaving, leftAll } = entry as Record<string, unknown>;
   if (typeof key !== 'string' || !key || typeof relay !== 'string' || !relay) return undefined;
   return {
     key,
@@ -29,5 +29,9 @@ function whole(entry: unknown): SavedFloon | undefined {
     name: typeof name === 'string' && name ? name : 'Machine',
     paired: typeof paired === 'number' ? paired : 0,
     ...(typeof label === 'string' && label ? { label } : {}),
+    ...(guest === true ? { guest } : {}),
+    ...(Array.isArray(leaving) && leaving.length > 0 && leaving.every((pane) => typeof pane === 'string')
+      ? { leaving: leaving as string[], ...(leftAll === true ? { leftAll } : {}) }
+      : {}),
   };
 }

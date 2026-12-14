@@ -1,4 +1,6 @@
-// An agent: its conversation, what it asks, and the prompt to write.
+// An agent: its conversation, what it asks, and the prompt to write. On
+// the user's own floon, the people they share it with; on someone else's,
+// the session they share, written in only once the owner lets them.
 
 import { useLocalSearchParams } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
@@ -9,7 +11,19 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { answer, interrupt, prompt } from '@/floon/actions';
-import { useAgent, useAttachmentLimits, useConversation, useMachineName, useWebApp } from '@/floon/hooks';
+import {
+  useAgent,
+  useAsks,
+  useAttachmentLimits,
+  useConversation,
+  useEnded,
+  useGuestMachine,
+  useMachineName,
+  useSharedPane,
+  useSharedSession,
+  useShares,
+  useWebApp,
+} from '@/floon/hooks';
 import { rememberAgent } from '@/phone/last-agent';
 import { agentName } from '@/protocol';
 import { StatusDot } from '@/ui/agents/status-dot';
@@ -22,6 +36,11 @@ import { attempt } from '@/ui/kit/tell';
 import { space, type } from '@/ui/kit/theme';
 import { ViewSwitch } from '@/ui/preview/view-switch';
 import { WebApp } from '@/ui/preview/web-app';
+import { GuestBar } from '@/ui/sharing/guest-bar';
+import { PeopleButton } from '@/ui/sharing/people-button';
+import { PeopleSheet } from '@/ui/sharing/people-sheet';
+import { SessionEnded } from '@/ui/sharing/session-ended';
+import { SessionSheet } from '@/ui/sharing/session-sheet';
 import { STATUS_WORDS, statusSentence } from '@/ui/words';
 
 /** The share of the screen a question's answers may take; they scroll beyond, and the conversation stays in sight. */
@@ -60,7 +79,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const { bottom, left, right } = useSafeAreaInsets();
   // The project's web app, where floon opens it: shown instead of the
   // conversation, and kept as it was while the conversation shows.
-  const webApp = useWebApp(machine, agent?.project.id);
+  const webApp = useWebApp(machine, pane, agent?.project.id);
   const [web, setWeb] = useState(false);
   const [webOpened, setWebOpened] = useState(false);
   if (web && !webOpened) setWebOpened(true);
@@ -69,11 +88,18 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
     setWebOpened(false);
   }
   const toChat = useCallback(() => setWeb(false), []);
+  // Shared: the owner's people, or the guest's session and whether they write.
+  const guest = useGuestMachine(machine);
+  const session = useSharedSession(machine, pane);
+  const ended = useEnded(machine, pane);
+  const [people, setPeople] = useState(false);
+  const reads = guest && !session?.writes;
+  const writer = session?.guests.find((each) => each.writes && !each.you)?.name;
   // The question and the composer: under the conversation, they float over
   // its end and rise with the keyboard; on their own, the screen makes room.
   const below = (
     <>
-      {question ? (
+      {question && !reads ? (
         <View style={styles.question}>
           <QuestionCard
             question={question}
@@ -81,25 +107,50 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
             onAnswer={(reply) => answer(machine, pane, question.id, reply)}
           />
         </View>
-      ) : agent?.status === 'needs_input' ? (
+      ) : agent?.status === 'needs_input' && !reads ? (
         <View style={styles.question}>
           <UnshownQuestion agent={agentName(agent.activity.kind)} machine={machineName ?? 'the computer'} />
         </View>
       ) : null}
-      <Composer
-        // A composer of its own for each agent, holding what was written to it.
-        key={`${machine}/${pane}`}
-        to={{ machine, pane }}
-        working={working}
-        noAgent={!agent}
-        limits={limits}
-        onSend={(text, attachments) => {
-          setSent((count) => count + 1);
-          return prompt(machine, pane, text, attachments);
-        }}
-        onStop={() => attempt('The agent was not stopped', () => interrupt(machine, pane))}
-      />
+      {reads ? (
+        <GuestBar machine={machine} pane={pane} asked={session?.asked ?? false} writer={writer} />
+      ) : (
+        <Composer
+          // A composer of its own for each agent, holding what was written to it.
+          key={`${machine}/${pane}`}
+          to={{ machine, pane }}
+          working={working}
+          noAgent={!agent}
+          limits={limits}
+          onSend={(text, attachments) => {
+            setSent((count) => count + 1);
+            return prompt(machine, pane, text, attachments);
+          }}
+          onStop={() => attempt('The agent was not stopped', () => interrupt(machine, pane))}
+        />
+      )}
     </>
+  );
+  // A session shared with the user that ended: why, and nothing more.
+  if (ended && !session) {
+    return (
+      <View style={[styles.screen, { paddingLeft: left, paddingRight: right }]}>
+        <Drawer.Screen options={{ headerRight: undefined, headerTitle: agent?.label ?? 'Session' }} />
+        <SessionEnded why={ended} />
+      </View>
+    );
+  }
+  const headerButtons = (
+    <View style={styles.headerButtons}>
+      {guest ? (
+        session ? (
+          <PeopleButton people={session.guests.length} onPress={() => setPeople(true)} />
+        ) : null
+      ) : (
+        <OwnerPeopleButton machine={machine} pane={pane} onPress={() => setPeople(true)} />
+      )}
+      {webApp ? <ViewSwitch web={web} onPress={() => setWeb((shown) => !shown)} /> : null}
+    </View>
   );
   return (
     <View style={[styles.screen, { paddingLeft: left, paddingRight: right }]}>
@@ -108,7 +159,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           headerTransparent: false,
           // A swipe in a web page is the page's, not the side panel's.
           swipeEnabled: !web,
-          headerRight: webApp ? () => <ViewSwitch web={web} onPress={() => setWeb((shown) => !shown)} /> : undefined,
+          headerRight: () => headerButtons,
           headerTitle: () => (
             <View style={styles.title}>
               <Text style={styles.titleText} numberOfLines={1}>
@@ -175,6 +226,18 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           </KeyboardAvoidingView>
         )}
       </View>
+      {guest && session ? (
+        <SessionSheet
+          machine={machine}
+          owner={machineName ?? 'their floon'}
+          session={session}
+          open={people}
+          onClose={() => setPeople(false)}
+        />
+      ) : null}
+      {!guest && agent ? (
+        <PeopleSheet machine={machine} pane={pane} label={agent.label} open={people} onClose={() => setPeople(false)} />
+      ) : null}
       {webApp && agent && webOpened ? (
         <View
           style={[styles.over, { left, right }, web ? null : styles.hidden]}
@@ -184,7 +247,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         >
           <WebApp
             machine={machine}
-            project={agent.project.id}
+            project={webApp.project}
             address={webApp.address}
             hosts={webApp.hosts}
             shown={web}
@@ -194,6 +257,15 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
       ) : null}
     </View>
   );
+}
+
+/** The People button of the user's own agent, where its floon shares: how many are in it, and whether someone asks. */
+function OwnerPeopleButton({ machine, pane, onPress }: { machine: string; pane: string; onPress(): void }) {
+  const shares = useShares(machine);
+  const { guests } = useSharedPane(machine, pane);
+  const asking = useAsks().some((ask) => ask.machine === machine && ask.pane === pane);
+  if (!shares) return null;
+  return <PeopleButton people={guests.length} asking={asking} onPress={onPress} />;
 }
 
 const useStyles = makeStyles((theme) => ({
@@ -208,4 +280,5 @@ const useStyles = makeStyles((theme) => ({
   titleText: { ...type.title, color: theme.text },
   subtitle: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 1 },
   subtitleText: { ...type.caption, color: theme.secondary },
+  headerButtons: { flexDirection: 'row', alignItems: 'center' },
 }));

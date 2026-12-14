@@ -1,6 +1,8 @@
-// The floons the app is paired with, kept in the secure store.
+// The floons the app is paired with, and those whose sessions it joined
+// as a guest, kept in the secure store.
 
 import type { FloonAddress } from '@/link/floon-link';
+import type { PaneId } from '@/protocol';
 
 import { readSaved } from './saved-read';
 import { load, save } from './storage';
@@ -15,6 +17,12 @@ export interface SavedFloon extends FloonAddress {
   paired: number;
   /** What the user calls it in the app, if not by its name. */
   label?: string;
+  /** Someone else's floon, whose shared sessions the phone joined. */
+  guest?: boolean;
+  /** The sessions the user left while that floon was away: it is told once it is back. */
+  leaving?: PaneId[];
+  /** Whether they were every session shared from it the app knew of: till it is back, it is out of sight. */
+  leftAll?: boolean;
 }
 
 /** The paired floons, those kept whole. */
@@ -27,9 +35,30 @@ export async function savedFloons(): Promise<SavedFloon[]> {
 export async function keepFloon(floon: SavedFloon): Promise<void> {
   const known = await savedFloons();
   // Paired again, it keeps the name the user gave it.
-  const label = floon.label ?? known.find((each) => each.key === floon.key)?.label;
+  const before = known.find((each) => each.key === floon.key);
+  const label = floon.label ?? before?.label;
+  // Joined again, what is still to leave stays.
+  const leaving = floon.leaving ?? before?.leaving;
+  const leftAll = leaving?.length ? (floon.leftAll ?? before?.leftAll) : undefined;
   const floons = known.filter((each) => each.key !== floon.key);
-  await save(KEY, JSON.stringify([...floons, label ? { ...floon, label } : floon]));
+  const kept = {
+    ...floon,
+    ...(label ? { label } : {}),
+    ...(leaving?.length ? { leaving } : {}),
+    ...(leftAll ? { leftAll } : {}),
+  };
+  await save(KEY, JSON.stringify([...floons, kept]));
+}
+
+/** Keeps which sessions of floon `key` the user left while it was away, and whether they were all it shared. */
+export async function keepLeaving(key: string, leaving: PaneId[], leftAll = false): Promise<void> {
+  const floons = await savedFloons();
+  const kept = floons.map((known) => {
+    if (known.key !== key) return known;
+    const { leaving: _, leftAll: __, ...rest } = known;
+    return leaving.length > 0 ? { ...rest, leaving, ...(leftAll ? { leftAll } : {}) } : rest;
+  });
+  await save(KEY, JSON.stringify(kept));
 }
 
 export async function forgetFloon(key: string): Promise<void> {

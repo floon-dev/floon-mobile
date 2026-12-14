@@ -12,7 +12,7 @@ import type { AgentAddress } from '@/phone/last-agent';
 import { agentName } from '@/protocol';
 import { QuestionCard } from '@/ui/conversation/question-card';
 import { BUTTON_HEIGHT } from '@/ui/kit/button';
-import { MachineIcon } from '@/ui/kit/icons';
+import { MachineIcon, PeopleIcon } from '@/ui/kit/icons';
 import { useGroupStyles } from '@/ui/kit/list';
 import { SectionHeading } from '@/ui/kit/section-heading';
 import { makeStyles } from '@/ui/kit/styles';
@@ -103,9 +103,15 @@ const ListItem = memo(function ListItem({
     case 'heading':
       return (
         <SectionHeading
-          icon={item.machine ? <MachineIcon color={theme.secondary} size={14} /> : undefined}
+          icon={
+            item.role === 'machine' ? (
+              <MachineIcon color={theme.secondary} size={14} />
+            ) : item.role === 'owner' ? (
+              <PeopleIcon color={theme.secondary} size={14} />
+            ) : undefined
+          }
           note={item.note}
-          needs={!item.machine}
+          needs={item.role === 'needs'}
           style={[styles.heading, panel ? null : styles.overviewHeading, item.first ? styles.headingFirst : null]}
         >
           {item.title}

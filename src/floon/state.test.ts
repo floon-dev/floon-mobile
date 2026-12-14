@@ -22,6 +22,14 @@ test('welcome says what files come with prompts, where any do', () => {
   assert.equal(welcome().attachments, undefined);
 });
 
+test('a guest learns the sessions shared with them, and why one ended', () => {
+  const sessions = [{ pane: 'p1', label: 'fix' }];
+  const shared = reduce(initialState, { event: { type: 'shared', sessions } } as unknown as ServerMessage);
+  assert.equal(shared.shared, sessions);
+  const ended = reduce(shared, { event: { type: 'unshared', pane: 'p1', why: 'removed' } } as ServerMessage);
+  assert.deepEqual(ended.unshared, { p1: 'removed' });
+});
+
 const said = (id: string) => ({ id, type: 'reply' as const, text: id });
 const told = (ids: string[], full: boolean, earlier = true, session = 's') =>
   ({

@@ -1,11 +1,12 @@
 // One machine the app is paired with: its name in the app, how it is
-// connected, what is on it, and, last, removing it.
+// connected, what is on it, and, last, removing it. Or someone else's,
+// whose sessions the user joined: leaving them all.
 
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput } from 'react-native';
 
-import { removeMachine, renameMachine } from '@/floon/actions';
+import { leaveMachine, removeMachine, renameMachine } from '@/floon/actions';
 import { useMachine, usePairing } from '@/floon/hooks';
 import { LinkState } from '@/ui/agents/link-state';
 import { Group, ListRow } from '@/ui/kit/list';
@@ -35,6 +36,22 @@ export default function Machine() {
     setEditing(false);
     if (typed.trim() !== machine.name) void renameMachine(machine.id, typed);
   };
+  const leave = () =>
+    Alert.alert(
+      `Leave ${machine.name}?`,
+      'You leave every session shared from it. To join again, you need a new link.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Leave',
+          style: 'destructive',
+          onPress: () => {
+            router.back();
+            void leaveMachine(machine.id);
+          },
+        },
+      ],
+    );
   const remove = () =>
     Alert.alert(
       `Remove ${machine.name}?`,
@@ -88,7 +105,7 @@ export default function Machine() {
         {saved ? <ListRow label="Connected via" value={relayHost(saved.relay)} /> : null}
         {saved ? (
           <ListRow
-            label="Paired"
+            label={machine.guest ? 'Joined' : 'Paired'}
             value={new Date(saved.paired).toLocaleDateString()}
             last={!projects.length && !busy}
           />
@@ -99,7 +116,11 @@ export default function Machine() {
       {editing ? null : <Text style={styles.hint}>Tap the name to rename it in the app.</Text>}
 
       <Group>
-        <ListRow label="Remove this machine" tint="danger" onPress={remove} last />
+        {machine.guest ? (
+          <ListRow label="Leave all sessions" tint="danger" onPress={leave} last />
+        ) : (
+          <ListRow label="Remove this machine" tint="danger" onPress={remove} last />
+        )}
       </Group>
     </ScrollView>
   );

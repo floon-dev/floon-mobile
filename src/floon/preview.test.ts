@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Preview, Workspace } from '@/protocol';
+import type { Preview, SharedSession, Workspace } from '@/protocol';
 
-import { hostOf, previewOf, refusedOrigins, routedHosts } from './preview';
+import { hostOf, previewOf, refusedOrigins, routedHosts, sharedWebAppOf } from './preview';
 
 const shop: Preview = { address: 'http://shop.localhost/admin', also: ['http://localhost:5173'], enabled: true };
 
@@ -16,7 +16,7 @@ test('hosts are read from addresses', () => {
 
 test('the project hosts and the computer go to floon', () => {
   assert.deepEqual(routedHosts(shop), ['shop.localhost', 'localhost', '*.localhost', '127.0.0.1', '[::1]']);
-  assert.deepEqual(routedHosts({ address: 'http://shop.test', enabled: true }).slice(0, 2), ['shop.test', 'localhost']);
+  assert.deepEqual(routedHosts({ address: 'http://shop.test' }).slice(0, 2), ['shop.test', 'localhost']);
 });
 
 test('a web app shows only where floon opens it and it is on', () => {
@@ -34,4 +34,21 @@ test('a refused origin, once allowed, is no longer offered', () => {
   assert.deepEqual(refusedOrigins(shop, refused), ['http://localhost:8080']);
   const more = { ...shop, also: [...(shop.also ?? []), 'http://localhost:8080'] };
   assert.deepEqual(refusedOrigins(more, refused), []);
+});
+
+test('a guest opens the web app the owner shares with their session', () => {
+  const webApp = { project: 'p', address: 'http://shop.localhost' };
+  const session: SharedSession = {
+    pane: 'a',
+    label: 'Claude Code',
+    status: 'idle',
+    project: 'shop',
+    color: 'blue',
+    guests: [],
+    writes: false,
+    asked: false,
+  };
+  assert.deepEqual(sharedWebAppOf({ shared: [{ ...session, web_app: webApp }] }, 'a'), webApp);
+  assert.equal(sharedWebAppOf({ shared: [session] }, 'a'), undefined);
+  assert.equal(sharedWebAppOf({}, 'a'), undefined);
 });

@@ -11,7 +11,18 @@ const secret = toBase64(new Uint8Array(32).fill(1));
 
 test('the link of floon’s code is read', () => {
   const invite = readInvite(`  https://floon.dev/pair#1.${relay}.${floon}.${secret}\n`);
-  assert.deepEqual(invite, { relay: 'wss://relay.floon.dev', floon, secret: new Uint8Array(32).fill(1) });
+  assert.deepEqual(invite, {
+    purpose: 'pair',
+    relay: 'wss://relay.floon.dev',
+    floon,
+    secret: new Uint8Array(32).fill(1),
+  });
+});
+
+test('the link of a shared session is read as one to join', () => {
+  const invite = readInvite(`https://floon.dev/join#1.${relay}.${floon}.${secret}`);
+  assert.equal(invite?.purpose, 'join');
+  assert.equal(invite?.floon, floon);
 });
 
 test('other links are not invites', () => {

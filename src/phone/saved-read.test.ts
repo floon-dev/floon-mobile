@@ -23,6 +23,29 @@ test('what is missing but not needed to connect is filled in', () => {
   ]);
 });
 
+test('a floon joined as a guest stays one', () => {
+  assert.deepEqual(
+    readSaved(
+      JSON.stringify([
+        { ...x1, guest: true },
+        { ...x1, key: 'k2', guest: 'yes' },
+      ]),
+    ),
+    [
+      { ...x1, guest: true },
+      { ...x1, key: 'k2' },
+    ],
+  );
+});
+
+test('sessions left while their floon was away stay to leave, and whether they were all', () => {
+  const left = { ...x1, guest: true, leaving: ['p1'], leftAll: true };
+  assert.deepEqual(readSaved(JSON.stringify([left, { ...left, key: 'k2', leftAll: 'yes' }])), [
+    left,
+    { ...x1, key: 'k2', guest: true, leaving: ['p1'] },
+  ]);
+});
+
 test('what cannot be read at all is no floon', () => {
   assert.deepEqual(readSaved('{'), []);
   assert.deepEqual(readSaved('{"key":"k1"}'), []);

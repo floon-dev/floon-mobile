@@ -1,15 +1,20 @@
-// Pairing with a floon, on the wire: from the link in the QR code floon
-// shows to floon's decision. The app reaches floon through the relay with
-// the invite's token, proves in the handshake that it saw the code (its
-// secret is the pre-shared key), and waits for the user to allow it.
+// Pairing with a floon, or joining a session someone shares, on the wire:
+// from the link in the QR code floon shows to floon's decision. The app
+// reaches floon through the relay with the invite's token, proves in the
+// handshake that it saw the code (its secret is the pre-shared key), and
+// waits for floon's user to allow it.
 
 import { fromBase64, fromUtf8, utf8 } from './bytes';
 import type { DeviceHello } from './floon-link';
 import { type Channel, Handshake, Kind, type Random } from './noise';
 import { type Identity, pairingToken, relayAt } from './relay';
 
-/** What the link of a pairing code holds. */
+/** What an invite lets the phone do: pair as the owner's, or join a shared session. */
+export type Purpose = 'pair' | 'join';
+
+/** What the link of a pairing code, or of a shared session, holds. */
 export interface Invite {
+  purpose: Purpose;
   relay: string;
   /** floon's key, as text. */
   floon: string;
@@ -18,10 +23,12 @@ export interface Invite {
 
 /**
  * Reads `https://floon.dev/pair#1.<relay>.<floon key>.<secret>`, as floon's
- * QR code holds it; `null` if the text is not one.
+ * QR code holds it, or the `join` link of a shared session; `null` if the
+ * text is not one.
  */
 export function readInvite(text: string): Invite | null {
-  const fragment = text.trim().split('#')[1];
+  const [start = '', fragment] = text.trim().split('#');
+  const purpose: Purpose = start.replace(/\/+$/, '').endsWith('/join') ? 'join' : 'pair';
   const [version, relay, floon, secret, ...rest] = fragment?.split('.') ?? [];
   if (version !== '1' || rest.length > 0 || !relay || !floon || !secret) return null;
   const relayBytes = fromBase64(relay);
@@ -29,7 +36,7 @@ export function readInvite(text: string): Invite | null {
   if (!relayBytes || secretBytes?.length !== 32 || fromBase64(floon)?.length !== 32) return null;
   const address = fromUtf8(relayBytes);
   if (!/^wss?:\/\/[^\s]+$/.test(address)) return null;
-  return { relay: address, floon, secret: secretBytes };
+  return { purpose, relay: address, floon, secret: secretBytes };
 }
 
 /** The most of floon's name the app takes. */
@@ -53,6 +60,20 @@ export interface Pairer {
 /** How long floon may take to answer, before the user decides. */
 const ANSWER_WITHIN = 20_000;
 
+/** Why pairing or joining failed, in the words of each. */
+const FAILED: Record<Purpose, { silent: string; used: string; denied: string }> = {
+  pair: {
+    silent: 'floon did not answer. Is it running, and the code still shown?',
+    used: 'This code was used or is no longer valid. Show a new one in floon.',
+    denied: 'Not allowed in floon.',
+  },
+  join: {
+    silent: 'No answer. Is their floon running?',
+    used: 'This link expired. Ask for a new one.',
+    denied: 'Not let in.',
+  },
+};
+
 /**
  * Pairs `pairer` with the floon that invited; tells `report` how it goes,
  * until it is allowed or failed. Returns a function that cancels it.
@@ -73,14 +94,11 @@ export function pairWith(invite: Invite, pairer: Pairer, report: (stage: Pairing
     stopErrors();
     report(stage);
   };
-  const timeout = setTimeout(
-    () => end({ stage: 'failed', reason: 'floon did not answer. Is it running, and the code still shown?' }),
-    ANSWER_WITHIN,
-  );
+  const words = FAILED[invite.purpose];
+  const timeout = setTimeout(() => end({ stage: 'failed', reason: words.silent }), ANSWER_WITHIN);
 
   const stopErrors = relay.onError((code) => {
-    if (code === 'invite_unknown')
-      end({ stage: 'failed', reason: 'This code was used or is no longer valid. Show a new one in floon.' });
+    if (code === 'invite_unknown') end({ stage: 'failed', reason: words.used });
   });
   const detach = relay.attach(invite.floon, {
     ready: () => relay.pair(invite.floon, pairingToken(invite.secret)),
@@ -114,9 +132,7 @@ export function pairWith(invite: Invite, pairer: Pairer, report: (stage: Pairing
           const message = channel.open(body.subarray(1));
           if (!message) return;
           const { pairing } = JSON.parse(fromUtf8(message)) as { pairing?: unknown };
-          end(
-            pairing === 'allowed' ? { stage: 'allowed', name } : { stage: 'failed', reason: 'Not allowed in floon.' },
-          );
+          end(pairing === 'allowed' ? { stage: 'allowed', name } : { stage: 'failed', reason: words.denied });
         }
       } catch {
         end({ stage: 'failed', reason: 'This is not the floon of the code.' });

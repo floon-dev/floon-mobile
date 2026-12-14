@@ -12,6 +12,7 @@ const machine = (id: string, link: Machine['link'] = 'open'): Machine => ({
   projects: [],
   working: 0,
   waiting: 0,
+  guest: false,
 });
 
 function agent(machine: string, pane: string, extra: { project?: string; kind?: string; asks?: boolean } = {}) {
@@ -87,4 +88,12 @@ test('rows that did not change stay the same objects', () => {
     third.map((item, at) => item === second[at]),
     [true, true, true],
   );
+});
+
+test("others' sessions come after the user's machines, under a heading of their own, by owner", () => {
+  const ana = { ...machine('ana'), guest: true };
+  const items = agentListItems([ana, machine('x1')], [agent('ana', 's1'), agent('x1', 'a1')], true);
+  assert.deepEqual(keys(items), ['f-x1', 'a-x1-a1', 'shared', 'f-ana', 'a-ana-s1']);
+  const owner = items[3];
+  assert.ok(owner.kind === 'heading' && owner.role === 'owner');
 });

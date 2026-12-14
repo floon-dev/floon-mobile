@@ -38,8 +38,8 @@ export async function devicePublicKey(): Promise<string> {
   return toBase64((await deviceIdentity()).key);
 }
 
-/** Who the app is, as floon shows it: "Pixel 9", "Anna's iPhone". */
-export function deviceHello(): DeviceHello {
+/** Who the app is, as floon shows it: "Pixel 9", "Anna's iPhone"; and, joining a session, who its user is. */
+export function deviceHello(person?: string): DeviceHello {
   const name = Device.deviceName ?? Device.modelName ?? (Platform.OS === 'web' ? 'A browser' : 'A phone');
-  return { name, platform: Platform.OS };
+  return { name, platform: Platform.OS, ...(person ? { person } : {}) };
 }

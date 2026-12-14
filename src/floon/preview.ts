@@ -2,7 +2,7 @@
 // hosts go to floon, and what to allow. floon decides what is reached;
 // the app only routes the hosts there.
 
-import type { Preview, ProjectId } from '@/protocol';
+import type { PaneId, Preview, ProjectId, SharedWebApp } from '@/protocol';
 
 import type { FloonState } from './state';
 
@@ -23,6 +23,11 @@ export function previewOf(state: Pick<FloonState, 'workspace' | 'revision'>, pro
   return preview?.enabled ? preview : undefined;
 }
 
+/** The web app the owner shares with the guests of `pane`, while it is on. */
+export function sharedWebAppOf(state: Pick<FloonState, 'shared'>, pane: PaneId): SharedWebApp | undefined {
+  return state.shared?.find((session) => session.pane === pane)?.web_app ?? undefined;
+}
+
 /** The host of an address such as `http://shop.localhost:8000/admin`: `shop.localhost`; an IPv6 one in brackets. */
 export function hostOf(address: string): string {
   const rest = address.includes('://') ? address.slice(address.indexOf('://') + 3) : address;
@@ -32,7 +37,7 @@ export function hostOf(address: string): string {
 }
 
 /** The hosts the browser reaches through floon for `preview`. */
-export function routedHosts(preview: Preview): string[] {
+export function routedHosts(preview: Pick<Preview, 'address' | 'also'>): string[] {
   const hosts = [preview.address, ...(preview.also ?? [])].map(hostOf);
   return [...new Set([...hosts, ...LOCAL_HOSTS])];
 }

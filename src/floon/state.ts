@@ -5,12 +5,17 @@ import type { LinkState } from '@/link/link';
 import type {
   Activity,
   AgentSessions,
+  Ask,
   AttachmentLimits,
   Conversation,
+  Invite,
   Overview,
   PaneId,
+  Presence,
   ProjectId,
   ServerMessage,
+  SharedSession,
+  Unshare,
   View,
   Workspace,
 } from '@/protocol';
@@ -35,6 +40,19 @@ export interface FloonState {
   conversations: Record<PaneId, Conversation | null>;
   /** The origins each project's web app reached for, which the project does not allow. */
   previewRefused?: Record<ProjectId, string[]>;
+  /** The owner's: the links open to join sessions, who asks to join or write, who is online. */
+  sharing?: Sharing;
+  /** A guest's: the sessions shared with them, all they see of floon. */
+  shared?: SharedSession[];
+  /** A guest's: why sessions shared with them ended, by pane. */
+  unshared?: Record<PaneId, Unshare>;
+}
+
+/** What floon tells its owner of sharing. */
+export interface Sharing {
+  invites: Invite[];
+  asks: Ask[];
+  presence: Presence;
 }
 
 export const initialState: FloonState = { link: 'connecting', conversations: {} };
@@ -67,6 +85,12 @@ export function reduce(state: FloonState, message: ServerMessage): FloonState {
       return { ...state, overview: event.overview };
     case 'sessions':
       return { ...state, sessions: event.sessions };
+    case 'sharing':
+      return { ...state, sharing: { invites: event.invites, asks: event.asks, presence: event.presence } };
+    case 'shared':
+      return { ...state, shared: event.sessions };
+    case 'unshared':
+      return { ...state, unshared: { ...state.unshared, [event.pane]: event.why } };
     case 'conversation': {
       const before = state.conversations[event.pane] ?? undefined;
       const after = event.update

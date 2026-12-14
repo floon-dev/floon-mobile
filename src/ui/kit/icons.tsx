@@ -18,6 +18,7 @@ import Lock from 'lucide-react-native/icons/lock';
 import Menu from 'lucide-react-native/icons/menu';
 import MessageCircle from 'lucide-react-native/icons/message-circle';
 import Monitor from 'lucide-react-native/icons/monitor';
+import Pencil from 'lucide-react-native/icons/pencil';
 import Plus from 'lucide-react-native/icons/plus';
 import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import SendHorizontal from 'lucide-react-native/icons/send-horizontal';
@@ -27,6 +28,7 @@ import Share2 from 'lucide-react-native/icons/share-2';
 import Smartphone from 'lucide-react-native/icons/smartphone';
 import Square from 'lucide-react-native/icons/square';
 import SunMoon from 'lucide-react-native/icons/sun-moon';
+import UsersRound from 'lucide-react-native/icons/users-round';
 import X from 'lucide-react-native/icons/x';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -183,4 +185,14 @@ export function SpinnerIcon({ color, size = 14 }: Props) {
       <LoaderCircle color={color} size={size} strokeWidth={2.5} />
     </Animated.View>
   );
+}
+
+/** People: a session shared, who is in it. */
+export function PeopleIcon({ color, size = 18 }: Props) {
+  return <UsersRound color={color} size={size} strokeWidth={2} />;
+}
+
+/** Writing: who may write in a shared session. */
+export function WriteIcon({ color, size = 14 }: Props) {
+  return <Pencil color={color} size={size} strokeWidth={2.25} />;
 }

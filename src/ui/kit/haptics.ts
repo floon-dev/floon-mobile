@@ -20,6 +20,11 @@ export function hold() {
   if (felt) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(unfelt);
 }
 
+/** Something asks for the user: someone wants to join or write. */
+export function notice() {
+  if (felt) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(unfelt);
+}
+
 /** Something the user waited for worked. */
 export function success() {
   if (felt) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(unfelt);

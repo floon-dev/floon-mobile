@@ -1,13 +1,13 @@
 // The agents of a floon, as the app lists them: worked out from the
 // workspace, what runs and floon's overview, in the order floon shows its
-// projects.
+// projects. On someone else's floon, the sessions shared with the user.
 
-import type { AgentActivity, PaneId, Project, ProjectColor, Status } from '@/protocol';
+import type { Activity, AgentActivity, PaneId, Project, ProjectColor, SharedSession, Status } from '@/protocol';
 
 import type { FloonState } from './state';
 
 /** The parts of a floon's state its agents are worked out from. */
-export type AgentSources = Pick<FloonState, 'workspace' | 'activity' | 'overview'>;
+export type AgentSources = Pick<FloonState, 'workspace' | 'activity' | 'overview' | 'shared'>;
 
 /** An agent running in a pane of a floon. */
 export interface Agent {
@@ -18,11 +18,14 @@ export interface Agent {
   label: string;
   status: Status;
   activity: AgentActivity;
+  /** How many people it is shared with, on the user's own floon, where it is shared. */
+  people?: number;
 }
 
 /** The agents on `machine`, project by project. */
 export function agentsOf(machine: string, state: AgentSources): Agent[] {
-  const { workspace, activity, overview } = state;
+  const { workspace, activity, overview, shared } = state;
+  if (shared && activity) return sharedAgentsOf(machine, shared, activity);
   if (!workspace || !activity || !overview) return [];
   const projects = new Map(workspace.projects.map((project) => [project.id, project]));
   return overview.projects
@@ -34,6 +37,7 @@ export function agentsOf(machine: string, state: AgentSources): Agent[] {
           const agent = activity.panes[pane.id]?.agent;
           const summary = overview.panes[pane.id];
           if (!agent || !summary) return [];
+          const people = pane.share?.guests.length;
           return [
             {
               machine,
@@ -42,9 +46,29 @@ export function agentsOf(machine: string, state: AgentSources): Agent[] {
               label: summary.label,
               status: summary.status,
               activity: agent,
+              ...(pane.share ? { people } : {}),
             },
           ];
         }),
       ),
     );
+}
+
+/** The agents of the sessions shared with the user on someone else's floon, as it sends them. */
+function sharedAgentsOf(machine: string, shared: SharedSession[], activity: Activity): Agent[] {
+  return shared.flatMap((session): Agent[] => {
+    const agent = activity.panes[session.pane]?.agent;
+    if (!agent) return [];
+    return [
+      {
+        machine,
+        pane: session.pane,
+        // A guest sees no projects, only what each is called.
+        project: { id: session.project, name: session.project, color: session.color },
+        label: session.label,
+        status: session.status,
+        activity: agent,
+      },
+    ];
+  });
 }

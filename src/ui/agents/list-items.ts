@@ -3,9 +3,12 @@
 import type { Agent, Machine } from '@/floon/hooks';
 import { LINK_WORDS, STATUS_WORDS } from '@/ui/words';
 
+/** What a heading heads: what needs the user, one of their machines, the sessions others share, or one owner's of those. */
+export type HeadingRole = 'needs' | 'machine' | 'shared' | 'owner';
+
 /** A row of the agent list. */
 export type Item =
-  | { kind: 'heading'; key: string; title: string; note?: string; machine: boolean; first: boolean }
+  | { kind: 'heading'; key: string; title: string; note?: string; role: HeadingRole; first: boolean }
   | { kind: 'question'; key: string; agent: Agent }
   | { kind: 'agent'; key: string; agent: Agent; first: boolean; last: boolean; project: boolean; agentKind: boolean }
   | { kind: 'empty'; key: string; text: string };
@@ -13,17 +16,22 @@ export type Item =
 /**
  * The rows of the list: in the overview, the agents that ask something
  * first; then each machine, its state where it is not connected, and its
- * agents, or that none run. In the panel, a row says its project and agent
- * only where they differ between a machine's agents.
+ * agents, or that none run; then the sessions others share with the user,
+ * owner by owner. In the panel, a row says its project and agent only
+ * where they differ between a machine's agents.
  */
 export function agentListItems(machines: Machine[], agents: Agent[], panel: boolean, previous: Item[] = []): Item[] {
   const list: Item[] = [];
   const asking = panel ? [] : agents.filter((agent) => agent.activity.question);
   if (asking.length > 0) {
-    list.push({ kind: 'heading', key: 'needs-you', title: STATUS_WORDS.needs_input, machine: false, first: true });
+    list.push({ kind: 'heading', key: 'needs-you', title: STATUS_WORDS.needs_input, role: 'needs', first: true });
     for (const agent of asking) list.push({ kind: 'question', key: `q-${agent.machine}-${agent.pane}`, agent });
   }
-  for (const machine of machines) {
+  const owners = machines.filter((machine) => machine.guest);
+  for (const machine of [...machines.filter((each) => !each.guest), ...owners]) {
+    if (machine === owners[0]) {
+      list.push({ kind: 'heading', key: 'shared', title: SHARED_WITH_ME, role: 'shared', first: list.length === 0 });
+    }
     const own = agents.filter((agent) => agent.machine === machine.id);
     const note = machine.link === 'open' ? undefined : LINK_WORDS[machine.link];
     list.push({
@@ -31,12 +39,13 @@ export function agentListItems(machines: Machine[], agents: Agent[], panel: bool
       key: `f-${machine.id}`,
       title: machine.name,
       note,
-      machine: true,
+      role: machine.guest ? 'owner' : 'machine',
       first: list.length === 0,
     });
     const project = new Set(own.map((agent) => agent.project.id)).size > 1;
     const agentKind = new Set(own.map((agent) => agent.activity.kind)).size > 1;
-    if (own.length === 0 && machine.link === 'open') {
+    // Someone else's floon is gone from the list with the last session it shares.
+    if (own.length === 0 && machine.link === 'open' && !machine.guest) {
       list.push({ kind: 'empty', key: `e-${machine.id}`, text: 'No agents running' });
     }
     own.forEach((agent, index) =>
@@ -53,6 +62,9 @@ export function agentListItems(machines: Machine[], agents: Agent[], panel: bool
   }
   return keepSame(list, previous);
 }
+
+/** What heads the sessions others share with the user. */
+export const SHARED_WITH_ME = 'Shared with me';
 
 /** `items`, those that did not change the objects they were in `previous`, so that their rows need not draw again. */
 function keepSame(items: Item[], previous: Item[]): Item[] {

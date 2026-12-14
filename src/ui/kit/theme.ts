@@ -29,6 +29,9 @@ const DIFF = {
   removedMark: '#F47067',
 };
 
+/** QR codes are the same in both modes. */
+const QR = { ink: '#16181D', paper: '#FFFFFF' };
+
 export interface Theme {
   dark: boolean;
   /** The screen behind everything. */
@@ -78,6 +81,8 @@ export interface Theme {
   viewer: string;
   onViewer: string;
   viewerBar: string;
+  /** A QR code: dark on white in both modes, as cameras read them best. */
+  qr: { ink: string; paper: string };
   /** The color of each project hue. */
   project: Record<ProjectHue, string>;
 }
@@ -124,6 +129,7 @@ const light: Theme = {
   viewer: '#000000',
   onViewer: '#FFFFFF',
   viewerBar: 'rgba(0, 0, 0, 0.45)',
+  qr: QR,
   project: projects('light'),
 };
 
@@ -155,6 +161,7 @@ const dark: Theme = {
   viewer: '#000000',
   onViewer: '#FFFFFF',
   viewerBar: 'rgba(0, 0, 0, 0.45)',
+  qr: QR,
   project: projects('dark'),
 };
 

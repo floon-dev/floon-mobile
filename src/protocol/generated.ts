@@ -209,6 +209,74 @@ export type Command =
       type: "interrupt";
     }
   | {
+      pane: PaneId;
+      type: "share";
+    }
+  | {
+      invite: InviteId;
+      type: "cancel_invite";
+    }
+  | {
+      invite: InviteId;
+      link: string;
+      type: "invite_link";
+    }
+  | {
+      code: string;
+      device: string;
+      invite: InviteId;
+      name: string;
+      /**
+       * The person, when their device joined a session before.
+       */
+      person?: PersonId | null;
+      platform: string;
+      type: "ask_to_join";
+    }
+  | {
+      ask: AskId;
+      type: "allow";
+    }
+  | {
+      ask: AskId;
+      type: "deny";
+    }
+  | {
+      pane: PaneId;
+      person: PersonId;
+      type: "give_writing";
+    }
+  | {
+      pane: PaneId;
+      type: "take_writing";
+    }
+  | {
+      pane: PaneId;
+      person: PersonId;
+      type: "remove_guest";
+    }
+  | {
+      pane: PaneId;
+      type: "stop_sharing";
+    }
+  | {
+      pane: PaneId;
+      shared: boolean;
+      type: "share_web_app";
+    }
+  | {
+      pane: PaneId;
+      type: "ask_to_write";
+    }
+  | {
+      pane: PaneId;
+      type: "give_back_writing";
+    }
+  | {
+      pane: PaneId;
+      type: "leave";
+    }
+  | {
       type: "shutdown";
     };
 /**
@@ -604,6 +672,27 @@ export type Scroll =
     }
   | "bottom";
 /**
+ * Names an invite while it is open.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "InviteId".
+ */
+export type InviteId = number;
+/**
+ * Identifies a person a session is shared with.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PersonId".
+ */
+export type PersonId = string;
+/**
+ * Names what waits for the owner while it waits.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AskId".
+ */
+export type AskId = number;
+/**
  * Names a request of one client: the answers to it repeat it. Clients
  * count their own; two clients may use the same.
  *
@@ -773,6 +862,31 @@ export type Event =
   | {
       request: RequestId;
       type: "taken";
+    }
+  | {
+      asks: Ask[];
+      invites: Invite[];
+      presence: Presence;
+      type: "sharing";
+    }
+  | {
+      ask: AskId;
+      request: RequestId;
+      type: "asked";
+    }
+  | {
+      ask: AskId;
+      person?: PersonId | null;
+      type: "joined";
+    }
+  | {
+      sessions: SharedSession[];
+      type: "shared";
+    }
+  | {
+      pane: PaneId;
+      type: "unshared";
+      why: Unshare;
     }
   | {
       type: "shutdown_complete";
@@ -1224,6 +1338,51 @@ export type ErrorCode =
   | "cannot_save"
   | "no_agent"
   | "question_gone";
+/**
+ * What waits for the owner's answer.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Ask".
+ */
+export type Ask = {
+  id: AskId;
+  pane: PaneId;
+} & Ask1;
+export type Ask1 =
+  | {
+      /**
+       * Shown on both screens: allow only if they match.
+       */
+      code: string;
+      /**
+       * Their device, e.g. `Pixel 9`.
+       */
+      device: string;
+      kind: "join";
+      /**
+       * As they named themselves.
+       */
+      name: string;
+      /**
+       * The person, when their device joined a session before.
+       */
+      person?: PersonId | null;
+      /**
+       * `android`, `ios`, `linux`, …
+       */
+      platform: string;
+    }
+  | {
+      kind: "write";
+      person: PersonId;
+    };
+/**
+ * Why a guest is no longer in a session.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Unshare".
+ */
+export type Unshare = "removed" | "ended" | "left";
 /**
  * Cursor shape requested by the running program.
  *
@@ -1835,7 +1994,21 @@ export interface Panel {
  * via the `definition` "Workspace".
  */
 export interface Workspace {
+  /**
+   * The people sessions were shared with.
+   */
+  people?: Person[];
   projects: Project[];
+}
+/**
+ * Someone a session was shared with, as they named themselves.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Person".
+ */
+export interface Person {
+  id: PersonId;
+  name: string;
 }
 /**
  * A project: a named directory with its tabs.
@@ -1907,6 +2080,10 @@ export interface Pane {
    * it when floon starts again. Added in revision 5.
    */
   session?: SessionRef | null;
+  /**
+   * Who else works in it, if anyone.
+   */
+  share?: Share | null;
 }
 /**
  * An agent's session, by its id.
@@ -1917,6 +2094,27 @@ export interface Pane {
 export interface SessionRef {
   agent: AgentKind;
   id: string;
+}
+/**
+ * The people in a pane besides its owner.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Share".
+ */
+export interface Share {
+  /**
+   * In the order they joined.
+   */
+  guests: PersonId[];
+  /**
+   * Whether the guests may open the project's web app, through the
+   * owner's floon.
+   */
+  web_app?: boolean;
+  /**
+   * The guest who may write, if one.
+   */
+  writer?: PersonId | null;
 }
 /**
  * Activity of all panes and projects.
@@ -2506,6 +2704,106 @@ export interface AgentSession {
   updated: number;
 }
 /**
+ * An open invite to join a session.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Invite".
+ */
+export interface Invite {
+  id: InviteId;
+  /**
+   * What to open on the guest's phone or floon, once floon made it.
+   */
+  link?: string | null;
+  pane: PaneId;
+  /**
+   * When it expires, in seconds since 1970.
+   */
+  until: number;
+}
+/**
+ * Who is connected, of the people sessions are shared with.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Presence".
+ */
+export interface Presence {
+  online: PersonId[];
+}
+/**
+ * A session shared with the receiver, a guest.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SharedSession".
+ */
+export interface SharedSession {
+  /**
+   * Whether the receiver asked to write and waits.
+   */
+  asked: boolean;
+  color: ProjectColor;
+  /**
+   * Everyone in it besides the owner, the receiver among them.
+   */
+  guests: SharedGuest[];
+  /**
+   * What it is called, as the owner sees it.
+   */
+  label: string;
+  pane: PaneId;
+  /**
+   * The project it belongs to.
+   */
+  project: string;
+  status: Status;
+  /**
+   * The project's web app, while the owner shares it and it is on.
+   */
+  web_app?: SharedWebApp | null;
+  /**
+   * Whether the receiver may write.
+   */
+  writes: boolean;
+}
+/**
+ * A guest, as the other guests see them.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SharedGuest".
+ */
+export interface SharedGuest {
+  name: string;
+  online: boolean;
+  person: PersonId;
+  writes: boolean;
+  /**
+   * The receiver.
+   */
+  you: boolean;
+}
+/**
+ * A project's web app, shared with the guests of one of its sessions:
+ * they open it through the owner's floon, as the owner's devices do.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SharedWebApp".
+ */
+export interface SharedWebApp {
+  /**
+   * Where it opens, e.g. `http://shop.localhost/admin`.
+   */
+  address: string;
+  /**
+   * The further servers its pages load from, e.g.
+   * `http://localhost:5173`.
+   */
+  also?: string[];
+  /**
+   * Identifies a project.
+   */
+  project: string;
+}
+/**
  * What changed on a screen, or all of it.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -2632,4 +2930,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 9;
+export const PROTOCOL_REVISION = 10;

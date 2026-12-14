@@ -2,7 +2,7 @@
 // everywhere.
 
 import type { LinkState } from '@/floon/hooks';
-import type { QuestionPart, Status } from '@/protocol';
+import type { QuestionPart, Status, Unshare } from '@/protocol';
 
 /** How an agent is doing. */
 export const STATUS_WORDS: Record<Status, string> = {
@@ -33,4 +33,22 @@ export function busyWords({ working, waiting }: { working: number; waiting: numb
 /** Where a question is among those an agent asks together: `Color · 1 of 2`. */
 export function questionPlace(header: string | null | undefined, part: QuestionPart | null | undefined): string {
   return [header, part ? `${part.number} of ${part.count}` : ''].filter(Boolean).join(' · ');
+}
+
+/** Why a session shared with the user ended. */
+export const UNSHARE_WORDS: Record<Unshare, string> = {
+  removed: 'Removed by the owner',
+  ended: 'The session ended',
+  left: 'You left',
+};
+
+/** How someone is in a shared session: `Online · Writes`. */
+export function guestWords({ online, writes }: { online: boolean; writes: boolean }): string {
+  return `${online ? 'Online' : 'Offline'} · ${writes ? 'Writes' : 'Reads'}`;
+}
+
+/** How long an invite still lets people in: `4 min left`. */
+export function inviteLeft(until: number, now: number): string {
+  const minutes = Math.ceil((until * 1000 - now) / 60_000);
+  return minutes > 1 ? `${minutes} min left` : 'Under a minute left';
 }

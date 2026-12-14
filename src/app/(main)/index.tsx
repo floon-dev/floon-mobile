@@ -45,6 +45,10 @@ function Welcome() {
       <Text style={styles.welcomeText}>floon is a terminal for coding agents. Work with yours from this phone.</Text>
       <View style={styles.welcomeActions}>
         <Button kind="primary" title="Pair with your computer" onPress={() => router.push('/pair')} />
+        <Button
+          title="Join a shared session"
+          onPress={() => router.push({ pathname: '/pair', params: { join: '1' } })}
+        />
         <Button kind="plain" title="New to floon? Get it at floon.dev" onPress={() => void Linking.openURL(SITE)} />
       </View>
     </View>

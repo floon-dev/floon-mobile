@@ -1,13 +1,13 @@
-// The stages of pairing with a floon, as the pairing screen shows them:
-// the steps and the scanner, the code to compare, waiting, and how it
-// ended.
+// The stages of pairing with a floon, or joining a session someone
+// shares, as the pairing screen shows them: the steps and the scanner, the
+// name to go by, the code to compare, waiting, and how it ended.
 
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Balloon } from '@/ui/kit/balloon';
 import { Button } from '@/ui/kit/button';
-import { MachineIcon, SendIcon } from '@/ui/kit/icons';
+import { MachineIcon, PeopleIcon, SendIcon } from '@/ui/kit/icons';
 import { Group, ListRow } from '@/ui/kit/list';
 import { makeStyles } from '@/ui/kit/styles';
 import { PRESSED_OPACITY, radius, space, type, useTheme } from '@/ui/kit/theme';
@@ -20,7 +20,14 @@ const STEPS = [
   { label: 'Choose “Pair a phone”', detail: 'floon shows a code to scan' },
 ];
 
-export function Scan({ onCode, problem }: { onCode(text: string): void; problem?: string }) {
+interface ScanProps {
+  onCode(text: string): void;
+  problem?: string;
+  /** Joining someone's session: no steps, as they have the link. */
+  join?: boolean;
+}
+
+export function Scan({ onCode, problem, join }: ScanProps) {
   const styles = useStyles();
   const theme = useTheme();
   const [pasting, setPasting] = useState(false);
@@ -32,22 +39,30 @@ export function Scan({ onCode, problem }: { onCode(text: string): void; problem?
     <View style={styles.stack}>
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <MachineIcon color={theme.primaryInk} size={30} />
+          {join ? (
+            <PeopleIcon color={theme.primaryInk} size={30} />
+          ) : (
+            <MachineIcon color={theme.primaryInk} size={30} />
+          )}
         </View>
-        <Text style={styles.title}>Pair with floon</Text>
-        <Text style={styles.secondary}>Its agents then show on this phone.</Text>
+        <Text style={styles.title}>{join ? 'Join a session' : 'Pair with floon'}</Text>
+        <Text style={styles.secondary}>
+          {join ? 'Scan the code they show you, or paste their link.' : 'Its agents then show on this phone.'}
+        </Text>
       </View>
-      <Group>
-        {STEPS.map((step, index) => (
-          <ListRow
-            key={step.label}
-            icon={<Text style={styles.step}>{index + 1}</Text>}
-            label={step.label}
-            detail={step.detail}
-            last={index === STEPS.length - 1}
-          />
-        ))}
-      </Group>
+      {join ? null : (
+        <Group>
+          {STEPS.map((step, index) => (
+            <ListRow
+              key={step.label}
+              icon={<Text style={styles.step}>{index + 1}</Text>}
+              label={step.label}
+              detail={step.detail}
+              last={index === STEPS.length - 1}
+            />
+          ))}
+        </Group>
+      )}
       {problem ? <Text style={styles.problem}>{problem}</Text> : null}
       <CodeScanner onCode={onCode} />
       {pasting ? (
@@ -58,7 +73,7 @@ export function Scan({ onCode, problem }: { onCode(text: string): void; problem?
             style={styles.input}
             value={link}
             onChangeText={setLink}
-            placeholder="https://floon.dev/pair#1…"
+            placeholder={join ? 'https://floon.dev/join#1…' : 'https://floon.dev/pair#1…'}
             placeholderTextColor={theme.secondary}
             autoCapitalize="none"
             autoCorrect={false}
@@ -66,13 +81,13 @@ export function Scan({ onCode, problem }: { onCode(text: string): void; problem?
             keyboardType="url"
             returnKeyType="go"
             onSubmitEditing={send}
-            accessibilityLabel="Pairing link"
+            accessibilityLabel={join ? 'Link' : 'Pairing link'}
           />
           <Pressable
             onPress={send}
             disabled={link.trim() === ''}
             accessibilityRole="button"
-            accessibilityLabel="Pair"
+            accessibilityLabel={join ? 'Join' : 'Pair'}
             style={({ pressed }) => [
               styles.go,
               link.trim() === '' ? styles.goOff : null,
@@ -89,31 +104,75 @@ export function Scan({ onCode, problem }: { onCode(text: string): void; problem?
           hitSlop={8}
           style={({ pressed }) => [styles.instead, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.insteadText}>Paste a pairing link instead</Text>
+          <Text style={styles.insteadText}>{join ? 'Paste a link instead' : 'Paste a pairing link instead'}</Text>
         </Pressable>
       )}
     </View>
   );
 }
 
-export function Compare({ code, name }: { code: string; name: string }) {
+export function Compare({ code, name, join }: { code: string; name: string; join?: boolean }) {
   const styles = useStyles();
   return (
     <View style={styles.stack}>
       <View style={styles.hero}>
         <Text style={styles.title}>Check the code</Text>
-        <Text style={styles.secondary}>{name} shows a code too. It must be this one.</Text>
+        <Text style={styles.secondary}>
+          {join
+            ? 'They see a code too. They let you in if it matches.'
+            : `${name} shows a code too. It must be this one.`}
+        </Text>
       </View>
       <View style={styles.codeCard}>
         <Text style={styles.code} accessibilityLabel={`Code ${code.split('').join(' ')}`}>
           {code}
         </Text>
       </View>
-      <Group>
-        <ListRow label="Same code" detail="Choose “Allow” in floon" />
-        <ListRow label="Another code" detail="Choose “Deny”: someone else is in between" last />
-      </Group>
-      <Waiting text="Waiting for floon…" />
+      {join ? null : (
+        <Group>
+          <ListRow label="Same code" detail="Choose “Allow” in floon" />
+          <ListRow label="Another code" detail="Choose “Deny”: someone else is in between" last />
+        </Group>
+      )}
+      <Waiting text={join ? 'Waiting to be let in…' : 'Waiting for floon…'} />
+    </View>
+  );
+}
+
+/** What the user goes by in sessions they join: asked once, kept on the phone. */
+export function Name({ onName, longest }: { onName(name: string): void; longest: number }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const [name, setName] = useState('');
+  const ready = name.trim() !== '';
+  const done = () => {
+    if (ready) onName(name.trim());
+  };
+  return (
+    <View style={styles.stack}>
+      <View style={styles.hero}>
+        <View style={styles.heroIcon}>
+          <PeopleIcon color={theme.primaryInk} size={30} />
+        </View>
+        <Text style={styles.title}>What’s your name?</Text>
+        <Text style={styles.secondary}>The others in the session see it.</Text>
+      </View>
+      <TextInput
+        disableFullscreenUI
+        style={styles.name}
+        value={name}
+        onChangeText={setName}
+        placeholder="Your name"
+        placeholderTextColor={theme.secondary}
+        autoCapitalize="words"
+        autoComplete="name"
+        autoFocus
+        maxLength={longest}
+        returnKeyType="next"
+        onSubmitEditing={done}
+        accessibilityLabel="Your name"
+      />
+      <Button kind="primary" title="Continue" onPress={done} disabled={!ready} />
     </View>
   );
 }
@@ -184,5 +243,13 @@ const useStyles = makeStyles((theme) => ({
     paddingHorizontal: space.l,
   },
   code: { ...type.display, color: theme.text },
+  name: {
+    ...type.body,
+    minHeight: 52,
+    color: theme.text,
+    backgroundColor: theme.surface,
+    borderRadius: radius.l,
+    paddingHorizontal: space.l,
+  },
   waiting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingTop: space.s },
 }));
