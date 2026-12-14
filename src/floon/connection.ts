@@ -41,7 +41,10 @@ const REFUSE_WITHIN = 30_000;
 /** The revision from which floon shares sessions with other people. */
 export const SHARES = 10;
 
-/** How long floon may take to refuse what the user does about sharing: it says only what it refuses. */
+/**
+ * How long floon may take to refuse what the user does about sharing: it
+ * says only what it refuses (`taken` answers prompts, answers and stops).
+ */
 const SHARING_REFUSED_WITHIN = 5_000;
 
 /** What the user tells floon about sharing: as the owner, or as a guest. */
@@ -171,16 +174,12 @@ export class Connection {
 
   /**
    * Tells floon `command` about sharing; what it did shows in what it sends
-   * next. Rejects with what floon says if it refuses it.
+   * next. floon says only what it refuses of it: settles once it had the
+   * time to, as `tell` does with floons that do not say they took it.
+   * Rejects with what floon says if it refuses it.
    */
   shareCommand(command: SharingCommand): Promise<void> {
-    return this.ask(
-      command,
-      SHARING_REFUSED_WITHIN,
-      (message, _, request) =>
-        'event' in message && message.event.type === 'taken' && message.event.request === request ? true : undefined,
-      () => true,
-    ).then(() => undefined);
+    return this.tell(command, SHARING_REFUSED_WITHIN);
   }
 
   /** Stops the turn of the agent in `pane`. Rejects with what floon says if it refuses it. */
@@ -340,13 +339,14 @@ export class Connection {
   }
 
   /**
-   * Sends `command`: settles once floon says it took it, or, as floons
-   * before revision 8 say nothing, once it had the time to refuse it.
+   * Sends `command`: settles once floon says it took it, or, where it says
+   * nothing, as floons before revision 8 do, once it had `within` ms to
+   * refuse it.
    */
-  private tell(command: Command): Promise<void> {
+  private tell(command: Command, within = REFUSE_WITHIN): Promise<void> {
     return this.ask(
       command,
-      REFUSE_WITHIN,
+      within,
       (message, _, request) =>
         'event' in message && message.event.type === 'taken' && message.event.request === request ? true : undefined,
       () => undefined,

@@ -15,7 +15,7 @@ import Animated, {
 import type { Status } from '@/protocol';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
-import { STATUS_WORDS } from '@/ui/words';
+import { STATUS_WORDS, statusWords } from '@/ui/words';
 
 /** The color that says how an agent is doing. */
 export function statusColor(theme: Theme, status: Status): string {
@@ -59,8 +59,10 @@ export function StatusDot({ status, size = 10 }: { status: Status; size?: number
  * How an agent is doing at the end of a row, only where it matters: nothing
  * while it is ready, a breathing dot while it works, a badge when it needs you.
  */
-export function RowStatus({ status }: { status: Status }) {
+export function RowStatus({ status, answers = true }: { status: Status; answers?: boolean }) {
   const styles = useStyles();
+  // What waits on someone else is said, not marked.
+  if (status === 'needs_input' && !answers) return <Text style={styles.waitsText}>{statusWords(status, answers)}</Text>;
   if (status === 'needs_input') {
     return (
       <View style={styles.needs}>
@@ -74,4 +76,5 @@ export function RowStatus({ status }: { status: Status }) {
 const useStyles = makeStyles((theme) => ({
   needs: { paddingHorizontal: space.s, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: theme.needs },
   needsText: { ...type.caption, fontWeight: '600', color: theme.background },
+  waitsText: { ...type.caption, color: theme.secondary },
 }));

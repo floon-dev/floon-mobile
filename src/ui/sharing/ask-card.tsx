@@ -19,7 +19,12 @@ export const AskCard = memo(function AskCard({ ask, raised }: { ask: AskShown; r
   const join = ask.kind === 'join';
   const reply = (allow: boolean) => {
     setAnswered(true);
-    attempt(allow ? 'Not allowed' : 'Not denied', () =>
+    const title = allow
+      ? join
+        ? `${ask.who} was not let in`
+        : `Writing was not given to ${ask.who}`
+      : `${ask.who} was not turned down`;
+    attempt(title, () =>
       answerAsk(ask.machine, ask.id, allow).catch((error: unknown) => {
         setAnswered(false);
         throw error;

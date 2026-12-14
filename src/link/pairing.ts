@@ -68,7 +68,7 @@ const FAILED: Record<Purpose, { silent: string; used: string; denied: string }> 
     denied: 'Not allowed in floon.',
   },
   join: {
-    silent: 'No answer. Is their floon running?',
+    silent: 'Their machine did not answer. Is it on, with floon running?',
     used: 'This link expired. Ask for a new one.',
     denied: 'Not let in.',
   },

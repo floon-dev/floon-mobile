@@ -18,6 +18,8 @@ export interface Agent {
   label: string;
   status: Status;
   activity: AgentActivity;
+  /** Whether the user may answer it: always on their own floon, where the owner lets them write on someone else's. */
+  answers: boolean;
   /** How many people it is shared with, on the user's own floon, where it is shared. */
   people?: number;
 }
@@ -46,6 +48,7 @@ export function agentsOf(machine: string, state: AgentSources): Agent[] {
               label: summary.label,
               status: summary.status,
               activity: agent,
+              answers: true,
               ...(pane.share ? { people } : {}),
             },
           ];
@@ -68,6 +71,7 @@ function sharedAgentsOf(machine: string, shared: SharedSession[], activity: Acti
         label: session.label,
         status: session.status,
         activity: agent,
+        answers: session.writes,
       },
     ];
   });

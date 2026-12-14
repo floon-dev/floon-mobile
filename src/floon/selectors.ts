@@ -7,6 +7,7 @@ import type { Project } from '@/protocol';
 
 import { type Agent, type AgentSources, agentsOf } from './agents';
 import { projectsOf } from './sessions';
+import { type AskShown, asksShown } from './sharing';
 import type { Floon } from './store';
 
 /**
@@ -34,7 +35,11 @@ export function machineOf({ id, name, guest = false, state }: Floon): Machine {
   const last = machines.get(id);
   const { link, overview, shared } = state;
   const working = overview?.working.length ?? shared?.filter((session) => session.status === 'working').length ?? 0;
-  const waiting = overview?.waiting.length ?? shared?.filter((session) => session.status === 'needs_input').length ?? 0;
+  // On someone else's floon, only what waits on the user: where they write.
+  const waiting =
+    overview?.waiting.length ??
+    shared?.filter((session) => session.status === 'needs_input' && session.writes).length ??
+    0;
   const shown = projectsOf(state);
   const projects = last && sameItems(last.projects, shown) ? last.projects : shown;
   if (
@@ -92,8 +97,33 @@ function keepSame(agents: Agent[], before: Agent[]): Agent[] {
   return changed ? kept : before;
 }
 
+/** What asks were worked out from last, by floon, and what they were. */
+const asked = new Map<string, { from: unknown[]; asks: AskShown[] }>();
+
+const NO_ASKS: AskShown[] = [];
+
+/**
+ * The asks waiting on the user's own `floon`, in words: the same array
+ * while what they are worked out from is, and one empty array where there
+ * are none.
+ */
+export function asksOfFloon(floon: Floon): AskShown[] {
+  const { workspace, sharing } = floon.state;
+  if (!sharing?.asks.length) return NO_ASKS;
+  // The sessions' labels, from its agents.
+  const agents = agentsOfFloon(floon);
+  const from = [workspace, sharing, agents];
+  const last = asked.get(floon.id);
+  if (last && sameItems(last.from, from)) return last.asks;
+  const label = (pane: string) => agents.find((agent) => agent.pane === pane)?.label ?? 'A session';
+  const asks = asksShown(floon.id, workspace, sharing, label);
+  asked.set(floon.id, { from, asks });
+  return asks;
+}
+
 /** Drops what was kept of floon `id`, once it is forgotten. */
 export function forgetSelections(id: string) {
   machines.delete(id);
   worked.delete(id);
+  asked.delete(id);
 }

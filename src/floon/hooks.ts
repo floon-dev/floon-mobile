@@ -5,28 +5,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { LinkState } from '@/link/link';
-import { personName } from '@/phone/person';
 import { type SavedFloon, savedFloons } from '@/phone/saved';
-import type {
-  AgentKind,
-  AttachmentLimits,
-  Conversation,
-  PaneId,
-  ProjectId,
-  SharedSession,
-  Unshare,
-  Workspace,
-} from '@/protocol';
+import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId, SharedSession, Unshare } from '@/protocol';
 
 import type { Agent } from './agents';
 import { READS_EARLIER, READS_IMAGES, SHARES } from './connection';
 import { connection } from './connections';
 import { type KeptFile, keptFile, toolImage, type ToolImageAddress } from './kept-files';
 import { previewOf, refusedOrigins, routedHosts, sharedWebAppOf } from './preview';
-import { agentsOfFloon, type Machine, machineOf } from './selectors';
+import { agentsOfFloon, asksOfFloon, type Machine, machineOf } from './selectors';
 import { byUse, lastWorkedIn, projectsOf, recentSessions } from './sessions';
-import { type AskShown, asksShown, type SharedPane, sharedPane } from './sharing';
-import type { Sharing } from './state';
+import { type AskShown, type SharedPane, sharedPane } from './sharing';
 import { endedKey, shown, useFloons } from './store';
 
 export type { Agent } from './agents';
@@ -51,15 +40,18 @@ export function useAnyMachine(): boolean {
 }
 
 /**
- * Whether an agent needs the user, but the one at `except`. A yes or no,
- * so that what shows it draws again only when that changes.
+ * Whether an agent needs the user, but the one at `except`: one they may
+ * answer, not one they only read along. A yes or no, so that what shows it
+ * draws again only when that changes.
  */
 export function useAnyWaiting(except?: { machine: string; pane: PaneId }): boolean {
   return useFloons(({ floons }) =>
     Object.values(floons).some((floon) =>
       agentsOfFloon(floon).some(
         (agent) =>
-          agent.status === 'needs_input' && !(agent.machine === except?.machine && agent.pane === except?.pane),
+          agent.status === 'needs_input' &&
+          agent.answers &&
+          !(agent.machine === except?.machine && agent.pane === except?.pane),
       ),
     ),
   );
@@ -293,25 +285,26 @@ const NO_ASKS: AskShown[] = [];
 
 /** Who asks to join the user's sessions, or to write in them, on every floon. */
 export function useAsks(): AskShown[] {
-  // Only what asks are worked out from, floon by floon: not the conversations.
-  const sources = useFloons(
-    useShallow(({ floons }) =>
-      Object.values(floons).flatMap((floon) =>
-        floon.state.sharing?.asks.length
-          ? [floon.id, floon.state.workspace, floon.state.sharing, agentsOfFloon(floon)]
-          : [],
-      ),
-    ),
-  );
+  // Each floon's the same array while they are: not the conversations.
+  const lists = useFloons(useShallow(({ floons }) => Object.values(floons).map(asksOfFloon)));
   return useMemo(() => {
-    const asks: AskShown[] = [];
-    for (let at = 0; at < sources.length; at += 4) {
-      const [machine, workspace, sharing, agents] = sources.slice(at, at + 4) as [string, Workspace, Sharing, Agent[]];
-      const label = (pane: PaneId) => agents.find((agent) => agent.pane === pane)?.label ?? 'A session';
-      asks.push(...asksShown(machine, workspace, sharing, label));
-    }
+    const asks = lists.flat();
     return asks.length > 0 ? asks : NO_ASKS;
-  }, [sources]);
+  }, [lists]);
+}
+
+/** Who asks for something in the session in `pane` on the user's own `machine`. */
+export function useAsksOn(machine: string, pane: PaneId): AskShown[] {
+  const asks = useFloons(({ floons }) => (floons[machine] ? asksOfFloon(floons[machine]) : NO_ASKS));
+  return useMemo(() => {
+    const on = asks.filter((ask) => ask.pane === pane);
+    return on.length > 0 ? on : NO_ASKS;
+  }, [asks, pane]);
+}
+
+/** Whether someone asks for something in the session in `pane` on the user's own `machine`: a yes or no. */
+export function useAsking(machine: string, pane: PaneId): boolean {
+  return useFloons(({ floons }) => floons[machine]?.state.sharing?.asks.some((ask) => ask.pane === pane) ?? false);
 }
 
 /** The session in `pane` on someone else's `machine`, while it is shared with the user. */
@@ -327,17 +320,4 @@ export function useEnded(machine: string, pane: PaneId): Unshare | undefined {
 /** Whether `machine` is someone else's, whose sessions the user joined. */
 export function useGuestMachine(machine: string): boolean {
   return useFloons(({ floons }) => floons[machine]?.guest === true);
-}
-
-/** What the user goes by in sessions they join: `undefined` until read, `''` if they gave no name. */
-export function usePersonName(): string | undefined {
-  const [name, setName] = useState<string>();
-  useEffect(() => {
-    let current = true;
-    void personName().then((kept) => current && setName(kept ?? ''));
-    return () => {
-      current = false;
-    };
-  }, []);
-  return name;
 }

@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Activity, Conversation, Overview, Workspace } from '@/protocol';
+import type { Activity, Conversation, Overview, SharedSession, Workspace } from '@/protocol';
 
-import { agentsOfFloon, forgetSelections, machineOf } from './selectors';
+import { agentsOfFloon, asksOfFloon, forgetSelections, machineOf } from './selectors';
 import { initialState } from './state';
 import type { Floon } from './store';
 
@@ -79,4 +79,41 @@ test('agents that did not change stay the same objects when floon sends what run
   assert.notEqual(changed, agents);
   assert.notEqual(changed[0], agents[0]);
   assert.equal(changed[1], agents[1]);
+});
+
+test("on someone else's floon, only the sessions the user writes in wait on them", () => {
+  const session = (pane: string, writes: boolean) =>
+    ({ pane, label: pane, status: 'needs_input', writes, guests: [] }) as unknown as SharedSession;
+  const shared = { ...initialState, link: 'open' as const, shared: [session('s1', false), session('s2', true)] };
+  const guest: Floon = { id: 'ana', name: 'ana', guest: true, state: shared };
+  assert.equal(machineOf(guest).waiting, 1);
+  const activity = {
+    panes: { s1: { agent: { kind: 'claude' } }, s2: { agent: { kind: 'claude' } } },
+  } as unknown as Activity;
+  const agents = agentsOfFloon({ ...guest, state: { ...shared, activity } });
+  assert.deepEqual(
+    agents.map((agent) => [agent.pane, agent.answers]),
+    [
+      ['s1', false],
+      ['s2', true],
+    ],
+  );
+  forgetSelections('ana');
+});
+
+test("a floon's asks stay the same array while they are the same, and none is always the same", () => {
+  assert.equal(asksOfFloon(floon), asksOfFloon({ ...floon, id: 'x2' }));
+  const sharing = {
+    invites: [],
+    asks: [{ id: 7, pane: 'p1', kind: 'write', person: 'ana' }],
+    presence: { online: [] },
+  };
+  const asking: Floon = { ...floon, state: { ...floon.state, sharing } as Floon['state'] };
+  const asks = asksOfFloon(asking);
+  assert.equal(asks.length, 1);
+  // Renamed: its asks are as they were.
+  assert.equal(asksOfFloon({ ...asking, name: 'renamed' }), asks);
+  const more = { ...sharing, asks: [...sharing.asks, { id: 8, pane: 'p2', kind: 'write', person: 'bo' }] };
+  assert.equal(asksOfFloon({ ...asking, state: { ...asking.state, sharing: more } as Floon['state'] }).length, 2);
+  forgetSelections('x1');
 });

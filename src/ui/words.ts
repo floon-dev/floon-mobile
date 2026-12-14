@@ -13,6 +13,14 @@ export const STATUS_WORDS: Record<Status, string> = {
   idle: 'Idle',
 };
 
+/**
+ * How an agent is doing, in a word or two. One the user reads along in
+ * (`answers` false) waits for an answer from someone else, not from them.
+ */
+export function statusWords(status: Status, answers = true): string {
+  return status === 'needs_input' && !answers ? 'Waits for an answer' : STATUS_WORDS[status];
+}
+
 /** How an agent called `name` is doing, as a sentence: `Codex is working`, `Codex needs you`. */
 export function statusSentence(name: string, status: Status): string {
   return status === 'needs_input' ? `${name} needs you` : `${name} is ${STATUS_WORDS[status].toLowerCase()}`;
@@ -34,6 +42,9 @@ export function busyWords({ working, waiting }: { working: number; waiting: numb
 export function questionPlace(header: string | null | undefined, part: QuestionPart | null | undefined): string {
   return [header, part ? `${part.number} of ${part.count}` : ''].filter(Boolean).join(' · ');
 }
+
+/** What heads the sessions others share with the user. */
+export const SHARED_WITH_ME = 'Shared with me';
 
 /** Why a session shared with the user ended. */
 export const UNSHARE_WORDS: Record<Unshare, string> = {

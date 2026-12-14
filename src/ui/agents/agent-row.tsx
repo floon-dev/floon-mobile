@@ -9,7 +9,7 @@ import { agentName } from '@/protocol';
 import { PeopleIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
-import { STATUS_WORDS } from '@/ui/words';
+import { statusWords } from '@/ui/words';
 
 import { RowStatus } from './status-dot';
 
@@ -33,7 +33,7 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
   const theme = useTheme();
   const styles = useStyles();
   const { status } = agent;
-  const needs = status === 'needs_input';
+  const needs = status === 'needs_input' && agent.answers;
   const detail = [project ? agent.project.name : '', kind ? agentName(agent.activity.kind) : '']
     .filter(Boolean)
     .join(' · ');
@@ -41,7 +41,9 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={[agent.label, STATUS_WORDS[status], peopleWords(agent.people)].filter(Boolean).join(', ')}
+      accessibilityLabel={[agent.label, statusWords(status, agent.answers), peopleWords(agent.people)]
+        .filter(Boolean)
+        .join(', ')}
       onPress={() => {
         router.navigate({ pathname: '/agent/[machine]/[pane]', params: { machine: agent.machine, pane: agent.pane } });
         onOpen?.();
@@ -69,7 +71,7 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
           {agent.people > 0 ? <Text style={styles.meta}>{agent.people}</Text> : null}
         </View>
       ) : null}
-      <RowStatus status={status} />
+      <RowStatus status={status} answers={agent.answers} />
     </Pressable>
   );
 });

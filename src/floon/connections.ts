@@ -24,6 +24,8 @@ const connections = new Map<string, Connection>();
 const store: FloonStore = {
   add: addFloon,
   update: (id, change) => {
+    // Only on someone else's floon is there anything to leave, or to end.
+    if (!useFloons.getState().floons[id]?.guest) return updateFloon(id, change);
     let sorted: Sorted | undefined;
     updateFloon(id, (before) => {
       const after = change(before);
@@ -55,8 +57,8 @@ const toldLeft = new Map<string, Set<PaneId>>();
 function settleLeaving(id: string, { state, tell, leaving }: Sorted) {
   const floon = useFloons.getState().floons[id];
   if (!floon) return;
-  // Every one becomes those shared; then it only gets shorter.
-  if (leaving.length !== (floon.leaving?.length ?? 0)) {
+  // Every one becomes those shared, which may be as many; then it only gets shorter.
+  if (!samePanes(leaving, floon.leaving ?? [])) {
     setLeaving(id, leaving, floon.leftAll);
     void keepLeaving(id, leaving, floon.leftAll);
   }
@@ -71,6 +73,10 @@ function settleLeaving(id: string, { state, tell, leaving }: Sorted) {
       ?.shareCommand({ type: 'leave', pane })
       .catch(() => told.delete(pane));
   }
+}
+
+function samePanes(a: PaneId[], b: PaneId[]): boolean {
+  return a.length === b.length && a.every((pane, at) => pane === b[at]);
 }
 
 /** Leaves the session in `pane` of floon `id` while it is away: gone at once, it is told once it is back. */

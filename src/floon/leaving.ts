@@ -46,6 +46,19 @@ export function sortLeaving(leaving: PaneId[], before: FloonState, after: FloonS
   return state === after && still === leaving ? unchanged : { state, tell, leaving: still };
 }
 
+/**
+ * What is still to leave of `leaving` once a join on the same floon is
+ * allowed. The floon says which session it let the user in to only in
+ * what it shares next, with all the others: `EVERY` would take the one
+ * just joined for one left, and swallow it. `EVERY` can only stand for
+ * sessions shared before this join, and the app knew none of them by
+ * pane, else it would hold their panes: they show again, for the user to
+ * leave now that the floon is back. The sessions left by pane stay left.
+ */
+export function leftBeforeJoin(leaving: PaneId[] | undefined): PaneId[] {
+  return (leaving ?? []).filter((pane) => pane !== EVERY);
+}
+
 /** `state` with the session in `pane` left: gone from what is shared with the user. */
 export function withoutSession(state: FloonState, pane: PaneId): FloonState {
   if (!state.shared?.some((session) => session.pane === pane)) return state;

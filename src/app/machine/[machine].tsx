@@ -11,6 +11,7 @@ import { useMachine, usePairing } from '@/floon/hooks';
 import { LinkState } from '@/ui/agents/link-state';
 import { Group, ListRow } from '@/ui/kit/list';
 import { makeStyles } from '@/ui/kit/styles';
+import { attempt } from '@/ui/kit/tell';
 import { space, type, useTheme } from '@/ui/kit/theme';
 import { busyWords } from '@/ui/words';
 
@@ -47,7 +48,7 @@ export default function Machine() {
           style: 'destructive',
           onPress: () => {
             router.back();
-            void leaveMachine(machine.id);
+            attempt(`Not every session on ${machine.name} was left`, () => leaveMachine(machine.id));
           },
         },
       ],

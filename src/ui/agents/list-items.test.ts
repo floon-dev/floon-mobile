@@ -15,7 +15,11 @@ const machine = (id: string, link: Machine['link'] = 'open'): Machine => ({
   guest: false,
 });
 
-function agent(machine: string, pane: string, extra: { project?: string; kind?: string; asks?: boolean } = {}) {
+function agent(
+  machine: string,
+  pane: string,
+  extra: { project?: string; kind?: string; asks?: boolean; reads?: boolean } = {},
+) {
   return {
     machine,
     pane,
@@ -23,6 +27,7 @@ function agent(machine: string, pane: string, extra: { project?: string; kind?: 
     label: pane,
     status: extra.asks ? 'needs_input' : 'ready',
     activity: { kind: extra.kind ?? 'claude', ...(extra.asks ? { question: { id: 'q' } } : {}) },
+    answers: !extra.reads,
   } as unknown as Agent;
 }
 
@@ -96,4 +101,12 @@ test("others' sessions come after the user's machines, under a heading of their 
   assert.deepEqual(keys(items), ['f-x1', 'a-x1-a1', 'shared', 'f-ana', 'a-ana-s1']);
   const owner = items[3];
   assert.ok(owner.kind === 'heading' && owner.role === 'owner');
+});
+
+test('what a session shared with a guest who only reads asks is not theirs to answer', () => {
+  const ana = { ...machine('ana'), guest: true };
+  const reading = agent('ana', 's1', { asks: true, reads: true });
+  const writing = agent('ana', 's2', { asks: true });
+  const items = agentListItems([ana], [reading, writing], false);
+  assert.deepEqual(keys(items), ['needs-you', 'q-ana-s2', 'shared', 'f-ana', 'a-ana-s1', 'a-ana-s2']);
 });

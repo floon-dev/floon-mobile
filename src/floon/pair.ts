@@ -8,7 +8,8 @@ import { keepFloon, type SavedFloon, savedFloons } from '@/phone/saved';
 import type { PaneId } from '@/protocol';
 
 import { connect } from './connections';
-import { useFloons } from './store';
+import { leftBeforeJoin } from './leaving';
+import { setLeaving, useFloons } from './store';
 
 export { type Invite, readInvite } from '@/link/pairing';
 
@@ -31,12 +32,19 @@ export function pair(invite: Invite, report: (pairing: Pairing) => void, person?
     if (cancelled) return;
     // A floon of the user's own: its sessions are already theirs, and a
     // second link to it would take the place of the one there is.
-    if (join && saved.some((each) => each.key === invite.floon && !each.guest)) {
-      return report({ stage: 'failed', reason: 'This is your own floon. Its sessions are in your list.' });
+    const own = join ? saved.find((each) => each.key === invite.floon && !each.guest) : undefined;
+    if (own) {
+      const name = own.label || own.name;
+      return report({ stage: 'failed', reason: `${name} is your own machine. Its sessions are in your list.` });
     }
     const hello = deviceHello(join ? person : undefined);
     cancel = pairWith(invite, { identity, hello, random }, (stage) => {
       if (stage.stage !== 'allowed') return report(stage);
+      // At once: what the floon shares next has the session joined in it.
+      if (join) {
+        const floon = useFloons.getState().floons[invite.floon];
+        if (floon?.leaving) setLeaving(invite.floon, leftBeforeJoin(floon.leaving));
+      }
       void keep(invite, stage.name)
         .then(async (floon) => {
           const before = new Set(sharedPanes(floon.key));
@@ -65,6 +73,8 @@ async function keep(invite: Invite, name: string): Promise<SavedFloon> {
     name,
     paired: known?.paired ?? Date.now(),
     ...(guest ? { guest } : {}),
+    // Joined, the session joined is not taken for one left (`leftBeforeJoin`).
+    ...(guest ? { leaving: leftBeforeJoin(known?.leaving), leftAll: false } : {}),
   };
   await keepFloon(floon);
   return floon;

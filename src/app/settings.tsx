@@ -10,7 +10,6 @@ import { ScrollView, Text, View } from 'react-native';
 import { useMachines } from '@/floon/hooks';
 import { type Appearance, chooseAppearance, useAppearance } from '@/phone/appearance';
 import { LinkState } from '@/ui/agents/link-state';
-import { SHARED_WITH_ME } from '@/ui/agents/list-items';
 import { Balloon } from '@/ui/kit/balloon';
 import { ChoiceRow } from '@/ui/kit/choice-row';
 import { AppearanceIcon, LockIcon, MachineIcon, PeopleIcon, PhoneIcon, PlusIcon } from '@/ui/kit/icons';
@@ -18,6 +17,7 @@ import { Group, ListRow } from '@/ui/kit/list';
 import { Sheet } from '@/ui/kit/sheet';
 import { makeStyles } from '@/ui/kit/styles';
 import { space, type, useTheme } from '@/ui/kit/theme';
+import { SHARED_WITH_ME } from '@/ui/words';
 
 const APPEARANCES: { appearance: Appearance; label: string }[] = [
   { appearance: 'system', label: 'System' },

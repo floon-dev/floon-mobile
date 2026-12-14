@@ -16,18 +16,20 @@ import { radius, space, type, useTheme } from './theme';
  */
 export const useGroupStyles = makeStyles((theme) => ({
   surface: { backgroundColor: theme.surface },
+  raised: { backgroundColor: theme.raised },
   first: { borderTopLeftRadius: radius.m, borderTopRightRadius: radius.m },
   last: { borderBottomLeftRadius: radius.m, borderBottomRightRadius: radius.m },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator },
 }));
 
-export function Group({ heading, children }: { heading?: string; children: ReactNode }) {
+/** Rows grouped under a heading; `raised` on a surface such as a sheet's, to stand out from it. */
+export function Group({ heading, raised, children }: { heading?: string; raised?: boolean; children: ReactNode }) {
   const styles = useStyles();
   const group = useGroupStyles();
   return (
     <View style={styles.section}>
       {heading ? <SectionHeading style={styles.heading}>{heading}</SectionHeading> : null}
-      <View style={[group.surface, group.first, group.last, styles.group]}>{children}</View>
+      <View style={[raised ? group.raised : group.surface, group.first, group.last, styles.group]}>{children}</View>
     </View>
   );
 }

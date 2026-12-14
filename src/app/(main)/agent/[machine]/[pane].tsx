@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { answer, interrupt, prompt } from '@/floon/actions';
 import {
   useAgent,
-  useAsks,
+  useAsking,
   useAttachmentLimits,
   useConversation,
   useEnded,
@@ -41,7 +41,7 @@ import { PeopleButton } from '@/ui/sharing/people-button';
 import { PeopleSheet } from '@/ui/sharing/people-sheet';
 import { SessionEnded } from '@/ui/sharing/session-ended';
 import { SessionSheet } from '@/ui/sharing/session-sheet';
-import { STATUS_WORDS, statusSentence } from '@/ui/words';
+import { statusSentence, statusWords } from '@/ui/words';
 
 /** The share of the screen a question's answers may take; they scroll beyond, and the conversation stays in sight. */
 const ANSWERS_SHARE = 0.4;
@@ -97,9 +97,10 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const writer = session?.guests.find((each) => each.writes && !each.you)?.name;
   // The question and the composer: under the conversation, they float over
   // its end and rise with the keyboard; on their own, the screen makes room.
+  // A guest who reads sees what the agent asks in the conversation only.
   const below = (
     <>
-      {question && !reads ? (
+      {question && agent?.answers ? (
         <View style={styles.question}>
           <QuestionCard
             question={question}
@@ -107,7 +108,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
             onAnswer={(reply) => answer(machine, pane, question.id, reply)}
           />
         </View>
-      ) : agent?.status === 'needs_input' && !reads ? (
+      ) : agent?.status === 'needs_input' && agent.answers ? (
         <View style={styles.question}>
           <UnshownQuestion agent={agentName(agent.activity.kind)} machine={machineName ?? 'the computer'} />
         </View>
@@ -170,7 +171,11 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
                   {/* Its status only when it is not just ready, as the lists say it. */}
                   {busy ? <StatusDot status={agent.status} size={6} /> : null}
                   <Text style={styles.subtitleText} numberOfLines={1}>
-                    {[busy ? STATUS_WORDS[agent.status] : '', agent.project.name, agentName(agent.activity.kind)]
+                    {[
+                      busy ? statusWords(agent.status, agent.answers) : '',
+                      agent.project.name,
+                      agentName(agent.activity.kind),
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
@@ -229,7 +234,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
       {guest && session ? (
         <SessionSheet
           machine={machine}
-          owner={machineName ?? 'their floon'}
+          owner={machineName ?? 'their machine'}
           session={session}
           open={people}
           onClose={() => setPeople(false)}
@@ -263,7 +268,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
 function OwnerPeopleButton({ machine, pane, onPress }: { machine: string; pane: string; onPress(): void }) {
   const shares = useShares(machine);
   const { guests } = useSharedPane(machine, pane);
-  const asking = useAsks().some((ask) => ask.machine === machine && ask.pane === pane);
+  const asking = useAsking(machine, pane);
   if (!shares) return null;
   return <PeopleButton people={guests.length} asking={asking} onPress={onPress} />;
 }

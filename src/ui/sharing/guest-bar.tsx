@@ -28,7 +28,7 @@ export function GuestBar({ machine, pane, asked, writer }: Props) {
   if (asking && asked) setAsking(false);
   const ask = () => {
     setAsking(true);
-    attempt('Not asked', () =>
+    attempt('Your ask to write was not sent', () =>
       askToWrite(machine, pane).catch((error: unknown) => {
         setAsking(false);
         throw error;

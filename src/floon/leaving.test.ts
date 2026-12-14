@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { SharedSession } from '@/protocol';
 
-import { EVERY, sortLeaving, withoutSession } from './leaving';
+import { EVERY, leftBeforeJoin, sortLeaving, withoutSession } from './leaving';
 import { type FloonState, initialState } from './state';
 
 const session = (pane: string) => ({ pane, label: pane }) as unknown as SharedSession;
@@ -66,4 +66,28 @@ test('every session left, unknown which, stands for those the floon shares once 
   assert.deepEqual(sorted.state.shared, []);
   const done = sortLeaving(sorted.leaving, back, sharing());
   assert.deepEqual(done.leaving, []);
+});
+
+test('a session joined after every one was left while away is not taken for one left', () => {
+  // Left while away, after a restart: which it shares is not known.
+  const leaving = leftBeforeJoin([EVERY]);
+  assert.deepEqual(leaving, []);
+  // Back, the floon shares the session joined, with those it shared before.
+  const sorted = sortLeaving(leaving, initialState, sharing('p1', 'new'));
+  assert.deepEqual(
+    sorted.state.shared?.map((s) => s.pane),
+    ['p1', 'new'],
+  );
+  assert.deepEqual(sorted.tell, []);
+});
+
+test('a join keeps the sessions left by pane left', () => {
+  assert.deepEqual(leftBeforeJoin(['p1', EVERY]), ['p1']);
+  assert.deepEqual(leftBeforeJoin(undefined), []);
+  const sorted = sortLeaving(leftBeforeJoin(['p1']), initialState, sharing('p1', 'new'));
+  assert.deepEqual(sorted.tell, ['p1']);
+  assert.deepEqual(
+    sorted.state.shared?.map((s) => s.pane),
+    ['new'],
+  );
 });

@@ -8,10 +8,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { type Invite, pair, type Pairing, readInvite } from '@/floon/actions';
-import { usePersonName } from '@/floon/hooks';
-import { keepPersonName, LONGEST_PERSON_NAME } from '@/phone/person';
+import { keepPersonName, LONGEST_PERSON_NAME, personName } from '@/phone/person';
 import { success } from '@/ui/kit/haptics';
 import { makeStyles } from '@/ui/kit/styles';
+import { attempt } from '@/ui/kit/tell';
 import { space } from '@/ui/kit/theme';
 import { Compare, Name, Outcome, Scan, Waiting } from '@/ui/pairing/stages';
 
@@ -23,10 +23,16 @@ export default function Pair() {
   const [stage, setStage] = useState<Stage>({ stage: 'scan' });
   // What the link read is for: the screen says so from then on.
   const [join, setJoin] = useState(!!joining);
-  const person = usePersonName();
   const cancel = useRef<(() => void) | null>(null);
+  const gone = useRef(false);
   // Leaving the screen ends a pairing still going on.
-  useEffect(() => () => cancel.current?.(), []);
+  useEffect(
+    () => () => {
+      gone.current = true;
+      cancel.current?.();
+    },
+    [],
+  );
 
   const go = useCallback((invite: Invite, name?: string) => {
     cancel.current?.();
@@ -58,10 +64,18 @@ export default function Pair() {
         return;
       }
       setJoin(invite.purpose === 'join');
-      if (invite.purpose === 'join' && !person) setStage({ stage: 'name', invite });
-      else go(invite, person);
+      if (invite.purpose !== 'join') return go(invite);
+      // The name kept, read as the join starts: a code scanned at once is
+      // not asked for it again. Unreadable, it is asked.
+      void personName()
+        .catch(() => undefined)
+        .then((name) => {
+          if (gone.current) return;
+          if (name) go(invite, name);
+          else setStage({ stage: 'name', invite });
+        });
     },
-    [go, person],
+    [go],
   );
 
   return (
@@ -77,12 +91,13 @@ export default function Pair() {
         <Name
           longest={LONGEST_PERSON_NAME}
           onName={(name) => {
-            void keepPersonName(name);
+            // Not kept, it is asked again next time; the join goes on.
+            attempt('Your name was not kept', () => keepPersonName(name));
             go(stage.invite, name);
           }}
         />
       ) : null}
-      {stage.stage === 'connecting' ? <Waiting text={join ? 'Reaching their floon…' : 'Reaching floon…'} /> : null}
+      {stage.stage === 'connecting' ? <Waiting text={join ? 'Reaching their machine…' : 'Reaching floon…'} /> : null}
       {stage.stage === 'compare' ? <Compare code={stage.code} name={stage.name} join={join} /> : null}
       {stage.stage === 'paired' ? (
         <Outcome

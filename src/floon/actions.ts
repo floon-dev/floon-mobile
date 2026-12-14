@@ -1,7 +1,7 @@
 // What screens do with the floons: connect, pair, rename and remove them;
 // write to agents, answer and stop them, start them; share them and work
-// in what others share; and fetch the files that came with prompts. Each looks the connection up when it acts, so
-// that it never holds one gone.
+// in what others share; and fetch the files that came with prompts. Each
+// looks the connection up when it acts, so that it never holds one gone.
 
 import type { AskId, Attachment, InviteId, Launch, PaneId, PersonId, ProjectId } from '@/protocol';
 
@@ -125,7 +125,11 @@ export async function leave(machine: string, pane: PaneId): Promise<void> {
   }
 }
 
-/** Leaves every session shared from someone else's `machine`, where it is connected, and forgets it. */
+/**
+ * Leaves every session shared from someone else's `machine`, where it is
+ * connected, and forgets it. Rejects with what it refused, if it refused
+ * to let the user leave one: kept then, with what is still shared.
+ */
 export async function leaveMachine(machine: string): Promise<void> {
   const floon = useFloons.getState().floons[machine];
   const panes = floon?.state.shared?.map((session) => session.pane) ?? [];
@@ -135,6 +139,8 @@ export async function leaveMachine(machine: string): Promise<void> {
     for (const pane of panes.length > 0 ? panes : [EVERY]) await leaveLater(machine, pane);
     return;
   }
-  await Promise.allSettled(panes.map((pane) => leave(machine, pane)));
+  const left = await Promise.allSettled(panes.map((pane) => leave(machine, pane)));
+  const refused = left.find((each) => each.status === 'rejected');
+  if (refused) throw refused.reason;
   await forget(machine);
 }
