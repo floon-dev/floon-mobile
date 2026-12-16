@@ -176,6 +176,9 @@ export const PRESSED_OPACITY = 0.7;
 /** How far what cannot be pressed now fades. */
 export const DISABLED_OPACITY = 0.4;
 
+/** How far what is sent but not yet taken fades, such as a prompt the agent has yet to take. */
+export const WAITING_OPACITY = 0.6;
+
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
 export const radius = { s: 8, m: 12, l: 18, pill: 999 } as const;
 

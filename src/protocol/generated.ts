@@ -277,6 +277,28 @@ export type Command =
       type: "leave";
     }
   | {
+      mode: SyncMode;
+      project: ProjectId;
+      type: "set_project_sync";
+    }
+  | {
+      mode: SyncMode;
+      pane: PaneId;
+      type: "set_sync";
+    }
+  | {
+      pane: PaneId;
+      type: "sync_now";
+    }
+  | {
+      type: "list_synced";
+    }
+  | {
+      project: ProjectId;
+      type: "continue_synced";
+      version: string;
+    }
+  | {
       type: "shutdown";
     };
 /**
@@ -433,6 +455,10 @@ export type ViewCommand = {
   | {
       action: "set_hiding";
       hiding: boolean;
+    }
+  | {
+      action: "group_changes_by_folder";
+      by_folder: boolean;
     }
 );
 /**
@@ -693,6 +719,14 @@ export type PersonId = string;
  */
 export type AskId = number;
 /**
+ * Whether a session syncs, and to whom: off, or to the person's own
+ * computers. Team sync adds a mode of its own.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SyncMode".
+ */
+export type SyncMode = "off" | "private";
+/**
  * Names a request of one client: the answers to it repeat it. Clients
  * count their own; two clients may use the same.
  *
@@ -887,6 +921,10 @@ export type Event =
       pane: PaneId;
       type: "unshared";
       why: Unshare;
+    }
+  | {
+      sync: SyncState;
+      type: "sync";
     }
   | {
       type: "shutdown_complete";
@@ -1384,6 +1422,13 @@ export type Ask1 =
  */
 export type Unshare = "removed" | "ended" | "left";
 /**
+ * Where a session's sync is.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SyncProgress".
+ */
+export type SyncProgress = "synced" | "waiting" | "syncing";
+/**
  * Cursor shape requested by the running program.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -1578,6 +1623,10 @@ export type ViewCommand1 =
   | {
       action: "set_hiding";
       hiding: boolean;
+    }
+  | {
+      action: "group_changes_by_folder";
+      by_folder: boolean;
     };
 /**
  * Why floon refused a client.
@@ -1926,6 +1975,10 @@ export interface View {
     [k: string]: TabId;
   };
   /**
+   * Whether the git panel lists changed files in their folders.
+   */
+  changes_by_folder?: boolean;
+  /**
    * Projects whose tabs are hidden in the projects panel.
    */
   collapsed?: ProjectId[];
@@ -2030,6 +2083,11 @@ export interface Project {
    */
   preview?: Preview | null;
   root: string;
+  /**
+   * Whether a session syncs, and to whom: off, or to the person's own
+   * computers. Team sync adds a mode of its own.
+   */
+  sync?: "off" | "private";
   tabs: Tab[];
 }
 /**
@@ -2610,6 +2668,11 @@ export interface ConversationUpdate {
    */
   full: boolean;
   session: string;
+  /**
+   * [`Conversation::waiting`], all of it, in every update: one without
+   * it leaves none waiting. Added in revision 12.
+   */
+  waiting?: Entry[];
 }
 /**
  * A file that came with a prompt from a device, kept by floon for a
@@ -2804,6 +2867,123 @@ export interface SharedWebApp {
   project: string;
 }
 /**
+ * What syncs: sent to floon's own interface first and after every
+ * change, in [`Event::Sync`](crate::Event).
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SyncState".
+ */
+export interface SyncState {
+  /**
+   * Whether this floon syncs sessions at all.
+   */
+  available: boolean;
+  /**
+   * Whether this computer has a sync key: made by its first sync, or
+   * given when it was paired with another computer.
+   */
+  has_key: boolean;
+  /**
+   * Each project's versions not open here, the latest first.
+   */
+  projects: {
+    [k: string]: SyncedVersion[];
+  };
+  /**
+   * The sessions this computer syncs, or synced.
+   */
+  sessions: SessionSync[];
+}
+/**
+ * A version on the project's remote, to continue here.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SyncedVersion".
+ */
+export interface SyncedVersion {
+  agent: AgentKind;
+  /**
+   * When, in seconds since the Unix epoch.
+   */
+  at: number;
+  /**
+   * The code it was on: the branch and its commit, and whether the
+   * commit was on the remote.
+   */
+  branch?: string | null;
+  commit?: string | null;
+  /**
+   * The computer that synced it last.
+   */
+  computer: string;
+  /**
+   * Synced from another computer since this one last had it.
+   */
+  newer: boolean;
+  pushed: boolean;
+  /**
+   * The agent's id of the session.
+   */
+  session: string;
+  title?: string | null;
+  /**
+   * Its syncs so far.
+   */
+  turns: number;
+  /**
+   * The version's id, for [`Command::ContinueSynced`](crate::Command).
+   */
+  version: string;
+}
+/**
+ * A session this computer syncs, or synced.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SessionSync".
+ */
+export interface SessionSync {
+  agent: AgentKind;
+  /**
+   * Its code was not on the remote at its last sync: other computers
+   * don't have it.
+   */
+  code_not_pushed?: boolean;
+  /**
+   * The agent's id of the session.
+   */
+  id: string;
+  /**
+   * Whether a session syncs, and to whom: off, or to the person's own
+   * computers. Team sync adds a mode of its own.
+   */
+  mode: "off" | "private";
+  /**
+   * Another computer synced it since this one last had it.
+   */
+  newer?: Newer | null;
+  /**
+   * Why its last sync failed, until one works.
+   */
+  problem?: string | null;
+  progress: SyncProgress;
+}
+/**
+ * A later sync from another computer.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Newer".
+ */
+export interface Newer {
+  /**
+   * When, in seconds since the Unix epoch.
+   */
+  at: number;
+  /**
+   * That computer's name.
+   */
+  computer: string;
+}
+/**
  * What changed on a screen, or all of it.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -2930,4 +3110,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 10;
+export const PROTOCOL_REVISION = 12;

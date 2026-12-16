@@ -1,13 +1,14 @@
 // What the conversation list shows: its rows, kept identical while they do
-// not change, "Working…" under them while the agent works, the space before
-// each, and long replies parsed before they are scrolled to.
+// not change, "Working…" under them while the agent works and the prompts
+// sent that it has yet to take under that, the space before each, and long
+// replies parsed before they are scrolled to.
 
 import { useEffect, useMemo, useState } from 'react';
 
 import type { Entry } from '@/protocol';
 import { space } from '@/ui/kit/theme';
 
-import { conversationItems, type Item } from '../conversation';
+import { conversationItems, type Item, type WaitingItem, waitingItems } from '../conversation';
 import { parseAhead } from '../markdown-view';
 
 /**
@@ -37,18 +38,23 @@ export function useSteadyEntries(entries: Entry[], moving: boolean): Entry[] {
 }
 
 /**
- * The rows of a conversation. Those that did not change stay identical,
- * so that they do not draw again: worked out again only when it changes.
+ * The rows of a conversation, and of the prompts `waiting` for the agent
+ * after them. Those that did not change stay identical, so that they do
+ * not draw again: worked out again only when it changes.
  */
-export function useRows(entries: Entry[], working: boolean): Row[] {
+export function useRows(entries: Entry[], working: boolean, waiting: Entry[]): Row[] {
   const [last, setLast] = useState(() => ({ entries, working, items: conversationItems(entries, working) }));
   const changed = last.entries !== entries || last.working !== working;
   const items = changed ? conversationItems(entries, working, last.items) : last.items;
   if (changed) setLast({ entries, working, items });
-  return useMemo(
-    () => (working ? [...items, { type: 'working', id: `working:${items.at(-1)?.id ?? ''}` } as const] : items),
-    [items, working],
-  );
+  const [lastWaiting, setLastWaiting] = useState(() => ({ waiting, items: waitingItems(waiting) }));
+  const waitingChanged = lastWaiting.waiting !== waiting;
+  const sent: WaitingItem[] = waitingChanged ? waitingItems(waiting, lastWaiting.items) : lastWaiting.items;
+  if (waitingChanged) setLastWaiting({ waiting, items: sent });
+  return useMemo(() => {
+    const rows: Row[] = working ? [...items, { type: 'working', id: `working:${items.at(-1)?.id ?? ''}` }] : items;
+    return sent.length > 0 ? [...rows, ...sent] : rows;
+  }, [items, working, sent]);
 }
 
 /**
@@ -58,7 +64,7 @@ export function useRows(entries: Entry[], working: boolean): Row[] {
  */
 export function spaceBefore(previous: Row | undefined, item: Row): number {
   if (!previous) return 0;
-  if (item.type === 'prompt') return space.xxl;
+  if (item.type === 'prompt' || item.type === 'waiting') return space.xxl;
   if (item.type === 'turn-end') return space.xs;
   return space.m;
 }

@@ -40,7 +40,8 @@ export function useSentPrompt(
   sent: number,
   hold: () => void,
 ): SentPrompt {
-  const lastPrompt = items.findLast((item) => item.type === 'prompt')?.id;
+  // A prompt the agent has yet to take is the one sent too: it shows at once.
+  const lastPrompt = items.findLast((item) => item.type === 'prompt' || item.type === 'waiting')?.id;
   // The last prompt when one was sent: the next to show is the one sent.
   const [awaited, setAwaited] = useState({ sent, after: lastPrompt });
   const [anchor, setAnchor] = useState<string>();

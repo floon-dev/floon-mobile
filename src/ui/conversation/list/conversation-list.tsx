@@ -51,7 +51,7 @@ export function ConversationList({ machine, pane, conversation, working, sent, b
     useListKeyboard(list);
   const moving = useMoving();
   const entries = useSteadyEntries(conversation.entries, moving.moving);
-  const items = useRows(entries, working);
+  const items = useRows(entries, working, conversation.waiting);
   useParsedAhead(conversation.entries, working);
   const earlier = useEarlier(machine, pane, conversation);
   // The list holds still, rather than following its end, from when a prompt

@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Entry } from '@/protocol';
+import { applyConversation, type ConversationUpdate, type Entry } from '@/protocol';
 
-import { conversationItems, type ToolEntry } from './conversation';
+import { conversationItems, type ToolEntry, waitingItems } from './conversation';
 
 const prompt = (id: string): Entry => ({ id, type: 'prompt', text: id });
 const reply = (id: string, text = id): Entry => ({ id, type: 'reply', text });
@@ -64,4 +64,31 @@ test('a turn shown as ended stays so when the agent starts working, until more c
   assert.equal(next[2], ended[2]);
   // Never shown as ended: the turn goes on.
   assert.equal(conversationItems(entries, true).at(-1)?.id, 'r');
+});
+
+test('the prompts waiting come with every update, the same list while they do not change', () => {
+  const update = (waiting?: Entry[]): ConversationUpdate => ({
+    agent: 'claude_code',
+    session: 's',
+    full: false,
+    entries: [],
+    earlier: false,
+    waiting,
+  });
+  const first = applyConversation(undefined, update([prompt('w1')]));
+  assert.deepEqual(first.waiting, [prompt('w1')]);
+  const same = applyConversation(first, update([prompt('w1')]));
+  assert.equal(same.waiting, first.waiting);
+  // An update without them leaves none waiting: the agent took them.
+  assert.deepEqual(applyConversation(same, update()).waiting, []);
+});
+
+test('a prompt waiting is a row of its own, kept while it waits', () => {
+  const waiting = [prompt('w1'), reply('not a prompt')];
+  const items = waitingItems(waiting);
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ['waiting:w1'],
+  );
+  assert.equal(waitingItems(waiting, items)[0], items[0]);
 });

@@ -13,6 +13,9 @@ export const STATUS_WORDS: Record<Status, string> = {
   idle: 'Idle',
 };
 
+/** Under a prompt sent that the agent has not taken yet: it does after its turn or its step. */
+export const WAITS_FOR_AGENT = 'Waits for the agent';
+
 /**
  * How an agent is doing, in a word or two. One the user reads along in
  * (`answers` false) waits for an answer from someone else, not from them.

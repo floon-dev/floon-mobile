@@ -1,5 +1,5 @@
-// One row of a conversation: the user's prompts as bubbles, the agent's
-// replies as Markdown, its tool calls as quiet rows that open to their
+// One row of a conversation: the user's prompts as bubbles, faded with a
+// clock while the agent has yet to take them, the agent's replies as Markdown, its tool calls as quiet rows that open to their
 // output or the change they made, folded when several went well, and notes
 // in between. A turn the agent finished ends with buttons to copy or share
 // what it replied; a long press on a prompt copies or shares it.
@@ -10,11 +10,12 @@ import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import type { Entry, FileChange, ToolState } from '@/protocol';
 import { useCopy } from '@/ui/kit/copy';
-import { CheckIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
+import { CheckIcon, ClockIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
-import { radius, space, type Theme, type, useTheme } from '@/ui/kit/theme';
+import { radius, space, type Theme, type, useTheme, WAITING_OPACITY } from '@/ui/kit/theme';
+import { WAITS_FOR_AGENT } from '@/ui/words';
 
-import { type Item, type ToolsItem } from './conversation';
+import { type Item, type PromptEntry, type ToolsItem } from './conversation';
 import { totals } from './diff';
 import { DiffView } from './diff-view';
 import { useKeepInPlace } from './list/keep-in-place';
@@ -30,6 +31,8 @@ export const ItemView = memo(function ItemView({ item }: { item: Item }) {
       return <ToolsView tools={item.tools} />;
     case 'turn-end':
       return <TurnEnd text={item.text} />;
+    case 'waiting':
+      return <PromptView prompt={item.prompt} waiting />;
     default:
       return <EntryView entry={item} />;
   }
@@ -39,21 +42,7 @@ function EntryView({ entry }: { entry: Entry }) {
   const styles = useStyles();
   switch (entry.type) {
     case 'prompt':
-      return (
-        <View style={styles.promptRow}>
-          {entry.files?.length ? <PromptFiles files={entry.files} /> : null}
-          {entry.text || entry.images ? (
-            <MessageMenu text={entry.text} label={entry.text || 'Images'}>
-              <View style={styles.prompt}>
-                {entry.text ? <Text style={styles.promptText}>{entry.text}</Text> : null}
-                {entry.images ? (
-                  <Text style={styles.images}>{entry.images === 1 ? '1 image' : `${entry.images} images`}</Text>
-                ) : null}
-              </View>
-            </MessageMenu>
-          ) : null}
-        </View>
-      );
+      return <PromptView prompt={entry} />;
     case 'reply':
       return <MarkdownView text={entry.text} />;
     case 'tool':
@@ -77,6 +66,35 @@ function EntryView({ entry }: { entry: Entry }) {
         </Text>
       );
   }
+}
+
+/** A prompt of the user's, as a bubble; while the agent has yet to take it (`waiting`), faded, with a clock. */
+function PromptView({ prompt, waiting }: { prompt: PromptEntry; waiting?: boolean }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  return (
+    <View style={styles.promptRow}>
+      <View style={[styles.promptParts, waiting ? styles.waiting : null]}>
+        {prompt.files?.length ? <PromptFiles files={prompt.files} /> : null}
+        {prompt.text || prompt.images ? (
+          <MessageMenu text={prompt.text} label={prompt.text || 'Images'}>
+            <View style={styles.prompt}>
+              {prompt.text ? <Text style={styles.promptText}>{prompt.text}</Text> : null}
+              {prompt.images ? (
+                <Text style={styles.images}>{prompt.images === 1 ? '1 image' : `${prompt.images} images`}</Text>
+              ) : null}
+            </View>
+          </MessageMenu>
+        ) : null}
+      </View>
+      {waiting ? (
+        <View style={styles.waitingNote} accessibilityLabel={WAITS_FOR_AGENT}>
+          <ClockIcon color={theme.secondary} />
+          <Text style={styles.waitingText}>{WAITS_FOR_AGENT}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 const NOTES = { compacted: 'Conversation compacted', interrupted: 'Interrupted', error: 'Error' } as const;
@@ -241,7 +259,11 @@ function toolColor(theme: Theme, state: ToolState): string {
 }
 
 const useStyles = makeStyles((theme) => ({
-  promptRow: { alignItems: 'flex-end', gap: space.s, paddingLeft: space.xxl + space.l },
+  promptRow: { alignItems: 'flex-end', gap: space.xs, paddingLeft: space.xxl + space.l },
+  promptParts: { alignItems: 'flex-end', gap: space.s },
+  waiting: { opacity: WAITING_OPACITY },
+  waitingNote: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  waitingText: { ...type.caption, color: theme.secondary },
   prompt: {
     flexShrink: 1,
     backgroundColor: theme.prompt,

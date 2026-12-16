@@ -13,7 +13,11 @@ export interface Conversation {
   entries: Entry[];
   /** Earlier entries were left out. */
   earlier: boolean;
+  /** Prompts sent that the agent has not taken yet, oldest first: each leaves as it shows among `entries`. */
+  waiting: Entry[];
 }
+
+const NO_ENTRIES: Entry[] = [];
 
 /**
  * `conversation` with `update` applied, as floon's
@@ -24,8 +28,12 @@ export interface Conversation {
  */
 export function applyConversation(conversation: Conversation | undefined, update: ConversationUpdate): Conversation {
   const { agent, session, earlier } = update;
+  // Every update has all that waits; the same, it stays the same list.
+  const sent = update.waiting ?? NO_ENTRIES;
+  const before = conversation?.waiting ?? NO_ENTRIES;
+  const waiting = sameEntries(before, sent) ? before : sent;
   if (update.full || !conversation) {
-    return { agent, session, earlier, entries: update.entries };
+    return { agent, session, earlier, entries: update.entries, waiting };
   }
   const entries = conversation.entries.slice();
   const index = new Map(entries.map((entry, at) => [entry.id, at]));
@@ -38,7 +46,12 @@ export function applyConversation(conversation: Conversation | undefined, update
       entries[at] = entry;
     }
   }
-  return { agent, session, earlier, entries };
+  return { agent, session, earlier, entries, waiting };
+}
+
+/** Whether `a` and `b` hold the same entries, as floon sends them. */
+function sameEntries(a: Entry[], b: Entry[]): boolean {
+  return a.length === b.length && a.every((entry, at) => JSON.stringify(entry) === JSON.stringify(b[at]));
 }
 
 /** An agent's product name, as floon shows it. */

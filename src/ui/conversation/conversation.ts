@@ -20,7 +20,25 @@ export interface TurnEndItem {
   text: string;
 }
 
-export type Item = Entry | ToolsItem | TurnEndItem;
+/** A prompt sent that the agent has not taken yet: it shows as the prompt it will be. */
+export interface WaitingItem {
+  type: 'waiting';
+  id: string;
+  prompt: PromptEntry;
+}
+
+export type PromptEntry = Extract<Entry, { type: 'prompt' }>;
+
+export type Item = Entry | ToolsItem | TurnEndItem | WaitingItem;
+
+/** The rows of the prompts `waiting`, those of `previous` kept where they did not change. */
+export function waitingItems(waiting: Entry[], previous: WaitingItem[] = []): WaitingItem[] {
+  return waiting.flatMap((prompt) => {
+    if (prompt.type !== 'prompt') return [];
+    const old = previous.find((item) => item.prompt === prompt);
+    return [old ?? { type: 'waiting', id: `waiting:${prompt.id}`, prompt }];
+  });
+}
 
 /**
  * The rows of `entries`. While the agent `working`, the last turn goes on,

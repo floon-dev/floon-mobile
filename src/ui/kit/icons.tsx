@@ -9,6 +9,7 @@ import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Clock from 'lucide-react-native/icons/clock';
 import Copy from 'lucide-react-native/icons/copy';
 import FileIconShape from 'lucide-react-native/icons/file';
 import Globe from 'lucide-react-native/icons/globe';
@@ -170,6 +171,11 @@ export function CrossIcon({ color, size = 14 }: Props) {
 /** Something was not allowed. */
 export function BanIcon({ color, size = 14 }: Props) {
   return <Ban color={color} size={size} strokeWidth={2.5} />;
+}
+
+/** Something waits its turn. */
+export function ClockIcon({ color, size = 12 }: Props) {
+  return <Clock color={color} size={size} strokeWidth={2.25} />;
 }
 
 /** A turning circle, turned on the UI thread: something under way. */
