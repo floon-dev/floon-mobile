@@ -1,19 +1,19 @@
-// One row of a conversation: the user's prompts as bubbles, faded with a
-// clock while the agent has yet to take them, the agent's replies as Markdown, its tool calls as quiet rows that open to their
-// output or the change they made, folded when several went well, and notes
-// in between. A turn the agent finished ends with buttons to copy or share
+// One row of a conversation: the user's prompts as bubbles, faded while the
+// agent has yet to take them, the agent's replies as Markdown, its tool calls
+// as quiet rows that open to their output or the change they made, folded
+// when several went well, and notes in between. A turn the agent finished ends with buttons to copy or share
 // what it replied; a long press on a prompt copies or shares it.
 
 import { useRecyclingState } from '@legendapp/list/react-native';
-import { memo } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { memo, type ReactNode, useEffect } from 'react';
+import { Pressable, Share, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { Entry, FileChange, ToolState } from '@/protocol';
 import { useCopy } from '@/ui/kit/copy';
-import { CheckIcon, ClockIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
+import { CheckIcon, CopyIcon, ShareIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type Theme, type, useTheme, WAITING_OPACITY } from '@/ui/kit/theme';
-import { WAITS_FOR_AGENT } from '@/ui/words';
 
 import { type Item, type PromptEntry, type ToolsItem } from './conversation';
 import { totals } from './diff';
@@ -31,8 +31,11 @@ export const ItemView = memo(function ItemView({ item }: { item: Item }) {
       return <ToolsView tools={item.tools} />;
     case 'turn-end':
       return <TurnEnd text={item.text} />;
+    // A prompt as it waits and once taken: the same view, which only fades in.
     case 'waiting':
-      return <PromptView prompt={item.prompt} waiting />;
+      return <PromptView row={item.id} prompt={item.prompt} waiting />;
+    case 'prompt':
+      return <PromptView row={item.id} prompt={item} />;
     default:
       return <EntryView entry={item} />;
   }
@@ -41,8 +44,6 @@ export const ItemView = memo(function ItemView({ item }: { item: Item }) {
 function EntryView({ entry }: { entry: Entry }) {
   const styles = useStyles();
   switch (entry.type) {
-    case 'prompt':
-      return <PromptView prompt={entry} />;
     case 'reply':
       return <MarkdownView text={entry.text} />;
     case 'tool':
@@ -68,33 +69,41 @@ function EntryView({ entry }: { entry: Entry }) {
   }
 }
 
-/** A prompt of the user's, as a bubble; while the agent has yet to take it (`waiting`), faded, with a clock. */
-function PromptView({ prompt, waiting }: { prompt: PromptEntry; waiting?: boolean }) {
+/** How long a prompt the agent took takes to stop being faded. */
+const TAKEN_FADE = 200;
+
+/**
+ * A prompt of the user's, as a bubble; while the agent has yet to take it
+ * (`waiting`), faded. `row` names it in the list, waiting and once taken.
+ */
+function PromptView({ row, prompt, waiting = false }: { row: string; prompt: PromptEntry; waiting?: boolean }) {
   const styles = useStyles();
-  const theme = useTheme();
   return (
-    <View style={styles.promptRow}>
-      <View style={[styles.promptParts, waiting ? styles.waiting : null]}>
-        {prompt.files?.length ? <PromptFiles files={prompt.files} /> : null}
-        {prompt.text || prompt.images ? (
-          <MessageMenu text={prompt.text} label={prompt.text || 'Images'}>
-            <View style={styles.prompt}>
-              {prompt.text ? <Text style={styles.promptText}>{prompt.text}</Text> : null}
-              {prompt.images ? (
-                <Text style={styles.images}>{prompt.images === 1 ? '1 image' : `${prompt.images} images`}</Text>
-              ) : null}
-            </View>
-          </MessageMenu>
-        ) : null}
-      </View>
-      {waiting ? (
-        <View style={styles.waitingNote} accessibilityLabel={WAITS_FOR_AGENT}>
-          <ClockIcon color={theme.secondary} />
-          <Text style={styles.waitingText}>{WAITS_FOR_AGENT}</Text>
-        </View>
+    // A row that shows another prompt now starts as that one is.
+    <Faded key={row} faded={waiting} style={styles.promptRow}>
+      {prompt.files?.length ? <PromptFiles files={prompt.files} /> : null}
+      {prompt.text || prompt.images ? (
+        <MessageMenu text={prompt.text} label={prompt.text || 'Images'}>
+          <View style={styles.prompt}>
+            {prompt.text ? <Text style={styles.promptText}>{prompt.text}</Text> : null}
+            {prompt.images ? (
+              <Text style={styles.images}>{prompt.images === 1 ? '1 image' : `${prompt.images} images`}</Text>
+            ) : null}
+          </View>
+        </MessageMenu>
       ) : null}
-    </View>
+    </Faded>
   );
+}
+
+/** Faded while `faded`, and fading in, on the UI thread, once it is not. */
+function Faded({ faded, style, children }: { faded: boolean; style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const opacity = useSharedValue(faded ? WAITING_OPACITY : 1);
+  useEffect(() => {
+    opacity.value = withTiming(faded ? WAITING_OPACITY : 1, { duration: TAKEN_FADE });
+  }, [faded, opacity]);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return <Animated.View style={[style, fade]}>{children}</Animated.View>;
 }
 
 const NOTES = { compacted: 'Conversation compacted', interrupted: 'Interrupted', error: 'Error' } as const;
@@ -259,11 +268,7 @@ function toolColor(theme: Theme, state: ToolState): string {
 }
 
 const useStyles = makeStyles((theme) => ({
-  promptRow: { alignItems: 'flex-end', gap: space.xs, paddingLeft: space.xxl + space.l },
-  promptParts: { alignItems: 'flex-end', gap: space.s },
-  waiting: { opacity: WAITING_OPACITY },
-  waitingNote: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  waitingText: { ...type.caption, color: theme.secondary },
+  promptRow: { alignItems: 'flex-end', gap: space.s, paddingLeft: space.xxl + space.l },
   prompt: {
     flexShrink: 1,
     backgroundColor: theme.prompt,

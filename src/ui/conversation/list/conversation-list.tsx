@@ -26,7 +26,7 @@ import { CloseKeyboard, useListKeyboard } from './keyboard';
 import { useLatest } from './latest';
 import { useMoving } from './moving';
 import { EarlierHeader, EdgeFade, JUMP_AREA, JumpToLatest, Working } from './parts';
-import { type Row, spaceBefore, useParsedAhead, useRows, useSteadyEntries } from './rows';
+import { type Row, spaceBefore, useParsedAhead, useRows, useShownWorking, useSteadyEntries } from './rows';
 import { useSentPrompt } from './sent-prompt';
 
 interface Props {
@@ -51,8 +51,9 @@ export function ConversationList({ machine, pane, conversation, working, sent, b
     useListKeyboard(list);
   const moving = useMoving();
   const entries = useSteadyEntries(conversation.entries, moving.moving);
-  const items = useRows(entries, working, conversation.waiting);
-  useParsedAhead(conversation.entries, working);
+  const shownWorking = useShownWorking(working, conversation.entries);
+  const items = useRows(entries, shownWorking, conversation.waiting);
+  useParsedAhead(conversation.entries, shownWorking);
   const earlier = useEarlier(machine, pane, conversation);
   // The list holds still, rather than following its end, from when a prompt
   // is sent or a row opens until the user scrolls or goes to the latest.
@@ -86,6 +87,8 @@ export function ConversationList({ machine, pane, conversation, working, sent, b
               getItemType={typeOf}
               renderItem={renderRow}
               recycleItems
+              // A row shows once it is measured, never first where it was reckoned to be.
+              experimental_hideItemsUntilMeasured
               contentContainerStyle={styles.rows}
               contentInsetEndAdjustment={contentInsetEndAdjustment}
               freeze={freeze}
@@ -136,8 +139,9 @@ function keyOf(row: Row): string {
   return row.id;
 }
 
+/** A prompt waiting is drawn as the prompt it becomes, in the same kind of row. */
 function typeOf(row: Row): Row['type'] {
-  return row.type;
+  return row.type === 'waiting' ? 'prompt' : row.type;
 }
 
 /** A row with the space above it; one that cannot be drawn, say of Markdown the app does not expect, takes only itself down. */
@@ -146,7 +150,7 @@ function renderRow({ item, index, data }: LegendListRenderItemProps<Row>) {
     <Contained of={item}>
       <RowKey value={item.id}>
         <View style={{ paddingTop: spaceBefore(data[index - 1], item) }}>
-          {item.type === 'working' ? <Working /> : <ItemView item={item} />}
+          {item.type === 'working' ? <Working waits={item.waits} /> : <ItemView item={item} />}
         </View>
       </RowKey>
     </Contained>

@@ -1,29 +1,25 @@
 // What the conversation list shows: its rows, kept identical while they do
-// not change, "Working…" under them while the agent works and the prompts
-// sent that it has yet to take under that, the space before each, and long
-// replies parsed before they are scrolled to.
+// not change, "Working…" under them while the agent works, the prompts sent
+// that it has yet to take, the space before each, and long replies parsed
+// before they are scrolled to.
 
 import { useEffect, useMemo, useState } from 'react';
 
 import type { Entry } from '@/protocol';
 import { space } from '@/ui/kit/theme';
 
-import { conversationItems, type Item, type WaitingItem, waitingItems } from '../conversation';
+import {
+  conversationItems,
+  type Item,
+  type Row,
+  takenRows,
+  type WaitingItem,
+  waitingItems,
+  withStatus,
+} from '../conversation';
 import { parseAhead } from '../markdown-view';
 
-/**
- * "Working…" under the last row while the agent works. A row, not the list's
- * footer: the room under a sent prompt is reckoned from the rows after it, and
- * stays right when this one goes. Named after the row it follows: rows that
- * come above it are new to the list, which keeps what the user reads in place
- * rather than this.
- */
-export interface WorkingRow {
-  type: 'working';
-  id: `working:${string}`;
-}
-
-export type Row = Item | WorkingRow;
+export type { Row } from '../conversation';
 
 /**
  * The entries to show: those read before the first shown wait while the
@@ -38,9 +34,38 @@ export function useSteadyEntries(entries: Entry[], moving: boolean): Entry[] {
 }
 
 /**
+ * How long "Working…" stays once floon says the agent stopped, for what it
+ * wrote last: that can come a moment later, and the line goes as it shows
+ * rather than leaving a gap first.
+ */
+const WORKING_LINGERS = 1000;
+
+/**
+ * Whether the agent is shown working: while it does, and once it stopped
+ * before it replied, till more of its `entries` come.
+ */
+export function useShownWorking(working: boolean, entries: Entry[]): boolean {
+  const [was, setWas] = useState({ working, stoppedAt: undefined as Entry[] | undefined });
+  if (was.working !== working) {
+    const replied = entries.at(-1)?.type === 'reply';
+    setWas({ working, stoppedAt: working || replied ? undefined : entries });
+  }
+  const { stoppedAt } = was;
+  const lingers = stoppedAt !== undefined && stoppedAt === entries;
+  useEffect(() => {
+    if (!lingers) return;
+    const done = setTimeout(() => setWas((now) => ({ ...now, stoppedAt: undefined })), WORKING_LINGERS);
+    return () => clearTimeout(done);
+  }, [lingers]);
+  return working || lingers;
+}
+
+/**
  * The rows of a conversation, and of the prompts `waiting` for the agent
  * after them. Those that did not change stay identical, so that they do
- * not draw again: worked out again only when it changes.
+ * not draw again: worked out again only when it changes. A prompt the agent
+ * takes is the row it was while it waited, in the same place: it only stops
+ * being faded.
  */
 export function useRows(entries: Entry[], working: boolean, waiting: Entry[]): Row[] {
   const [last, setLast] = useState(() => ({ entries, working, items: conversationItems(entries, working) }));
@@ -51,10 +76,33 @@ export function useRows(entries: Entry[], working: boolean, waiting: Entry[]): R
   const waitingChanged = lastWaiting.waiting !== waiting;
   const sent: WaitingItem[] = waitingChanged ? waitingItems(waiting, lastWaiting.items) : lastWaiting.items;
   if (waitingChanged) setLastWaiting({ waiting, items: sent });
+  // The rows of the prompts taken, by their entries' ids.
+  const [taken, setTaken] = useState<ReadonlyMap<string, string>>(new Map());
+  if (waitingChanged && changed) {
+    const more = takenRows(last.entries, entries, lastWaiting.items, sent);
+    if (more.size > 0) setTaken(new Map([...taken, ...more]));
+  }
+  const [named] = useState(() => new WeakMap<Entry, Entry>());
   return useMemo(() => {
-    const rows: Row[] = working ? [...items, { type: 'working', id: `working:${items.at(-1)?.id ?? ''}` }] : items;
-    return sent.length > 0 ? [...rows, ...sent] : rows;
-  }, [items, working, sent]);
+    const shown = taken.size === 0 ? items : items.map((item) => (isEntry(item) ? renamed(item, taken, named) : item));
+    return withStatus(shown, working, sent);
+  }, [items, working, sent, taken, named]);
+}
+
+function isEntry(item: Item): item is Entry {
+  return item.type !== 'tools' && item.type !== 'turn-end' && item.type !== 'waiting';
+}
+
+/** `entry` under the id of the row it was while it waited, the same object while it is the same. */
+function renamed(entry: Entry, taken: ReadonlyMap<string, string>, named: WeakMap<Entry, Entry>): Entry {
+  const id = taken.get(entry.id);
+  if (id === undefined) return entry;
+  let copy = named.get(entry);
+  if (!copy) {
+    copy = { ...entry, id };
+    named.set(entry, copy);
+  }
+  return copy;
 }
 
 /**

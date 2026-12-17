@@ -8,9 +8,10 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { StatusDot } from '@/ui/agents/status-dot';
 import { Button } from '@/ui/kit/button';
-import { ArrowDownIcon } from '@/ui/kit/icons';
+import { ArrowDownIcon, ClockIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { space, type, useTheme } from '@/ui/kit/theme';
+import { WAITS_FOR_AGENT } from '@/ui/words';
 
 import type { EarlierEntries } from './earlier';
 
@@ -40,15 +41,26 @@ export function EarlierHeader({ earlier }: { earlier: EarlierEntries }) {
 }
 
 /** Under the last row while the agent works. */
-export function Working() {
+/**
+ * Under the last row: the agent works, or the prompts sent wait for it to take
+ * them (`waits`). Both as tall, the text in the same place: one turns into the
+ * other without moving what is around it.
+ */
+export function Working({ waits }: { waits?: boolean }) {
   const styles = useStyles();
+  const theme = useTheme();
   return (
-    <View style={styles.working}>
-      <StatusDot status="working" size={8} />
-      <Text style={styles.workingText}>Working…</Text>
+    <View style={styles.working} accessibilityLabel={waits ? WAITS_FOR_AGENT : 'Working…'}>
+      <View style={styles.workingIcon}>
+        {waits ? <ClockIcon color={theme.secondary} size={WORKING_ICON} /> : <StatusDot status="working" size={8} />}
+      </View>
+      <Text style={styles.workingText}>{waits ? WAITS_FOR_AGENT : 'Working…'}</Text>
     </View>
   );
 }
+
+/** How wide the icon before "Working…" is, the clock as the dot: the text starts at the same place. */
+const WORKING_ICON = 12;
 
 /** The conversation fades out under the header and the composer instead of ending at a line. */
 export function EdgeFade({ edge }: { edge: 'top' | 'bottom' }) {
@@ -112,6 +124,7 @@ const useStyles = makeStyles((theme) => ({
   note: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
   earlier: { alignItems: 'center', paddingBottom: space.l },
   working: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  workingIcon: { width: WORKING_ICON, height: WORKING_ICON, alignItems: 'center', justifyContent: 'center' },
   workingText: { ...type.footnote, color: theme.secondary },
   fade: { position: 'absolute', left: 0, right: 0, height: space.l },
   fadeTop: { top: 0 },

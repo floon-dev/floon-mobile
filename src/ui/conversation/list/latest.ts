@@ -3,7 +3,7 @@
 // worked out on every scroll.
 
 import type { LegendListRef } from '@legendapp/list/react-native';
-import { type RefObject, useCallback, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 export interface Latest {
   /** The list is scrolled away from its end. */
@@ -14,16 +14,34 @@ export interface Latest {
   placed: () => void;
 }
 
+/**
+ * How long the list is away from its end before it counts as away: while
+ * rows come and are measured at the end, it may be for a moment.
+ */
+const AWAY_SETTLES = 250;
+
 /** `last` is the key of the list's last row. */
 export function useLatest(list: RefObject<LegendListRef | null>, last: string | undefined): Latest {
   const [end] = useState(() => listEnd(list));
   // Until the list has scrolled to its end, where it opens, it is not there yet but not away either.
   const [isPlaced, setPlaced] = useState(false);
   const placed = useCallback(() => setPlaced(true), []);
-  const away = useSyncExternalStore(end.subscribe, end.away) && isPlaced;
+  const away = useSettled(useSyncExternalStore(end.subscribe, end.away) && isPlaced);
   const [seen, setSeen] = useState(last);
   if (!away && seen !== last) setSeen(last);
   return { away, fresh: away && last !== seen, placed };
+}
+
+/** `away`, once it has been for a moment; not away at once. */
+function useSettled(away: boolean): boolean {
+  const [settled, setSettled] = useState(away);
+  if (!away && settled) setSettled(false);
+  useEffect(() => {
+    if (!away) return;
+    const after = setTimeout(() => setSettled(true), AWAY_SETTLES);
+    return () => clearTimeout(after);
+  }, [away]);
+  return settled;
 }
 
 /**

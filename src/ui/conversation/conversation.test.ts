@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { applyConversation, type ConversationUpdate, type Entry } from '@/protocol';
 
-import { conversationItems, type ToolEntry, waitingItems } from './conversation';
+import { conversationItems, takenRows, type ToolEntry, waitingItems, withStatus } from './conversation';
 
 const prompt = (id: string): Entry => ({ id, type: 'prompt', text: id });
 const reply = (id: string, text = id): Entry => ({ id, type: 'reply', text });
@@ -91,4 +91,41 @@ test('a prompt waiting is a row of its own, kept while it waits', () => {
     ['waiting:w1'],
   );
   assert.equal(waitingItems(waiting, items)[0], items[0]);
+});
+
+test('a prompt waiting is told apart from one sent before it under the same id', () => {
+  const first = waitingItems([{ ...prompt('waiting-1'), at: 1 }]);
+  const again = waitingItems([{ ...prompt('waiting-1'), at: 2 }]);
+  assert.notEqual(first[0].id, again[0].id);
+});
+
+test('a prompt the agent took is the row it was while it waited', () => {
+  const waited = waitingItems([prompt('w1')]);
+  const before = [prompt('p1'), reply('r1')];
+  const after = [...before, prompt('p2')];
+  assert.deepEqual([...takenRows(before, after, waited, [])], [['p2', 'waiting:w1']]);
+  // Still waiting, or gone without showing: no row is taken over.
+  assert.equal(takenRows(before, after, waited, waited).size, 0);
+  assert.equal(takenRows(before, before, waited, []).size, 0);
+});
+
+test('the line under a prompt that waits is the one under it once taken', () => {
+  const sent = waitingItems([prompt('w1')]);
+  const ended = conversationItems([prompt('p1'), reply('r1')], false);
+  // The agent at rest, or starting on the prompt: it waits, under it.
+  for (const working of [false, true]) {
+    assert.deepEqual(
+      withStatus(ended, working, sent).map((row) => row.id),
+      ['p1', 'r1', 'turn-end:r1', 'waiting:w1', 'working:waiting:w1'],
+    );
+  }
+  // Taken under its row's id, the agent works: the same line.
+  const taken = [...ended, { ...prompt('p2'), id: 'waiting:w1' }];
+  assert.deepEqual(withStatus(taken, true, []).at(-1)?.id, 'working:waiting:w1');
+  // A turn that goes on works above it.
+  const going = conversationItems([prompt('p1'), reply('r1')], true);
+  assert.deepEqual(
+    withStatus(going, true, sent).map((row) => row.id),
+    ['p1', 'r1', 'working:r1', 'waiting:w1', 'working:waiting:w1'],
+  );
 });
