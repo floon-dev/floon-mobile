@@ -104,6 +104,8 @@ export class Connection {
   private nextRequest = 1;
   /** How many screens watch each pane's conversation. */
   private readonly watched = new Map<PaneId, number>();
+  /** The panes floon was last told to send the conversations of, since it said hello. */
+  private toldWatched: string | undefined;
   /** Requests waiting for their answers, by id. */
   private readonly asked = new Map<number, Asked>();
   /** How many screens show the saved sessions. */
@@ -290,6 +292,7 @@ export class Connection {
     const { name: client, version } = this.client;
     // The saved sessions only once asked for: floons before revision 2 send them always.
     this.link.send({ hello: { protocol: PROTOCOL_VERSION, client, version, sessions_on_request: true } });
+    this.toldWatched = undefined;
     if (this.watched.size > 0) this.sendWatched();
   }
 
@@ -382,8 +385,21 @@ export class Connection {
     this.link.send({ notifications: { away, ...(push ? { push } : {}) } });
   }
 
+  /**
+   * Tells floon the conversations watched, if they changed. A shared
+   * session waiting for its agent is left out: floon refuses to send it,
+   * and the whole request with it, and forgets it was watched; it is asked
+   * for again once its agent runs.
+   */
   private sendWatched() {
-    this.request({ type: 'watch_conversations', panes: [...this.watched.keys()] });
+    const waiting = new Set(
+      (this.state().shared ?? []).flatMap((session) => (session.waiting_for_agent ? [session.pane] : [])),
+    );
+    const panes = [...this.watched.keys()].filter((pane) => !waiting.has(pane));
+    const told = JSON.stringify(panes);
+    if (told === this.toldWatched) return;
+    this.toldWatched = told;
+    this.request({ type: 'watch_conversations', panes });
   }
 
   private receive(message: ServerMessage) {
@@ -399,6 +415,8 @@ export class Connection {
       if (this.sessionsWatched > 0) this.sendSessionsWatched();
       this.sendNotifications();
     }
+    // A shared session's agent left or came back: what is watched follows.
+    if ('event' in message && message.event.type === 'shared' && this.watched.size > 0) this.sendWatched();
     const state = this.state();
     for (const asked of [...this.asked.values()]) asked.hear(message, state);
   }

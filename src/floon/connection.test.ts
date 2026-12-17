@@ -205,3 +205,42 @@ test('earlier entries asked for arrive in the state, and the request ends with t
     ['a', 'b'],
   );
 });
+
+test("a shared session's conversation is watched only while its agent runs, and again once it does", () => {
+  const it = connected();
+  it.state('open');
+  it.receive({ welcome: { protocol: PROTOCOL_VERSION, revision: 13, floon: '0.1.25' } } as ServerMessage);
+  const watching = () =>
+    it.requests().flatMap((each) => (each.command.type === 'watch_conversations' ? [each.command.panes] : []));
+  const session = (waiting: boolean) =>
+    ({
+      event: {
+        type: 'shared',
+        sessions: [
+          {
+            pane: 'p1',
+            label: 'a',
+            project: 'web',
+            color: 'blue',
+            status: 'ready',
+            guests: [],
+            writes: false,
+            asked: false,
+            ...(waiting ? { waiting_for_agent: true } : {}),
+          },
+        ],
+      },
+    }) as unknown as ServerMessage;
+  it.receive(session(false));
+  const stop = it.connection.watchConversation('p1');
+  assert.deepEqual(watching(), [['p1']]);
+  // Its agent left, as while the owner's floon starts again: floon would refuse it.
+  it.receive(session(true));
+  assert.deepEqual(watching(), [['p1'], []]);
+  it.receive(session(true));
+  assert.deepEqual(watching(), [['p1'], []], 'told once');
+  it.receive(session(false));
+  assert.deepEqual(watching(), [['p1'], [], ['p1']]);
+  stop();
+  assert.deepEqual(watching(), [['p1'], [], ['p1'], []]);
+});

@@ -16,6 +16,9 @@ export const STATUS_WORDS: Record<Status, string> = {
 /** Under a prompt sent that the agent has not taken yet: it does after its turn or its step. */
 export const WAITS_FOR_AGENT = 'Waits for the agent';
 
+/** A session shared with the user while no agent runs in it, as while the owner's floon starts again. */
+export const WAITING_FOR_AGENT = 'Waiting for the agent';
+
 /**
  * How an agent is doing, in a word or two. One the user reads along in
  * (`answers` false) waits for an answer from someone else, not from them.

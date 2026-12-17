@@ -2820,6 +2820,13 @@ export interface SharedSession {
   project: string;
   status: Status;
   /**
+   * No agent runs in it now, e.g. while the owner's floon starts and
+   * resumes it: nothing of it reaches the receiver, neither its screen
+   * nor its conversation, and nothing they send reaches it, until one
+   * runs again. Added in revision 13.
+   */
+  waiting_for_agent?: boolean;
+  /**
    * The project's web app, while the owner shares it and it is on.
    */
   web_app?: SharedWebApp | null;
@@ -3110,4 +3117,4 @@ export interface SystemTime1 {
 /** The protocol version this app speaks: floon's `PROTOCOL_VERSION`. */
 export const PROTOCOL_VERSION = 2;
 /** The additions to it this app knows: floon's `PROTOCOL_REVISION`. */
-export const PROTOCOL_REVISION = 12;
+export const PROTOCOL_REVISION = 13;

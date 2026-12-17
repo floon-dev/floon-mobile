@@ -36,6 +36,7 @@ import { attempt } from '@/ui/kit/tell';
 import { space, type } from '@/ui/kit/theme';
 import { ViewSwitch } from '@/ui/preview/view-switch';
 import { WebApp } from '@/ui/preview/web-app';
+import { AgentAway } from '@/ui/sharing/agent-away';
 import { GuestBar } from '@/ui/sharing/guest-bar';
 import { PeopleButton } from '@/ui/sharing/people-button';
 import { PeopleSheet } from '@/ui/sharing/people-sheet';
@@ -94,11 +95,19 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const ended = useEnded(machine, pane);
   const [people, setPeople] = useState(false);
   const reads = guest && !session?.writes;
+  // No agent runs in the session shared with the user now: floon sends
+  // nothing of it and takes nothing for it, till one runs again.
+  const away = guest && !!session?.waiting_for_agent;
   const writer = session?.guests.find((each) => each.writes && !each.you)?.name;
   // The question and the composer: under the conversation, they float over
   // its end and rise with the keyboard; on their own, the screen makes room.
   // A guest who reads sees what the agent asks in the conversation only.
-  const below = (
+  const below = away ? (
+    // Asking to write is theirs, not the agent's: it still goes.
+    reads ? (
+      <GuestBar machine={machine} pane={pane} asked={session?.asked ?? false} writer={writer} />
+    ) : null
+  ) : (
     <>
       {question && agent?.answers ? (
         <View style={styles.question}>
@@ -147,9 +156,10 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         session ? (
           <PeopleButton people={session.guests.length} onPress={() => setPeople(true)} />
         ) : null
-      ) : (
+      ) : agent ? (
+        // Only an agent's session is shared.
         <OwnerPeopleButton machine={machine} pane={pane} onPress={() => setPeople(true)} />
-      )}
+      ) : null}
       {webApp ? <ViewSwitch web={web} onPress={() => setWeb((shown) => !shown)} /> : null}
     </View>
   );
@@ -164,7 +174,8 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           headerTitle: () => (
             <View style={styles.title}>
               <Text style={styles.titleText} numberOfLines={1}>
-                {agent?.label ?? 'Agent'}
+                {/* Waiting for its agent, a session shared with the user still has its name. */}
+                {agent?.label ?? session?.label ?? 'Agent'}
               </Text>
               {agent ? (
                 <View style={styles.subtitle}>
@@ -192,7 +203,12 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
         importantForAccessibility={web ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={web}
       >
-        {conversation && !waiting ? (
+        {away ? (
+          <View style={styles.screen}>
+            <AgentAway owner={machineName ?? 'their machine'} />
+            {below}
+          </View>
+        ) : conversation && !waiting ? (
           <ConversationList
             machine={machine}
             pane={pane}
