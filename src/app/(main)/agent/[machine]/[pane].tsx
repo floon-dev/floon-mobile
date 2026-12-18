@@ -44,6 +44,10 @@ import { SessionEnded } from '@/ui/sharing/session-ended';
 import { SessionSheet } from '@/ui/sharing/session-sheet';
 import { statusSentence, statusWords } from '@/ui/words';
 
+/** The widest the title of the header gets, however wide the screen. */
+const TITLE_WIDTH = 260;
+/** What the header keeps between its title and its sides. */
+const TITLE_MARGIN = 16;
 /** The share of the screen a question's answers may take; they scroll beyond, and the conversation stays in sight. */
 const ANSWERS_SHARE = 0.4;
 
@@ -68,7 +72,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const limits = useAttachmentLimits(machine);
   const question = agent?.activity.question;
   const machineName = useMachineName(machine);
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const working = agent?.status === 'working';
   const busy = working || agent?.status === 'needs_input';
   // The screen starts below the header, and the composer keeps clear of
@@ -94,6 +98,10 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const session = useSharedSession(machine, pane);
   const ended = useEnded(machine, pane);
   const [people, setPeople] = useState(false);
+  // The header centres the title between its sides, and keeps it clear
+  // only of one button on the right: a long name stops short of them all.
+  const [buttonsWidth, setButtonsWidth] = useState(0);
+  const titleWidth = Math.min(TITLE_WIDTH, width - 2 * (buttonsWidth + Math.max(left, right) + TITLE_MARGIN));
   const reads = guest && !session?.writes;
   // No agent runs in the session shared with the user now: floon sends
   // nothing of it and takes nothing for it, till one runs again.
@@ -151,7 +159,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
     );
   }
   const headerButtons = (
-    <View style={styles.headerButtons}>
+    <View style={styles.headerButtons} onLayout={(event) => setButtonsWidth(event.nativeEvent.layout.width)}>
       {guest ? (
         session ? (
           <PeopleButton people={session.guests.length} onPress={() => setPeople(true)} />
@@ -172,7 +180,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
           swipeEnabled: !web,
           headerRight: () => headerButtons,
           headerTitle: () => (
-            <View style={styles.title}>
+            <View style={[styles.title, { maxWidth: titleWidth }]}>
               <Text style={styles.titleText} numberOfLines={1}>
                 {/* Waiting for its agent, a session shared with the user still has its name. */}
                 {agent?.label ?? session?.label ?? 'Agent'}
@@ -297,7 +305,7 @@ const useStyles = makeStyles((theme) => ({
   empty: { ...type.footnote, color: theme.secondary, textAlign: 'center', paddingBottom: space.m },
   emptyTitle: { ...type.title, color: theme.text, textAlign: 'center', paddingBottom: space.xs },
   question: { backgroundColor: theme.background, paddingHorizontal: space.m, paddingBottom: space.s },
-  title: { alignItems: 'center', maxWidth: 260 },
+  title: { alignItems: 'center' },
   titleText: { ...type.title, color: theme.text },
   subtitle: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 1 },
   subtitleText: { ...type.caption, color: theme.secondary },

@@ -1,7 +1,8 @@
 // The files chosen to go with the next prompt: picked within floon's
-// limits, taken away one by one, and made ready to send.
+// limits, taken away one by one, and made ready to send. Kept for their
+// agent, as what is written is, while another conversation shows.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
 import {
@@ -15,6 +16,8 @@ import {
   tooLarge,
   tooMuchTogether,
 } from '@/phone/attachments';
+import type { AgentAddress } from '@/phone/last-agent';
+import { filesUnsentTo, keepUnsentFiles } from '@/phone/unsent';
 import type { Attachment, AttachmentLimits } from '@/protocol';
 import { tell } from '@/ui/kit/tell';
 
@@ -23,8 +26,10 @@ import type { Source } from './attach-sheet';
 /** How long a sheet takes to close on iOS, which opens no picker until it has. */
 const SHEET_CLOSES_WITHIN = 350;
 
-export function useDrafts(limits: AttachmentLimits | undefined) {
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+export function useDrafts(to: AgentAddress, limits: AttachmentLimits | undefined) {
+  const [drafts, setDrafts] = useState<Draft[]>(() => filesUnsentTo(to));
+  const { machine, pane } = to;
+  useEffect(() => keepUnsentFiles({ machine, pane }, drafts), [machine, pane, drafts]);
 
   /** Picks files from `source`, as many as still fit; says what does not. */
   const pick = async (source: Source) => {

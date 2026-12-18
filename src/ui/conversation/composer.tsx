@@ -43,13 +43,13 @@ interface Props {
 export function Composer({ to, working, noAgent, limits, onSend, onStop }: Props) {
   const styles = useStyles();
   const theme = useTheme();
-  // What was written and not sent comes back when the conversation opens again.
+  // What was written and not sent, and its files, come back when the conversation opens again.
   const [text, setShown] = useState(() => unsentTo(to));
   const setText = (written: string) => {
     setShown(written);
     keepUnsent(to, written);
   };
-  const files = useDrafts(limits);
+  const files = useDrafts(to, limits);
   const { drafts } = files;
   const [sheet, setSheet] = useState(false);
   const [sending, setSending] = useState(false);
