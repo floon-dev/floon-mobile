@@ -1,0 +1,36 @@
+diff --git a/node_modules/@legendapp/list/react-native.js b/node_modules/@legendapp/list/react-native.js
+index af10db7..85b5988 100644
+--- a/node_modules/@legendapp/list/react-native.js
++++ b/node_modules/@legendapp/list/react-native.js
+@@ -611,7 +611,12 @@ function getRawContentLength(ctx) {
+ function getAlignItemsAtEndPadding(ctx) {
+   const { state } = ctx;
+   const shouldPad = !!state.props.alignItemsAtEndPaddingEnabled && !state.props.horizontal && state.props.data.length > 0 && state.scrollLength > 0;
+-  return shouldPad ? Math.max(0, state.scrollLength - getRawContentLength(ctx) - getContentInsetTop(ctx) - getContentInsetEnd(ctx)) : 0;
++  if (!shouldPad) return 0;
++  const padding = Math.max(0, state.scrollLength - getRawContentLength(ctx) - getContentInsetTop(ctx) - getContentInsetEnd(ctx));
++  // Rows are laid out on whole pixels: moved by a fraction, one may measure
++  // a pixel taller or shorter, which would move it back, for ever.
++  const previous = peek$(ctx, "alignItemsAtEndPadding") || 0;
++  return padding > previous && padding - previous < 1 ? previous : padding;
+ }
+ function updateContentMetricsState(ctx) {
+   var _a4;
+diff --git a/node_modules/@legendapp/list/react-native.mjs b/node_modules/@legendapp/list/react-native.mjs
+index f662b79..8bff7f8 100644
+--- a/node_modules/@legendapp/list/react-native.mjs
++++ b/node_modules/@legendapp/list/react-native.mjs
+@@ -590,7 +590,12 @@ function getRawContentLength(ctx) {
+ function getAlignItemsAtEndPadding(ctx) {
+   const { state } = ctx;
+   const shouldPad = !!state.props.alignItemsAtEndPaddingEnabled && !state.props.horizontal && state.props.data.length > 0 && state.scrollLength > 0;
+-  return shouldPad ? Math.max(0, state.scrollLength - getRawContentLength(ctx) - getContentInsetTop(ctx) - getContentInsetEnd(ctx)) : 0;
++  if (!shouldPad) return 0;
++  const padding = Math.max(0, state.scrollLength - getRawContentLength(ctx) - getContentInsetTop(ctx) - getContentInsetEnd(ctx));
++  // Rows are laid out on whole pixels: moved by a fraction, one may measure
++  // a pixel taller or shorter, which would move it back, for ever.
++  const previous = peek$(ctx, "alignItemsAtEndPadding") || 0;
++  return padding > previous && padding - previous < 1 ? previous : padding;
+ }
+ function updateContentMetricsState(ctx) {
+   var _a4;

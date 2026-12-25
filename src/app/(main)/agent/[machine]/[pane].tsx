@@ -18,6 +18,7 @@ import {
   useConversation,
   useEnded,
   useGuestMachine,
+  useMachineLink,
   useMachineName,
   useSharedPane,
   useSharedSession,
@@ -42,7 +43,7 @@ import { PeopleButton } from '@/ui/sharing/people-button';
 import { PeopleSheet } from '@/ui/sharing/people-sheet';
 import { SessionEnded } from '@/ui/sharing/session-ended';
 import { SessionSheet } from '@/ui/sharing/session-sheet';
-import { statusSentence, statusWords } from '@/ui/words';
+import { LINK_WORDS, statusSentence, statusWords } from '@/ui/words';
 
 /** The widest the title of the header gets, however wide the screen. */
 const TITLE_WIDTH = 260;
@@ -72,6 +73,8 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   const limits = useAttachmentLimits(machine);
   const question = agent?.activity.question;
   const machineName = useMachineName(machine);
+  const link = useMachineLink(machine);
+  const connected = link === 'open';
   const { width, height } = useWindowDimensions();
   const working = agent?.status === 'working';
   const busy = working || agent?.status === 'needs_input';
@@ -187,11 +190,12 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
               </Text>
               {agent ? (
                 <View style={styles.subtitle}>
-                  {/* Its status only when it is not just ready, as the lists say it. */}
-                  {busy ? <StatusDot status={agent.status} size={6} /> : null}
+                  {/* Its status only when it is not just ready, as the lists say it;
+                      not connected, nobody knows it. */}
+                  {connected && busy ? <StatusDot status={agent.status} size={6} /> : null}
                   <Text style={styles.subtitleText} numberOfLines={1}>
                     {[
-                      busy ? statusWords(agent.status, agent.answers) : '',
+                      connected ? (busy ? statusWords(agent.status, agent.answers) : '') : LINK_WORDS[link],
                       agent.project.name,
                       agentName(agent.activity.kind),
                     ]

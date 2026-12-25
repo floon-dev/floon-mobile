@@ -75,6 +75,11 @@ export function useMachineName(id: string): string | undefined {
   return useFloons(({ floons }) => floons[id]?.name);
 }
 
+/** How the app is connected to `machine`. */
+export function useMachineLink(machine: string): LinkState {
+  return useFloons(({ floons }) => floons[machine]?.state.link ?? 'offline');
+}
+
 /** What the app knows of `machine`, but its conversations, which change far more often. */
 function useFloonSources(machine: string) {
   return useFloons(
