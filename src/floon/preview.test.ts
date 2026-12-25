@@ -19,14 +19,13 @@ test('the project hosts and the computer go to floon', () => {
   assert.deepEqual(routedHosts({ address: 'http://shop.test' }).slice(0, 2), ['shop.test', 'localhost']);
 });
 
-test('a web app shows only where floon opens it and it is on', () => {
+test('a web app shows only while it is on', () => {
   const workspace: Workspace = {
     projects: [{ id: 'p', name: 'shop', root: '/', color: 'blue', tabs: [], preview: shop }],
   };
-  assert.equal(previewOf({ workspace, revision: 6 }, 'p'), shop);
-  assert.equal(previewOf({ workspace, revision: 5 }, 'p'), undefined);
+  assert.equal(previewOf({ workspace }, 'p'), shop);
   const off: Workspace = { projects: [{ ...workspace.projects[0]!, preview: { ...shop, enabled: false } }] };
-  assert.equal(previewOf({ workspace: off, revision: 6 }, 'p'), undefined);
+  assert.equal(previewOf({ workspace: off }, 'p'), undefined);
 });
 
 test('a refused origin, once allowed, is no longer offered', () => {

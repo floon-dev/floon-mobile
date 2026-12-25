@@ -2,7 +2,7 @@
 // installed there, and the sessions an agent saved, to continue. Pure, so
 // that it is tested in Node.
 
-import type { AgentKind, AgentSession, PaneId, Project, ProjectId } from '@/protocol';
+import { type AgentKind, type AgentSession, type PaneId, panesOf, type Project, type ProjectId } from '@/protocol';
 
 import type { FloonState } from './state';
 
@@ -53,25 +53,9 @@ export function paneWithSession(
   if (running) return running;
   for (const project of state.workspace?.projects ?? []) {
     for (const tab of project.tabs) {
-      for (const pane of tab.panes) if (pane.session?.agent === agent && pane.session.id === id) return pane.id;
+      for (const pane of panesOf(tab)) if (pane.session?.agent === agent && pane.session.id === id) return pane.id;
     }
   }
-  return undefined;
-}
-
-/** The panes of `project`. */
-export function panesOf(state: Pick<FloonState, 'workspace'>, project: ProjectId): Set<PaneId> {
-  const found = state.workspace?.projects.find((each) => each.id === project);
-  return new Set(found?.tabs.flatMap((tab) => tab.panes.map((pane) => pane.id)) ?? []);
-}
-
-/** A pane of `project` that is not among `before`: the one a launch opened. */
-export function newPane(
-  state: Pick<FloonState, 'workspace'>,
-  project: ProjectId,
-  before: Set<PaneId>,
-): PaneId | undefined {
-  for (const pane of panesOf(state, project)) if (!before.has(pane)) return pane;
   return undefined;
 }
 

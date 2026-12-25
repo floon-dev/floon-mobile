@@ -6,9 +6,6 @@ import type { PaneId, Preview, ProjectId, SharedWebApp } from '@/protocol';
 
 import type { FloonState } from './state';
 
-/** The revision of floon's protocol that carries web apps (`preview`, the tunnel). */
-export const OPENS_WEB_APPS = 6;
-
 /**
  * Hosts that are floon's computer whatever the project: they go to floon
  * too, which refuses what the project does not allow and says so, rather
@@ -16,9 +13,8 @@ export const OPENS_WEB_APPS = 6;
  */
 const LOCAL_HOSTS = ['localhost', '*.localhost', '127.0.0.1', '[::1]'];
 
-/** `project`'s web app on a floon that opens it, while it is on. */
-export function previewOf(state: Pick<FloonState, 'workspace' | 'revision'>, project: ProjectId): Preview | undefined {
-  if ((state.revision ?? 0) < OPENS_WEB_APPS) return undefined;
+/** `project`'s web app, while it is on. */
+export function previewOf(state: Pick<FloonState, 'workspace'>, project: ProjectId): Preview | undefined {
   const preview = state.workspace?.projects.find((each) => each.id === project)?.preview;
   return preview?.enabled ? preview : undefined;
 }

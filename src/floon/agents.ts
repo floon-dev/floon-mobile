@@ -2,7 +2,16 @@
 // workspace, what runs and floon's overview, in the order floon shows its
 // projects. On someone else's floon, the sessions shared with the user.
 
-import type { Activity, AgentActivity, PaneId, Project, ProjectColor, SharedSession, Status } from '@/protocol';
+import {
+  type Activity,
+  type AgentActivity,
+  type PaneId,
+  panesOf,
+  type Project,
+  type ProjectColor,
+  type SharedSession,
+  type Status,
+} from '@/protocol';
 
 import type { FloonState } from './state';
 
@@ -35,7 +44,7 @@ export function agentsOf(machine: string, state: AgentSources): Agent[] {
     .filter((project): project is Project => project !== undefined)
     .flatMap((project) =>
       project.tabs.flatMap((tab) =>
-        tab.panes.flatMap((pane): Agent[] => {
+        panesOf(tab).flatMap((pane): Agent[] => {
           const agent = activity.panes[pane.id]?.agent;
           const summary = overview.panes[pane.id];
           if (!agent || !summary) return [];

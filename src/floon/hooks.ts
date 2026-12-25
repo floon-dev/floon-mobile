@@ -9,7 +9,6 @@ import { type SavedFloon, savedFloons } from '@/phone/saved';
 import type { AgentKind, AttachmentLimits, Conversation, PaneId, ProjectId, SharedSession, Unshare } from '@/protocol';
 
 import type { Agent } from './agents';
-import { READS_EARLIER, READS_IMAGES, SHARES } from './connection';
 import { connection } from './connections';
 import { type KeptFile, keptFile, toolImage, type ToolImageAddress } from './kept-files';
 import { previewOf, refusedOrigins, routedHosts, sharedWebAppOf } from './preview';
@@ -121,16 +120,6 @@ export function useAgent(machine: string, pane: PaneId): Agent | undefined {
 export function useConversation(machine: string, pane: PaneId): Conversation | null | undefined {
   useEffect(() => connection(machine)?.watchConversation(pane), [machine, pane]);
   return useFloons(({ floons }) => floons[machine]?.state.conversations[pane]);
-}
-
-/** Whether `machine` reads a conversation's earlier entries for the app, a page at a time. */
-export function useReadsEarlier(machine: string): boolean {
-  return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_EARLIER);
-}
-
-/** Whether `machine`'s floon sends the images tools returned. */
-export function useReadsImages(machine: string): boolean {
-  return useFloons(({ floons }) => (floons[machine]?.state.revision ?? 0) >= READS_IMAGES);
 }
 
 /** A web app as the browser opens it: the project the tunnel names, where it opens, and the hosts that go to floon. */
@@ -271,11 +260,11 @@ export function usePairing(id: string): SavedFloon | undefined {
   return saved;
 }
 
-/** Whether the user can share sessions on `machine`: their own, and a floon that shares. */
+/** Whether the user can share sessions on `machine`: their own, not someone else's. */
 export function useShares(machine: string): boolean {
   return useFloons(({ floons }) => {
     const floon = floons[machine];
-    return !!floon && !floon.guest && (floon.state.revision ?? 0) >= SHARES;
+    return !!floon && !floon.guest && !!floon.state.rights?.includes('sharing');
   });
 }
 

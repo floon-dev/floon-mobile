@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { Activity, AgentSessions, Overview, Workspace } from '@/protocol';
 
-import { byUse, lastWorkedIn, newPane, panesOf, projectsOf, recentSessions } from './sessions';
+import { byUse, lastWorkedIn, projectsOf, recentSessions } from './sessions';
 
 const project = (id: string, panes: string[]) =>
   ({
@@ -28,14 +28,6 @@ test('projects come in the order floon shows them', () => {
     ['a', 'b'],
   );
   assert.deepEqual(projectsOf({}), []);
-});
-
-test('a launch opened the pane that was not there before', () => {
-  const before = panesOf({ workspace }, 'b');
-  assert.deepEqual([...before], ['p2', 'p3']);
-  assert.equal(newPane({ workspace }, 'b', before), undefined);
-  const after = { projects: [project('a', ['p1', 'p9']), project('b', ['p2', 'p3', 'p4'])] } as unknown as Workspace;
-  assert.equal(newPane({ workspace: after }, 'b', before), 'p4');
 });
 
 test('saved sessions say where one is open', () => {

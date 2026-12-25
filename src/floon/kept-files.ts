@@ -69,14 +69,14 @@ async function fetchImage(machine: string, { pane, session, tool, index }: ToolI
     const found = directory.list().find((each) => each instanceof File && each.name.startsWith(`${stem}.`));
     if (found instanceof File) return found;
   }
-  const { mediaType, data } = await openConnection(machine).readImage(pane, session, tool, index);
-  const extension = EXTENSIONS[mediaType];
+  const image = await openConnection(machine).call('agent.read_image', { pane, session, tool, index });
+  const extension = EXTENSIONS[image.media_type];
   if (!extension) throw new Error('Not an image the phone shows.');
   directory.create({ intermediates: true, idempotent: true });
   const file = new File(directory, `${stem}.${extension}`);
   // Written whole elsewhere first: an image half written is never shown.
   const part = new File(directory, `${stem}.part`);
-  await part.write(data, { encoding: 'base64' });
+  await part.write(image.data, { encoding: 'base64' });
   await part.move(file);
   return file;
 }
@@ -87,7 +87,7 @@ async function fetchFile(machine: string, id: string): Promise<File> {
   const directory = new Directory(Paths.cache, 'kept', encodeURIComponent(machine), folder);
   const file = new File(directory, name);
   if (file.exists) return file;
-  const data = await openConnection(machine).readAttachment(id);
+  const { data } = await openConnection(machine).call('agent.read_attachment', { file: id });
   directory.create({ intermediates: true, idempotent: true });
   // Written whole elsewhere first: a file half written is never shown.
   const part = new File(directory, `${name}.part`);
