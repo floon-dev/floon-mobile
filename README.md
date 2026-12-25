@@ -1,6 +1,6 @@
 <h1 align="center">floon for Android</h1>
 
-<p align="center"><b>Carry on with your coding agents from anywhere.</b></p>
+<p align="center"><b>Your coding agents on your phone.</b></p>
 
 <p align="center">
   <a href="https://floon.dev">Website</a> ·
