@@ -1,9 +1,11 @@
 // floon's protocol, as the app uses it: the types generated from floon's
-// schemas (generated.ts, `npm run protocol`), and what applies their
-// updates. See docs/develop/protocol.md in floon.
+// OpenRPC document (generated.ts, `npm run protocol`), its calls
+// (calls.ts), and what applies its updates. See docs/develop/protocol.md
+// in floon.
 
-import type { AgentKind, ConversationUpdate, Entry } from './generated';
+import type { AgentKind, ConversationUpdate, Entry, Pane, Tab } from './generated';
 
+export * from './calls';
 export * from './generated';
 
 /** A session's conversation, as updates build it. */
@@ -52,6 +54,11 @@ export function applyConversation(conversation: Conversation | undefined, update
 /** Whether `a` and `b` hold the same entries, as floon sends them. */
 function sameEntries(a: Entry[], b: Entry[]): boolean {
   return a.length === b.length && a.every((entry, at) => JSON.stringify(entry) === JSON.stringify(b[at]));
+}
+
+/** The panes of `tab`; none for one that shows a table. */
+export function panesOf(tab: Tab): Pane[] {
+  return 'panes' in tab ? tab.panes : [];
 }
 
 /** An agent's product name, as floon shows it. */

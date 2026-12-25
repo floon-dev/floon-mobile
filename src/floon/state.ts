@@ -1,5 +1,5 @@
-// What the app knows of one floon, built from floon's messages by
-// `reduce`: pure, so that it is the same however messages arrive.
+// What the app knows of one floon, built from what floon tells
+// by `reduce`: pure, so that it is the same however messages arrive.
 
 import type { LinkState } from '@/link/link';
 import type {
@@ -8,12 +8,15 @@ import type {
   Ask,
   AttachmentLimits,
   Conversation,
+  Earlier,
+  Initialized,
   Invite,
+  Notification,
   Overview,
   PaneId,
   Presence,
   ProjectId,
-  ServerMessage,
+  Right,
   SharedSession,
   Unshare,
   View,
@@ -23,14 +26,12 @@ import { applyConversation } from '@/protocol';
 
 export interface FloonState {
   link: LinkState;
-  /** floon's version, once it welcomed the app. */
+  /** floon's version, once it let the app in. */
   version?: string;
-  /** The additions to the protocol floon knows: the app sends only what it does. */
-  revision?: number;
+  /** What the app may do there. */
+  rights?: Right[];
   /** What files may come with a prompt; none come where floon takes none. */
   attachments?: AttachmentLimits;
-  /** What needs an update, when floon refused the app. */
-  refused?: 'floon_too_old' | 'client_too_old';
   workspace?: Workspace;
   view?: View;
   activity?: Activity;
@@ -57,62 +58,55 @@ export interface Sharing {
 
 export const initialState: FloonState = { link: 'connecting', conversations: {} };
 
-/** `state` after `message`. Parts that did not change stay the same objects. */
-export function reduce(state: FloonState, message: ServerMessage): FloonState {
-  if ('welcome' in message) {
-    const { floon, revision, attachments } = message.welcome;
-    return { ...state, version: floon, revision, attachments: attachments ?? undefined, refused: undefined };
-  }
-  if ('refused' in message) {
-    return { ...state, refused: message.refused.reason };
-  }
-  if ('preview_refused' in message) {
-    const { project, origin } = message.preview_refused;
-    const known = state.previewRefused?.[project] ?? [];
-    if (known.includes(origin)) return state;
-    return { ...state, previewRefused: { ...state.previewRefused, [project]: [...known, origin] } };
-  }
-  if (!('event' in message)) {
-    return state;
-  }
-  const event = message.event;
-  switch (event.type) {
-    case 'model':
-      return { ...state, workspace: event.workspace, view: event.view };
-    case 'activity':
-      return { ...state, activity: event.activity };
-    case 'overview':
-      return { ...state, overview: event.overview };
-    case 'sessions':
-      return { ...state, sessions: event.sessions };
-    case 'sharing':
-      return { ...state, sharing: { invites: event.invites, asks: event.asks, presence: event.presence } };
-    case 'shared':
-      return { ...state, shared: event.sessions };
-    case 'unshared':
-      return { ...state, unshared: { ...state.unshared, [event.pane]: event.why } };
-    case 'conversation': {
-      const before = state.conversations[event.pane] ?? undefined;
-      const after = event.update
-        ? keepEarlier(before, applyConversation(before, event.update), event.update.full)
-        : null;
-      return { ...state, conversations: { ...state.conversations, [event.pane]: after } };
+/** `state` once floon let the app in, saying `floon` of itself. */
+export function initialized(state: FloonState, { server, rights, attachments }: Initialized): FloonState {
+  return { ...state, version: server.version, rights, attachments: attachments ?? undefined };
+}
+
+/** `state` after `told`. Parts that did not change stay the same objects. */
+export function reduce(state: FloonState, told: Notification): FloonState {
+  switch (told.method) {
+    case 'workspace.changed':
+      return { ...state, workspace: told.params.workspace, view: told.params.view };
+    case 'workspace.activity':
+      return { ...state, activity: told.params.activity };
+    case 'workspace.overview':
+      return { ...state, overview: told.params.overview };
+    case 'agent.sessions':
+      return { ...state, sessions: told.params.sessions };
+    case 'sharing.changed': {
+      const { invites, asks, presence } = told.params;
+      return { ...state, sharing: { invites, asks, presence } };
     }
-    case 'earlier': {
-      const shown = state.conversations[event.pane];
-      if (!shown || shown.session !== event.session) return state;
-      const known = new Set(shown.entries.map((entry) => entry.id));
-      const entries = [...event.entries.filter((entry) => !known.has(entry.id)), ...shown.entries];
-      return {
-        ...state,
-        conversations: { ...state.conversations, [event.pane]: { ...shown, entries, earlier: event.earlier } },
-      };
+    case 'sharing.shared':
+      return { ...state, shared: told.params.sessions };
+    case 'sharing.unshared':
+      return { ...state, unshared: { ...state.unshared, [told.params.pane]: told.params.why } };
+    case 'project.preview_refused': {
+      const { project, origin } = told.params;
+      const known = state.previewRefused?.[project] ?? [];
+      if (known.includes(origin)) return state;
+      return { ...state, previewRefused: { ...state.previewRefused, [project]: [...known, origin] } };
+    }
+    case 'agent.conversation': {
+      const { pane, update } = told.params;
+      const before = state.conversations[pane] ?? undefined;
+      const after = update ? keepEarlier(before, applyConversation(before, update), update.full) : null;
+      return { ...state, conversations: { ...state.conversations, [pane]: after } };
     }
     default:
-      // Events for floon's own interface (files, git, screenshots), and
-      // those that are not state (attention, errors).
+      // What the app does not subscribe to, and what a later floon tells.
       return state;
   }
+}
+
+/** `state` with a page of the entries before those of the conversation in `pane`, if it still shows `session`. */
+export function withEarlier(state: FloonState, pane: PaneId, session: string, page: Earlier): FloonState {
+  const shown = state.conversations[pane];
+  if (!shown || shown.session !== session) return state;
+  const known = new Set(shown.entries.map((entry) => entry.id));
+  const entries = [...page.entries.filter((entry) => !known.has(entry.id)), ...shown.entries];
+  return { ...state, conversations: { ...state.conversations, [pane]: { ...shown, entries, earlier: page.earlier } } };
 }
 
 /**

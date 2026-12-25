@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { createContext, memo, use, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useReadsImages, useToolImage } from '@/floon/hooks';
+import { useToolImage } from '@/floon/hooks';
 import type { PaneId } from '@/protocol';
 import { PhotosIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
@@ -27,11 +27,9 @@ const LOADING_SHAPE = 0.75;
 
 export const ToolImages = memo(function ToolImages({ tool, count }: { tool: string; count: number }) {
   const styles = useStyles();
-  const machine = use(ShownMachine);
   const shown = use(ShownSession);
-  const reads = useReadsImages(machine);
   const [open, setOpen] = useState<Shown | null>(null);
-  if (!shown || !reads) return null;
+  if (!shown) return null;
   return (
     <View style={styles.images}>
       {Array.from({ length: count }, (_, index) => (

@@ -11,9 +11,9 @@ import { recallAgent } from '@/phone/last-agent';
 import { onPushAddress, pushAddress } from '@/phone/notifications';
 import { personName } from '@/phone/person';
 import { forgetFloon, keepLeaving, labelFloon, type SavedFloon, savedFloons } from '@/phone/saved';
-import type { PaneId } from '@/protocol';
+import type { PaneId, Program } from '@/protocol';
 
-import { type Client, Connection, type FloonStore, type NotificationsSaid } from './connection';
+import { Connection, type FloonStore, type NotificationsSaid } from './connection';
 import { type Sorted, sortLeaving, withoutSession } from './leaving';
 import { forgetSelections } from './selectors';
 import { addFloon, removeFloon, setLeaving, setLoaded, updateFloon, useFloons } from './store';
@@ -70,7 +70,7 @@ function settleLeaving(id: string, { state, tell, leaving }: Sorted) {
     // Not taken, it is told again on the next connection.
     connections
       .get(id)
-      ?.shareCommand({ type: 'leave', pane })
+      ?.call('sharing.leave', { pane })
       .catch(() => told.delete(pane));
   }
 }
@@ -91,8 +91,8 @@ export async function leaveLater(id: string, pane: PaneId) {
   await keepLeaving(id, leaving, leftAll);
 }
 
-/** Who the app is, as it says hello to floon. */
-const CLIENT: Client = { name: 'floon-mobile', version: Constants.expoConfig?.version ?? '0.0.0' };
+/** Who the app is, as it tells floon. */
+const CLIENT: Program = { name: 'floon-mobile', version: Constants.expoConfig?.version ?? '0.0.0' };
 
 let started = false;
 

@@ -2,7 +2,16 @@
 // asks for what, and the invite open. Worked out from the workspace and
 // what floon tells of sharing; pure, so tested in Node.
 
-import type { Ask, Invite, PaneId, PersonId, Project, Share, Workspace } from '@/protocol';
+import {
+  type Ask,
+  type Invite,
+  type PaneId,
+  panesOf,
+  type PersonId,
+  type Project,
+  type Share,
+  type Workspace,
+} from '@/protocol';
 
 import type { Sharing } from './state';
 
@@ -38,7 +47,7 @@ export type AskShown = Ask & {
 function placeOf(workspace: Workspace | undefined, pane: PaneId): { project: Project; share?: Share } | undefined {
   for (const project of workspace?.projects ?? []) {
     for (const tab of project.tabs) {
-      const found = tab.panes.find((each) => each.id === pane);
+      const found = panesOf(tab).find((each) => each.id === pane);
       if (found) return { project, ...(found.share ? { share: found.share } : {}) };
     }
   }

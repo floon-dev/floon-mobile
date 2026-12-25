@@ -15,15 +15,13 @@ import { WAITS_FOR_AGENT } from '@/ui/words';
 
 import type { EarlierEntries } from './earlier';
 
-/** Above the first row: what came before is being read, could not be, or is only in floon. */
+/** Above the first row: what came before is being read, or could not be. */
 export function EarlierHeader({ earlier }: { earlier: EarlierEntries }) {
   const styles = useStyles();
   const theme = useTheme();
   switch (earlier.state) {
     case 'none':
       return null;
-    case 'only-in-floon':
-      return <Text style={styles.note}>Earlier entries are only in floon</Text>;
     case 'failed':
       return (
         <View style={styles.earlier}>

@@ -37,7 +37,7 @@ phone** and **Copy link**. The emulator shares the clipboard: in the app,
 tap **+**, close the scanner and paste the link. Pairing is kept, so this
 is needed once.
 
-The protocol's types come from floon's JSON schemas; after floon's
+The protocol's types come from floon's OpenRPC document; after floon's
 protocol changed:
 
 ```sh
