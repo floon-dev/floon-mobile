@@ -6,7 +6,7 @@ import type { ServerMessage } from '@/protocol';
 
 import { initialState, reduce } from './state';
 
-// As docs/protocol.md asks: what the app does not use, it skips.
+// As docs/develop/protocol.md asks: what the app does not use, it skips.
 test('events the app does not use change nothing', () => {
   const state = reduce(initialState, { event: { type: 'git_busy', busy: {} } } as ServerMessage);
   assert.equal(state, initialState);

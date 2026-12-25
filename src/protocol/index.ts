@@ -1,6 +1,6 @@
 // floon's protocol, as the app uses it: the types generated from floon's
 // schemas (generated.ts, `npm run protocol`), and what applies their
-// updates. See docs/protocol.md in floon.
+// updates. See docs/develop/protocol.md in floon.
 
 import type { AgentKind, ConversationUpdate, Entry } from './generated';
 

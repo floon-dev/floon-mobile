@@ -59,4 +59,4 @@ npm run protocol        # FLOON=/path/to/floon if it is elsewhere
 floon decides, the app shows: what an agent is doing, what it asks and
 how to answer it are worked out in floon, for every interface. How phone
 and floon talk is in floon's
-[docs/remote.md](https://github.com/floon-dev/floon/blob/main/docs/remote.md).
+[docs/design/connection.md](https://github.com/floon-dev/floon/blob/main/docs/design/connection.md).

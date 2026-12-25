@@ -1,4 +1,4 @@
-This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's protocol, which lives in the floon repository (`crates/protocol`, `docs/protocol.md`, `docs/remote.md`). Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+This is floon's mobile app (Expo, React Native, TypeScript): a client of floon's protocol, which lives in the floon repository (`crates/protocol`, `docs/develop/protocol.md`, `docs/design/connection.md`). Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## floon's rules
 
