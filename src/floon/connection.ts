@@ -27,13 +27,7 @@ import type { Floon } from './store';
 const ANSWERS_WITHIN = 60_000;
 
 /** What floon tells the app as long as it is connected; to a guest only what they have the right to. */
-const FOLLOWED: Topic[] = [
-  'workspace.changed',
-  'workspace.activity',
-  'workspace.overview',
-  'sharing.changed',
-  'sharing.unshared',
-];
+const FOLLOWED: Topic[] = ['workspace.changed', 'workspace.activity', 'workspace.overview', 'sharing.changed'];
 
 /** How floon reaches the phone while the app is not open, and whether it is away now. */
 export interface NotificationsSaid {
