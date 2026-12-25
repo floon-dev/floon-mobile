@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/floon-dev/floon/main/assets/icon/floon.svg" width="96" height="96" alt="floon">
-</p>
-
 <h1 align="center">floon for Android</h1>
 
 <p align="center"><b>Carry on with your coding agents from anywhere.</b></p>
@@ -13,9 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/phone-agents.webp" width="250" alt="The app's list of agents: one needs you, with its question and four answers to tap">
-  &nbsp;&nbsp;&nbsp;
-  <img src="assets/readme/phone-conversation.webp" width="250" alt="An agent's session in the app: two prompts and the agent's answers">
+  <img src="assets/readme/floon.webp" alt="The app on two phones, a balloon between them: the list of agents, one of which needs you, with its question and answers to tap; and an agent's session with two prompts and its answers">
 </p>
 
 The app brings the agents that run in [floon](https://github.com/floon-dev/floon)
