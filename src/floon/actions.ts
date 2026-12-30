@@ -3,7 +3,19 @@
 // in what others share; and fetch the files that came with prompts. Each
 // looks the connection up when it acts, so that it never holds one gone.
 
-import type { AskId, Attachment, InviteId, Launch, Method, PaneId, Params, PersonId, ProjectId } from '@/protocol';
+import {
+  type AgentModels,
+  type AskId,
+  type Attachment,
+  type InviteId,
+  type Launch,
+  type Method,
+  type PaneId,
+  type Params,
+  type PersonId,
+  type ProjectId,
+  Refused,
+} from '@/protocol';
 
 import { forget, leaveLater, openConnection } from './connections';
 import { EVERY } from './leaving';
@@ -46,6 +58,39 @@ export function answer(machine: string, pane: PaneId, question: string, { chosen
 /** Stops the turn of the agent in `pane` on `machine`. */
 export function interrupt(machine: string, pane: PaneId): Promise<void> {
   return tell(machine, 'agent.interrupt', { pane });
+}
+
+/**
+ * The models the agent in `pane` offers, with their efforts, and the one
+ * its session uses; none where its floon cannot tell yet.
+ */
+export async function agentModels(machine: string, pane: PaneId): Promise<AgentModels | undefined> {
+  try {
+    return await openConnection(machine).call('agent.models', { pane });
+  } catch (error) {
+    if (error instanceof Refused && error.kind === 'method_not_found') return undefined;
+    throw error;
+  }
+}
+
+/**
+ * Has the agent in `pane` go on with `model` and `effort`. Rejects with
+ * `needs_confirmation` where it would read the whole conversation again,
+ * until `confirmed`.
+ */
+export function setModel(
+  machine: string,
+  pane: PaneId,
+  model: string,
+  effort: string | undefined,
+  confirmed: boolean,
+): Promise<void> {
+  return tell(machine, 'agent.set_model', {
+    pane,
+    model,
+    ...(effort ? { effort } : {}),
+    ...(confirmed ? { confirmed } : {}),
+  });
 }
 
 /** Runs `launch` in `project` on `machine`, a new agent or a saved session continued: the pane it runs in. */

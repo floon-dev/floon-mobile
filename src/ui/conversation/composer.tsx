@@ -2,7 +2,7 @@
 // At rest a slim pill; while writing, a card that opens up: the text on
 // top across its width, the buttons in a row below, as chat apps have it.
 // While the agent works and nothing is written, the button stops it
-// instead.
+// instead. Open, it shows the model the agent uses, to switch it.
 
 import { Image } from 'expo-image';
 import { type ComponentRef, use, useRef, useState } from 'react';
@@ -25,7 +25,9 @@ import { DISABLED_OPACITY, PRESSED_OPACITY, radius, space, type, useTheme } from
 
 import { AttachSheet } from './attach-sheet';
 import { CloseKeyboard } from './list/keyboard';
+import { ModelSheet } from './model-sheet';
 import { useDrafts } from './use-drafts';
+import { modelLabel, useModels } from './use-models';
 
 interface Props {
   working: boolean;
@@ -62,6 +64,8 @@ export function Composer({ to, working, noAgent, limits, onSend, onStop }: Props
   const stop = working && !written;
   // Open while writing, and while something waits to be sent.
   const open = focused || text.length > 0 || drafts.length > 0;
+  const models = useModels(to, open && !noAgent);
+  const [choosing, setChoosing] = useState(false);
 
   const press = async () => {
     tap();
@@ -101,6 +105,21 @@ export function Composer({ to, working, noAgent, limits, onSend, onStop }: Props
       <PlusIcon color={theme.text} size={22} />
     </Pressable>
   ) : null;
+  const model =
+    models.model && models.current ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Model: ${modelLabel(models.model, models.current.effort)}`}
+        hitSlop={4}
+        onPress={() => setChoosing(true)}
+        style={({ pressed }) => [styles.model, pressed ? styles.pressed : null]}
+      >
+        <Text style={styles.modelName} numberOfLines={1}>
+          {modelLabel(models.model, models.current.effort)}
+        </Text>
+      </Pressable>
+    ) : null;
+
   // At rest with nothing to send, the pill shows no button but Stop.
   const action =
     open || stop ? (
@@ -159,6 +178,7 @@ export function Composer({ to, working, noAgent, limits, onSend, onStop }: Props
         {open ? (
           <Animated.View entering={FadeIn.duration(150)} style={styles.buttons}>
             {add}
+            {model}
             <View style={styles.spacer} />
             {action}
           </Animated.View>
@@ -171,6 +191,14 @@ export function Composer({ to, working, noAgent, limits, onSend, onStop }: Props
           void files.pick(source);
         }}
         onClose={() => setSheet(false)}
+      />
+      <ModelSheet
+        open={choosing}
+        models={models.models}
+        current={models.current}
+        onModel={models.chooseModel}
+        onEffort={models.chooseEffort}
+        onClose={() => setChoosing(false)}
       />
     </View>
   );
@@ -250,7 +278,16 @@ const useStyles = makeStyles((theme) => ({
     color: theme.text,
   },
   inputOpen: { paddingHorizontal: space.s, minHeight: BUTTON + space.s },
-  buttons: { flexDirection: 'row', alignItems: 'center', paddingTop: space.xs },
+  buttons: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingTop: space.xs },
+  model: {
+    flexShrink: 1,
+    height: BUTTON,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    paddingHorizontal: space.m,
+    backgroundColor: theme.raised,
+  },
+  modelName: { ...type.footnote, color: theme.text },
   spacer: { flex: 1 },
   button: {
     width: BUTTON,

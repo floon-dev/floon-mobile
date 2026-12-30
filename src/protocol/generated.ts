@@ -21,7 +21,15 @@ export type Right =
   | "devices"
   | "visits"
   | "host"
-  | "relay";
+  | "relay"
+  | "plugins"
+  | "ui"
+  | "workspace.read"
+  | "terminals.read"
+  | "agents.read"
+  | "files.read"
+  | "git.read"
+  | "databases.read";
 /**
  * An event a client subscribes to, by its method's name.
  *
@@ -32,6 +40,7 @@ export type Topic =
   | "workspace.changed"
   | "workspace.activity"
   | "workspace.overview"
+  | "workspace.focus"
   | "agent.attention"
   | "agent.sessions"
   | "git.busy"
@@ -43,6 +52,8 @@ export type Topic =
   | "device.changed"
   | "visit.changed"
   | "update.changed"
+  | "plugin.changed"
+  | "plugin.notice"
   | "database.edits"
   | "screenshot.changed"
   | "floon.failed"
@@ -100,6 +111,7 @@ export type ProjectColor =
 export type Launch =
   | {
       agent: AgentKind;
+      prompt?: string | null;
       type: "agent";
     }
   | {
@@ -111,6 +123,20 @@ export type Launch =
       editor: string;
       file: string;
       type: "edit";
+    }
+  | {
+      command: string;
+      /**
+       * What the pane is called; without it, by what runs.
+       */
+      name?: string | null;
+      type: "run";
+      /**
+       * Gives it all the room there is, e.g. for a game: the sidebars
+       * are folded while its tab shows, and as before beside any other
+       * and once the pane closes. The user can open them all the same.
+       */
+      wide?: boolean;
     };
 /**
  * A coding agent floon supports: it recognises its process, starts it,
@@ -332,13 +358,52 @@ export type Step =
       deleted: [unknown, unknown];
     };
 /**
- * Whether a session syncs, and to whom: off, or to the person's own
- * computers. Team sync adds a mode of its own.
+ * Names a plugin, as its manifest does, e.g. `ci-status`.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "SyncMode".
+ * via the `definition` "PluginId".
  */
-export type SyncMode = "off" | "private";
+export type PluginId = string;
+/**
+ * What a setting is set to.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginValue".
+ */
+export type PluginValue = boolean | number | string;
+/**
+ * Where a plugin comes from.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginSource".
+ */
+export type PluginSource =
+  | {
+      folder: string;
+    }
+  | {
+      repository: PluginRepository;
+    }
+  | {
+      listed: PluginId;
+    };
+/**
+ * What a plugin is for, to find it by.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginCategory".
+ */
+export type PluginCategory =
+  | "agents"
+  | "appearance"
+  | "databases"
+  | "files"
+  | "git"
+  | "notifications"
+  | "productivity"
+  | "services"
+  | "testing"
+  | "other";
 /**
  * Something that can be renamed.
  *
@@ -356,19 +421,76 @@ export type Target =
       pane: PaneId;
     };
 /**
- * What the tools panel shows.
+ * Whether a session syncs, and to whom: off, or to the person's own
+ * computers. Team sync adds a mode of its own.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "Tool".
+ * via the `definition` "SyncMode".
  */
-export type Tool = "files" | "git" | "database";
+export type SyncMode = "off" | "private";
 /**
- * The panels around the main area.
+ * Something an area of a sidebar can show.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "PanelKind".
+ * via the `definition` "Panel".
  */
-export type PanelKind = "projects" | "tools";
+export type Panel =
+  | "projects"
+  | "files"
+  | "git"
+  | "database"
+  | {
+      plugin: PluginView;
+    };
+/**
+ * Where a panel opens.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PanelPlace".
+ */
+export type PanelPlace =
+  | {
+      tab_before: Panel;
+    }
+  | {
+      tab_after: Panel;
+    }
+  | {
+      new_area: {
+        /**
+         * A panel of the area it goes above, which may be its own; below
+         * all without one.
+         */
+        above?: Panel | null;
+        side: SidebarSide;
+      };
+    };
+/**
+ * The side of the window a sidebar is on.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SidebarSide".
+ */
+export type SidebarSide = "left" | "right";
+/**
+ * Something of a plugin the user opened or ran.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginUse".
+ */
+export type PluginUse =
+  | {
+      view: PluginView;
+    }
+  | {
+      command: {
+        /**
+         * Its id within the plugin.
+         */
+        command: string;
+        plugin: PluginId;
+      };
+    };
 /**
  * Input for a single terminal.
  *
@@ -464,6 +586,29 @@ export type Scroll =
       to: number;
     }
   | "bottom";
+/**
+ * One of the user's prompts in the terminal of an agent.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PromptSought".
+ */
+export type PromptSought =
+  | "previous"
+  | "next"
+  | {
+      said: {
+        /**
+         * A heading in the answer to it, to go on to that.
+         */
+        heading?: string | null;
+        /**
+         * How many later prompts say the same: the last one is meant when
+         * it is 0.
+         */
+        later?: number;
+        text: string;
+      };
+    };
 /**
  * One thing said or done in a conversation.
  *
@@ -672,6 +817,26 @@ export type Command =
       };
     }
   | {
+      method: "plugin.open_tab";
+      /**
+       * Names something a plugin shows: a panel or a page.
+       */
+      params: {
+        plugin: PluginId;
+        project: ProjectId;
+        /**
+         * Its id within the plugin.
+         */
+        view: string;
+      };
+    }
+  | {
+      method: "plugin.watch_views";
+      params: {
+        views: PluginViewIn[];
+      };
+    }
+  | {
       method: "tab.close";
       params: {
         tab: TabId;
@@ -747,6 +912,14 @@ export type Command =
         pane: PaneId;
         session: string;
         tool: string;
+      };
+    }
+  | {
+      method: "agent.read_work";
+      params: {
+        agent: AgentKind;
+        project: ProjectId;
+        session: string;
       };
     }
   | {
@@ -831,8 +1004,42 @@ export type Command =
       };
     }
   | {
+      method: "agent.show_prompt";
+      params: {
+        pane: PaneId;
+        prompt: PromptSought;
+      };
+    }
+  | {
+      method: "agent.stop_seeking";
+      params: {
+        pane: PaneId;
+      };
+    }
+  | {
       method: "agent.interrupt";
       params: {
+        pane: PaneId;
+      };
+    }
+  | {
+      method: "agent.models";
+      params: {
+        pane: PaneId;
+      };
+    }
+  | {
+      method: "agent.set_model";
+      params: {
+        /**
+         * The user knows that the conversation is read again.
+         */
+        confirmed?: boolean;
+        /**
+         * The effort; without it, the agent's own for the model.
+         */
+        effort?: string | null;
+        model: string;
         pane: PaneId;
       };
     }
@@ -995,17 +1202,42 @@ export type Command =
           };
         }
       | {
-          method: "view.update_panel";
+          method: "view.open_panel";
           params: {
-            kind: PanelKind;
-            size?: number | null;
-            visible?: boolean | null;
+            panel: Panel;
+            place?: PanelPlace | null;
           };
         }
       | {
-          method: "view.select_tool";
+          method: "view.close_panel";
           params: {
-            tool: Tool;
+            panel: Panel;
+          };
+        }
+      | {
+          method: "view.resize_panels";
+          params: {
+            areas: AreaHeight[];
+          };
+        }
+      | {
+          method: "view.use_panels_everywhere";
+        }
+      | {
+          method: "view.bring_back_panels";
+        }
+      | {
+          method: "view.set_sidebar";
+          params: {
+            open?: boolean | null;
+            side: SidebarSide;
+            width?: number | null;
+          };
+        }
+      | {
+          method: "view.use_plugin";
+          params: {
+            used: PluginUse;
           };
         }
       | {
@@ -1106,6 +1338,15 @@ export type Command =
           };
         }
       | {
+          method: "git.describe";
+          params: {
+            /**
+             * The repository, or a folder in it.
+             */
+            repository: string;
+          };
+        }
+      | {
           method: "git.branches";
           params: {
             fetch: boolean;
@@ -1183,6 +1424,14 @@ export type Command =
         }
       | {
           method: "database.columns";
+          params: {
+            connection: string;
+            project: ProjectId;
+            table: string;
+          };
+        }
+      | {
+          method: "database.table_details";
           params: {
             connection: string;
             project: ProjectId;
@@ -1364,6 +1613,18 @@ export type Command =
           };
         }
       | {
+          method: "disk.find_folders";
+          params: {
+            typed: string;
+          };
+        }
+      | {
+          method: "disk.create_folder";
+          params: {
+            folder: string;
+          };
+        }
+      | {
           method: "disk.inspect_file";
           params: {
             path: string;
@@ -1442,6 +1703,189 @@ export type Command =
     )
   | {
       method: "update.check";
+    }
+  | (
+      | {
+          method: "plugin.search";
+          params: {
+            text: string;
+          };
+        }
+      | {
+          method: "plugin.add";
+          params: {
+            /**
+             * What the user was shown that it asks for, and agreed to: it is
+             * allowed right away, unless it asks for more.
+             */
+            allow?: PluginAccess | null;
+            source: PluginSource;
+          };
+        }
+      | {
+          method: "plugin.allow";
+          params: {
+            access: PluginAccess;
+            plugin: PluginId;
+          };
+        }
+      | {
+          method: "plugin.enable";
+          params: {
+            enabled: boolean;
+            plugin: PluginId;
+          };
+        }
+      | {
+          method: "plugin.restart";
+          params: {
+            plugin: PluginId;
+          };
+        }
+      | {
+          method: "plugin.update";
+          params: {
+            plugin: PluginId;
+          };
+        }
+      | {
+          method: "plugin.look_for_updates";
+        }
+      | {
+          method: "plugin.remove";
+          params: {
+            plugin: PluginId;
+          };
+        }
+      | {
+          method: "plugin.run";
+          /**
+           * What a command was chosen for, as far as it was for something.
+           */
+          params: {
+            /**
+             * Its id.
+             */
+            command: string;
+            /**
+             * The file or folder.
+             */
+            file?: string | null;
+            /**
+             * The terminal.
+             */
+            pane?: PaneId | null;
+            plugin: PluginId;
+            /**
+             * The project it was chosen in.
+             */
+            project?: ProjectId | null;
+          };
+        }
+      | {
+          method: "plugin.set";
+          params: {
+            plugin: PluginId;
+            /**
+             * Its id.
+             */
+            setting: string;
+            value?: PluginValue | null;
+          };
+        }
+      | {
+          method: "plugin.read_log";
+          params: {
+            plugin: PluginId;
+          };
+        }
+      | {
+          method: "plugin.act";
+          /**
+           * Something a plugin shows, for a project.
+           */
+          params: {
+            /**
+             * As the plugin named it.
+             */
+            action: string;
+            /**
+             * Names one of the client's own, beside the one that all others show:
+             * what is chosen in it changes nothing there. For a look from a script,
+             * say.
+             */
+            apart?: string | null;
+            plugin: PluginId;
+            project: ProjectId;
+            /**
+             * What the user typed, for a field.
+             */
+            text?: string | null;
+            /**
+             * Its id within the plugin.
+             */
+            view: string;
+          };
+        }
+      | {
+          method: "plugin.answer";
+          params: {
+            question: number;
+            /**
+             * What they filled in, by field.
+             */
+            values?: {
+              [k: string]: PluginValue;
+            } | null;
+          };
+        }
+      | {
+          method: "plugin.tell_agents";
+          params: {
+            tell: boolean;
+          };
+        }
+    )
+  | (
+      | {
+          method: "ui.show";
+          params: {
+            /**
+             * As `ui.shown` told it.
+             */
+            apart?: string | null;
+            content: PluginContent;
+            project: ProjectId;
+            /**
+             * Its id.
+             */
+            view: string;
+          };
+        }
+      | {
+          method: "ui.set_marks";
+          params: {
+            marks: PluginMark[];
+          };
+        }
+      | {
+          method: "ui.notify";
+          params: {
+            message: string;
+            /**
+             * How something is meant; each interface has its look for it.
+             */
+            tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+          };
+        }
+      | {
+          method: "ui.ask";
+          params: PluginQuestion;
+        }
+    )
+  | {
+      method: "account.fetch";
+      params: AccountFetch;
     };
 /**
  * How the user is at an interface's window. While they use one that has
@@ -1477,6 +1921,157 @@ export type DiffSource =
  * via the `definition` "FloonId".
  */
 export type FloonId = string;
+/**
+ * What a view shows.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginContent".
+ */
+export type PluginContent =
+  | {
+      blocks: PluginBlock[];
+    }
+  | {
+      failed: string;
+    };
+/**
+ * A part of what a view shows.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginBlock".
+ */
+export type PluginBlock =
+  | {
+      /**
+       * What choosing it does, by the plugin's name for it: shows and
+       * hides what it names.
+       */
+      action?: string | null;
+      /**
+       * More about it, less visible, e.g. how much there is.
+       */
+      detail?: string | null;
+      /**
+       * Whether what it names shows, in a frame while it does; none for
+       * one that only names it. Without an action it stays as it is.
+       */
+      expanded?: boolean | null;
+      /**
+       * Before the text, for what a view as a whole is about: it then
+       * stands out as in floon's own tabs, where they begin with the
+       * branch.
+       */
+      icon?: PluginIcon | null;
+      /**
+       * How far below others it stands: 1 for one that names a part of
+       * what the heading at 0 before it names.
+       */
+      level?: number;
+      /**
+       * How what it names stands, as a dot after its text: for what is
+       * under way or needs the user while that does not show.
+       */
+      status?: PluginTone | null;
+      text: string;
+      type: "heading";
+    }
+  | {
+      text: string;
+      /**
+       * How something is meant; each interface has its look for it.
+       */
+      tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+      type: "text";
+    }
+  | {
+      /**
+       * Said in place of rows where there are none.
+       */
+      empty?: string | null;
+      /**
+       * Its newest row is the last, as in a chat: the view begins at its
+       * end and stays there while rows come, until the user scrolls away.
+       * Names what the rows are of, such as a session: with another name,
+       * the view begins at its end again. Counts for the last list.
+       */
+      follow?: string | null;
+      rows: PluginRow[];
+      type: "list";
+    }
+  | {
+      columns: PluginColumn[];
+      rows: PluginCells[];
+      type: "table";
+    }
+  | {
+      choices?: PluginChoice[];
+      search?: PluginSearch | null;
+      type: "filters";
+    }
+  | {
+      figures: PluginFigure[];
+      type: "figures";
+    }
+  | {
+      /**
+       * The points follow each other, such as days: columns side by
+       * side, those of the last where not all have room. Else each is
+       * a bar in a line of its own.
+       */
+      over_time?: boolean;
+      points: PluginPoint[];
+      /**
+       * What its amounts are of, e.g. `Agents` and `You`: a color each,
+       * and named below it where there are several.
+       */
+      series: string[];
+      type: "chart";
+    }
+  | {
+      /**
+       * From 0 to 1; without it, no one knows.
+       */
+      done?: number | null;
+      title?: string | null;
+      type: "progress";
+    }
+  | {
+      buttons: PluginAction[];
+      type: "buttons";
+    };
+/**
+ * An icon of an interface's own, drawn as it draws it elsewhere.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginIcon".
+ */
+export type PluginIcon = "branch";
+/**
+ * How something is meant; each interface has its look for it.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginTone".
+ */
+export type PluginTone = "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+/**
+ * What a mark is about.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginMarkAt".
+ */
+export type PluginMarkAt =
+  | {
+      project: ProjectId;
+    }
+  | {
+      tab: TabId;
+    }
+  | {
+      pane: PaneId;
+    }
+  | {
+      commit: string;
+    };
 /**
  * Which way commits go between a branch and its remote branch, as of the
  * last fetch.
@@ -1534,14 +2129,7 @@ export type Color =
       rgb: [unknown, unknown, unknown];
     };
 /**
- * Screen edge a panel is docked to.
- *
- * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "Side".
- */
-export type Side = "left" | "right" | "top" | "bottom";
-/**
- * A group of panes arranged in a layout, or a database's table or console.
+ * A group of panes arranged in a layout, or what else a tab shows.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "Tab".
@@ -1557,6 +2145,9 @@ export type Tab1 =
     }
   | {
       sheet: Sheet;
+    }
+  | {
+      page: PluginPage;
     };
 /**
  * A layout tree: either a single pane or a split into two sub-layouts.
@@ -1640,7 +2231,11 @@ export type ErrorCode =
   | "unknown_host"
   | "needs_confirmation"
   | "transaction_over"
-  | "change_failed";
+  | "change_failed"
+  | "plugin_refused"
+  | "plugin_failed"
+  | "unreachable"
+  | "declined";
 /**
  * What waits for the owner's answer.
  *
@@ -1795,12 +2390,73 @@ export type Managed =
       name: string;
     };
 /**
+ * A menu a plugin's command may be in.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginMenu".
+ */
+export type PluginMenu = "project" | "terminal" | "file";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginSettingKind".
+ */
+export type PluginSettingKind = "text" | "secret" | "number" | "switch" | "choice";
+/**
+ * How a plugin is.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginState".
+ */
+export type PluginState =
+  | {
+      is: "off";
+    }
+  | {
+      is: "asks";
+    }
+  | {
+      is: "waiting";
+    }
+  | {
+      is: "preparing";
+    }
+  | {
+      is: "starting";
+    }
+  | {
+      is: "running";
+    }
+  | {
+      is: "ended";
+    }
+  | {
+      is: "failed";
+      message: string;
+    };
+/**
+ * Where a view shows.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginPlace".
+ */
+export type PluginPlace = "panel" | "tab";
+/**
  * Whether a statement may change the database.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "Access".
  */
 export type Access = "read_only" | "read_write";
+/**
+ * What a plugin does with the user's sign-ins. Of plugins only.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AccountRequest".
+ */
+export type AccountRequest = {
+  method: "account.fetch";
+  params: AccountFetch;
+};
 /**
  * What a client asks of a project's databases.
  *
@@ -1823,6 +2479,14 @@ export type DatabaseRequest =
     }
   | {
       method: "database.columns";
+      params: {
+        connection: string;
+        project: ProjectId;
+        table: string;
+      };
+    }
+  | {
+      method: "database.table_details";
       params: {
         connection: string;
         project: ProjectId;
@@ -2042,6 +2706,18 @@ export type DiskRequest =
       };
     }
   | {
+      method: "disk.find_folders";
+      params: {
+        typed: string;
+      };
+    }
+  | {
+      method: "disk.create_folder";
+      params: {
+        folder: string;
+      };
+    }
+  | {
       method: "disk.inspect_file";
       params: {
         path: string;
@@ -2238,6 +2914,15 @@ export type GitRequest =
       };
     }
   | {
+      method: "git.describe";
+      params: {
+        /**
+         * The repository, or a folder in it.
+         */
+        repository: string;
+      };
+    }
+  | {
       method: "git.branches";
       params: {
         fetch: boolean;
@@ -2299,12 +2984,202 @@ export type GitRequest =
       };
     };
 /**
+ * What the user does about their plugins. What comes of it shows in
+ * `Plugins`.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginRequest".
+ */
+export type PluginRequest =
+  | {
+      method: "plugin.search";
+      params: {
+        text: string;
+      };
+    }
+  | {
+      method: "plugin.add";
+      params: {
+        /**
+         * What the user was shown that it asks for, and agreed to: it is
+         * allowed right away, unless it asks for more.
+         */
+        allow?: PluginAccess | null;
+        source: PluginSource;
+      };
+    }
+  | {
+      method: "plugin.allow";
+      params: {
+        access: PluginAccess;
+        plugin: PluginId;
+      };
+    }
+  | {
+      method: "plugin.enable";
+      params: {
+        enabled: boolean;
+        plugin: PluginId;
+      };
+    }
+  | {
+      method: "plugin.restart";
+      params: {
+        plugin: PluginId;
+      };
+    }
+  | {
+      method: "plugin.update";
+      params: {
+        plugin: PluginId;
+      };
+    }
+  | {
+      method: "plugin.look_for_updates";
+    }
+  | {
+      method: "plugin.remove";
+      params: {
+        plugin: PluginId;
+      };
+    }
+  | {
+      method: "plugin.run";
+      /**
+       * What a command was chosen for, as far as it was for something.
+       */
+      params: {
+        /**
+         * Its id.
+         */
+        command: string;
+        /**
+         * The file or folder.
+         */
+        file?: string | null;
+        /**
+         * The terminal.
+         */
+        pane?: PaneId | null;
+        plugin: PluginId;
+        /**
+         * The project it was chosen in.
+         */
+        project?: ProjectId | null;
+      };
+    }
+  | {
+      method: "plugin.set";
+      params: {
+        plugin: PluginId;
+        /**
+         * Its id.
+         */
+        setting: string;
+        value?: PluginValue | null;
+      };
+    }
+  | {
+      method: "plugin.read_log";
+      params: {
+        plugin: PluginId;
+      };
+    }
+  | {
+      method: "plugin.act";
+      /**
+       * Something a plugin shows, for a project.
+       */
+      params: {
+        /**
+         * As the plugin named it.
+         */
+        action: string;
+        /**
+         * Names one of the client's own, beside the one that all others show:
+         * what is chosen in it changes nothing there. For a look from a script,
+         * say.
+         */
+        apart?: string | null;
+        plugin: PluginId;
+        project: ProjectId;
+        /**
+         * What the user typed, for a field.
+         */
+        text?: string | null;
+        /**
+         * Its id within the plugin.
+         */
+        view: string;
+      };
+    }
+  | {
+      method: "plugin.answer";
+      params: {
+        question: number;
+        /**
+         * What they filled in, by field.
+         */
+        values?: {
+          [k: string]: PluginValue;
+        } | null;
+      };
+    }
+  | {
+      method: "plugin.tell_agents";
+      params: {
+        tell: boolean;
+      };
+    };
+/**
  * How to sign in to an SSH server.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "SshAuth".
  */
 export type SshAuth = "password" | "key";
+/**
+ * What a plugin asks floon to show. Of plugins only.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "UiRequest".
+ */
+export type UiRequest =
+  | {
+      method: "ui.show";
+      params: {
+        /**
+         * As `ui.shown` told it.
+         */
+        apart?: string | null;
+        content: PluginContent;
+        project: ProjectId;
+        /**
+         * Its id.
+         */
+        view: string;
+      };
+    }
+  | {
+      method: "ui.set_marks";
+      params: {
+        marks: PluginMark[];
+      };
+    }
+  | {
+      method: "ui.notify";
+      params: {
+        message: string;
+        /**
+         * How something is meant; each interface has its look for it.
+         */
+        tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+      };
+    }
+  | {
+      method: "ui.ask";
+      params: PluginQuestion;
+    };
 /**
  * What the user asks about new versions. What came of it shows in
  * `Updates`.
@@ -2367,17 +3242,42 @@ export type ViewCommand =
       };
     }
   | {
-      method: "view.update_panel";
+      method: "view.open_panel";
       params: {
-        kind: PanelKind;
-        size?: number | null;
-        visible?: boolean | null;
+        panel: Panel;
+        place?: PanelPlace | null;
       };
     }
   | {
-      method: "view.select_tool";
+      method: "view.close_panel";
       params: {
-        tool: Tool;
+        panel: Panel;
+      };
+    }
+  | {
+      method: "view.resize_panels";
+      params: {
+        areas: AreaHeight[];
+      };
+    }
+  | {
+      method: "view.use_panels_everywhere";
+    }
+  | {
+      method: "view.bring_back_panels";
+    }
+  | {
+      method: "view.set_sidebar";
+      params: {
+        open?: boolean | null;
+        side: SidebarSide;
+        width?: number | null;
+      };
+    }
+  | {
+      method: "view.use_plugin";
+      params: {
+        used: PluginUse;
       };
     }
   | {
@@ -2656,6 +3556,17 @@ export interface Methods {
     result: DatabaseColumns;
   };
   /**
+   * The size of a table, and what else its database knows of it.
+   */
+  "database.table_details": {
+    params: {
+      connection: string;
+      project: ProjectId;
+      table: string;
+    };
+    result: DatabaseTableDetails;
+  };
+  /**
    * Rows of a table.
    */
   "database.rows": {
@@ -2878,6 +3789,167 @@ export interface Methods {
     result: Done;
   };
   /**
+   * Opens a tab that shows a plugin's page, or shows the one that does already.
+   */
+  "plugin.open_tab": {
+    params: {
+      plugin: PluginId;
+      project: ProjectId;
+      view: string;
+    };
+    result: Opened;
+  };
+  /**
+   * Allows a plugin what it asks for: `access`, as it was shown to the user.
+   */
+  "plugin.allow": {
+    params: {
+      access: PluginAccess;
+      plugin: PluginId;
+    };
+    result: Done;
+  };
+  /**
+   * Turns a plugin on or off.
+   */
+  "plugin.enable": {
+    params: {
+      enabled: boolean;
+      plugin: PluginId;
+    };
+    result: Done;
+  };
+  /**
+   * Starts a plugin again, also one that failed.
+   */
+  "plugin.restart": {
+    params: {
+      plugin: PluginId;
+    };
+    result: Done;
+  };
+  /**
+   * Fetches the newest version of a plugin that floon keeps a copy of, and has it run instead.
+   */
+  "plugin.update": {
+    params: {
+      plugin: PluginId;
+    };
+    result: Done;
+  };
+  /**
+   * Looks whether there are newer versions of the plugins now, as floon does by itself once a day.
+   */
+  "plugin.look_for_updates": {
+    params: {};
+    result: Done;
+  };
+  /**
+   * Removes a plugin and what it kept.
+   */
+  "plugin.remove": {
+    params: {
+      plugin: PluginId;
+    };
+    result: Done;
+  };
+  /**
+   * Sets one of a plugin's settings; without a value, back to its default.
+   */
+  "plugin.set": {
+    params: {
+      plugin: PluginId;
+      setting: string;
+      value?: PluginValue | null;
+    };
+    result: Done;
+  };
+  /**
+   * Sets the plugins' views the client shows, in place of those before: it is told what they show (`plugin.view`), now and after every change.
+   */
+  "plugin.watch_views": {
+    params: {
+      views: PluginViewIn[];
+    };
+    result: Done;
+  };
+  /**
+   * Answers what a plugin asks the user; without `values`, they cancelled.
+   */
+  "plugin.answer": {
+    params: {
+      question: number;
+      values?: {
+        [k: string]: PluginValue;
+      } | null;
+    };
+    result: Done;
+  };
+  /**
+   * Whether the user's coding agents are told how to use the plugins: by a skill, a small file where each agent looks for them.
+   */
+  "plugin.tell_agents": {
+    params: {
+      tell: boolean;
+    };
+    result: Done;
+  };
+  /**
+   * Adds a plugin.
+   */
+  "plugin.add": {
+    params: {
+      source: PluginSource;
+      allow?: PluginAccess | null;
+    };
+    result: PluginAdded;
+  };
+  /**
+   * Searches the public list of plugins.
+   */
+  "plugin.search": {
+    params: {
+      text: string;
+    };
+    result: PluginsFound;
+  };
+  /**
+   * Reads the end of what a plugin printed, and what floon had to say of it.
+   */
+  "plugin.read_log": {
+    params: {
+      plugin: PluginId;
+    };
+    result: PluginLog;
+  };
+  /**
+   * Runs a command of a plugin's; one that starts when it is used starts for it.
+   */
+  "plugin.run": {
+    params: {
+      command: string;
+      plugin: PluginId;
+      file?: string | null;
+      pane?: PaneId | null;
+      project?: ProjectId | null;
+    };
+    result: PluginRan;
+  };
+  /**
+   * Does something the user chose in one of a plugin's views.
+   */
+  "plugin.act": {
+    params: {
+      action: string;
+      plugin: PluginId;
+      project: ProjectId;
+      view: string;
+      apart?: string | null;
+      text?: string | null;
+    };
+    result: PluginRan;
+  };
+  /**
    * Continues `version` of the project's sessions here: brings it up to date and opens it in a new tab.
    */
   "sync.continue": {
@@ -3033,22 +4105,64 @@ export interface Methods {
     result: Done;
   };
   /**
-   * Chooses what the tools panel shows.
+   * Opens a panel in the sidebars, or moves it there, and shows it: among the tabs of its area, and its sidebar.
    */
-  "view.select_tool": {
+  "view.open_panel": {
     params: {
-      tool: Tool;
+      panel: Panel;
+      place?: PanelPlace | null;
     };
     result: Done;
   };
   /**
-   * Shows, hides or resizes a panel.
+   * Closes a panel, and its area if it was the only one there.
    */
-  "view.update_panel": {
+  "view.close_panel": {
     params: {
-      kind: PanelKind;
-      size?: number | null;
-      visible?: boolean | null;
+      panel: Panel;
+    };
+    result: Done;
+  };
+  /**
+   * Makes areas of the sidebars as high as these.
+   */
+  "view.resize_panels": {
+    params: {
+      areas: AreaHeight[];
+    };
+    result: Done;
+  };
+  /**
+   * Gives every project the panels that show now, where they are and as they are.
+   */
+  "view.use_panels_everywhere": {
+    params: {};
+    result: Done;
+  };
+  /**
+   * Gives the other projects back the panels they had before that.
+   */
+  "view.bring_back_panels": {
+    params: {};
+    result: Done;
+  };
+  /**
+   * Shows a sidebar or folds it, and makes it wider or narrower.
+   */
+  "view.set_sidebar": {
+    params: {
+      side: SidebarSide;
+      open?: boolean | null;
+      width?: number | null;
+    };
+    result: Done;
+  };
+  /**
+   * Remembers what the user opened or ran of a plugin, to offer it first.
+   */
+  "view.use_plugin": {
+    params: {
+      used: PluginUse;
     };
     result: Done;
   };
@@ -3104,6 +4218,37 @@ export interface Methods {
     result: Done;
   };
   /**
+   * Has the agent in a pane go on with `model` and `effort`, ones of `agent.models`, as the user would choose them there.
+   */
+  "agent.set_model": {
+    params: {
+      model: string;
+      pane: PaneId;
+      confirmed?: boolean;
+      effort?: string | null;
+    };
+    result: Done;
+  };
+  /**
+   * Scrolls the terminal of the agent in a pane so that one of the user's prompts is at its top, or as far up as it goes, and answers once it shows.
+   */
+  "agent.show_prompt": {
+    params: {
+      pane: PaneId;
+      prompt: PromptSought;
+    };
+    result: Done;
+  };
+  /**
+   * Ends what `agent.show_prompt` began in a pane while it takes long, as `seeking` on its screen says: the terminal goes to its end.
+   */
+  "agent.stop_seeking": {
+    params: {
+      pane: PaneId;
+    };
+    result: Done;
+  };
+  /**
    * The panes whose agents' conversations the sender shows: the engine sends each now and whenever it goes on, in `agent.conversation`, and stops for those not named any more.
    */
   "agent.watch": {
@@ -3134,6 +4279,26 @@ export interface Methods {
       tool: string;
     };
     result: ImageData;
+  };
+  /**
+   * Reads what the agent did in a saved session of `project`, one of `agent.sessions`: when it worked, with which tokens, and what was committed meanwhile.
+   */
+  "agent.read_work": {
+    params: {
+      agent: AgentKind;
+      project: ProjectId;
+      session: string;
+    };
+    result: SessionWork;
+  };
+  /**
+   * The models the agent in a pane offers, with their efforts, and the one its session uses.
+   */
+  "agent.models": {
+    params: {
+      pane: PaneId;
+    };
+    result: AgentModels;
   };
   /**
    * Reads a file that came with a prompt, a `PromptFile.id`.
@@ -3440,6 +4605,52 @@ export interface Methods {
     result: Done;
   };
   /**
+   * Sets what one of the plugin's views shows, in place of what it showed.
+   */
+  "ui.show": {
+    params: {
+      content: PluginContent;
+      project: ProjectId;
+      view: string;
+      apart?: string | null;
+    };
+    result: Done;
+  };
+  /**
+   * Sets all marks of the plugin's, in place of those it had.
+   */
+  "ui.set_marks": {
+    params: {
+      marks: PluginMark[];
+    };
+    result: Done;
+  };
+  /**
+   * Tells the user something, in one line that goes away by itself.
+   */
+  "ui.notify": {
+    params: {
+      message: string;
+      /**
+       * How something is meant; each interface has its look for it.
+       */
+      tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+    };
+    result: Done;
+  };
+  /**
+   * Asks the user something.
+   */
+  "ui.ask": {
+    params: {
+      title: string;
+      confirm?: string | null;
+      fields?: PluginField[];
+      text?: string | null;
+    };
+    result: PluginAnswered;
+  };
+  /**
    * How the user is at the sender's window.
    */
   "window.use": {
@@ -3456,6 +4667,21 @@ export interface Methods {
     result: Done;
   };
   /**
+   * Makes a request to one of the hosts the plugin's manifest names under `accounts`, or to its `api.`, signed in as git is there.
+   */
+  "account.fetch": {
+    params: {
+      url: string;
+      body?: string | null;
+      headers?: {
+        [k: string]: string;
+      };
+      method?: string | null;
+      why?: string | null;
+    };
+    result: Fetched;
+  };
+  /**
    * Whether `folder`, as typed, can be a project's: `~` is the home folder.
    */
   "disk.check_folder": {
@@ -3463,6 +4689,24 @@ export interface Methods {
       folder: string;
     };
     result: CheckedFolder;
+  };
+  /**
+   * Makes `folder`, as typed, and those it is in, unless it is there: `~` is the home folder.
+   */
+  "disk.create_folder": {
+    params: {
+      folder: string;
+    };
+    result: CheckedFolder;
+  };
+  /**
+   * Folders `typed` may mean, for a project to be in: a part of a name, or a path, whose folders are told as it is typed.
+   */
+  "disk.find_folders": {
+    params: {
+      typed: string;
+    };
+    result: FoundFolders;
   };
   /**
    * Whether the file at `path` is text.
@@ -3618,6 +4862,15 @@ export interface Methods {
       repository: string;
     };
     result: History;
+  };
+  /**
+   * What is checked out in the repository a folder is in, and where its remotes are.
+   */
+  "git.describe": {
+    params: {
+      repository: string;
+    };
+    result: Described;
   };
   /**
    * The changes of a file.
@@ -3924,6 +5177,48 @@ export interface ColumnInfo {
 export interface ForeignKey {
   column: string;
   table: string;
+}
+/**
+ * What a database knows of a table.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "DatabaseTableDetails".
+ */
+export interface DatabaseTableDetails {
+  details: TableDetails;
+}
+/**
+ * What a database knows of a table without reading its rows; what it
+ * does not say is left out.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "TableDetails".
+ */
+export interface TableDetails {
+  /**
+   * When its rows last changed, in seconds since 1970.
+   */
+  changed?: number | null;
+  /**
+   * When it was made, or last rebuilt: in seconds since 1970.
+   */
+  created?: number | null;
+  /**
+   * Bytes its rows take.
+   */
+  data?: number | null;
+  /**
+   * What stores it, where a database has several, e.g. `InnoDB`.
+   */
+  engine?: string | null;
+  /**
+   * Bytes its indexes take, besides the one its rows are in.
+   */
+  indexes?: number | null;
+  /**
+   * About how many rows it has, as the database estimates.
+   */
+  rows?: number | null;
 }
 /**
  * Which rows of a table to read.
@@ -4259,6 +5554,270 @@ export interface Set {
   was?: Value | null;
 }
 /**
+ * What a plugin may do, beside its own folder and what it keeps.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAccess".
+ */
+export interface PluginAccess {
+  /**
+   * The hosts where it may do things as the user, e.g. `github.com`, by
+   * `account.fetch`: with the sign-in git has there. floon asks the user
+   * before it changes something.
+   */
+  accounts?: string[];
+  /**
+   * The hosts it may reach, e.g. `api.github.com` or `*.example.com`.
+   */
+  net: string[];
+  /**
+   * Files and folders it may read.
+   */
+  read: string[];
+  /**
+   * It may read the files of the user's projects, whichever these are.
+   */
+  read_projects?: boolean;
+  /**
+   * What it may do in floon.
+   */
+  rights: Right[];
+  /**
+   * Its program is held to none of this: it may do all the user may, as
+   * it asks to, or as this computer cannot limit it.
+   */
+  unlimited: boolean;
+  /**
+   * Files and folders it may read and change.
+   */
+  write: string[];
+}
+/**
+ * Something a plugin shows, for a project.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginViewIn".
+ */
+export interface PluginViewIn {
+  /**
+   * Names one of the client's own, beside the one that all others show:
+   * what is chosen in it changes nothing there. For a look from a script,
+   * say.
+   */
+  apart?: string | null;
+  plugin: PluginId;
+  project: ProjectId;
+  /**
+   * Its id within the plugin.
+   */
+  view: string;
+}
+/**
+ * Where a plugin's code is for others.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginRepository".
+ */
+export interface PluginRepository {
+  /**
+   * Its address as git takes it, over https or ssh.
+   */
+  address: string;
+  /**
+   * The tag, branch or commit to use, instead of the newest of its main
+   * branch.
+   */
+  version?: string | null;
+}
+/**
+ * What was added.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAdded".
+ */
+export interface PluginAdded {
+  plugin: PluginId;
+}
+/**
+ * What a search of the public list found.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginsFound".
+ */
+export interface PluginsFound {
+  /**
+   * The best first; at most a hundred.
+   */
+  plugins: PluginFound[];
+  /**
+   * How many there are in all.
+   */
+  total: number;
+}
+/**
+ * A plugin a search found.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginFound".
+ */
+export interface PluginFound {
+  about: PluginAbout;
+  access: PluginAccess1;
+  /**
+   * As in `Plugin.full_access`.
+   */
+  full_access: boolean;
+  id: PluginId;
+  /**
+   * The address of the git repository its code is in.
+   */
+  repository: string;
+}
+/**
+ * What a plugin says of itself, for a list or a page about it.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAbout".
+ */
+export interface PluginAbout {
+  author?: string | null;
+  categories?: PluginCategory[];
+  /**
+   * In one sentence.
+   */
+  description: string;
+  /**
+   * Its website.
+   */
+  homepage?: string | null;
+  /**
+   * Its logo, a file in its folder.
+   */
+  icon?: string | null;
+  /**
+   * Pictures of it, files in its folder; the first stands for it.
+   */
+  images?: string[];
+  /**
+   * As an SPDX identifier, e.g. `MIT`.
+   */
+  license?: string | null;
+  name: string;
+  /**
+   * Where its code is.
+   */
+  repository?: string | null;
+  version: string;
+}
+/**
+ * What a plugin may do, beside its own folder and what it keeps.
+ */
+export interface PluginAccess1 {
+  /**
+   * The hosts where it may do things as the user, e.g. `github.com`, by
+   * `account.fetch`: with the sign-in git has there. floon asks the user
+   * before it changes something.
+   */
+  accounts?: string[];
+  /**
+   * The hosts it may reach, e.g. `api.github.com` or `*.example.com`.
+   */
+  net: string[];
+  /**
+   * Files and folders it may read.
+   */
+  read: string[];
+  /**
+   * It may read the files of the user's projects, whichever these are.
+   */
+  read_projects?: boolean;
+  /**
+   * What it may do in floon.
+   */
+  rights: Right[];
+  /**
+   * Its program is held to none of this: it may do all the user may, as
+   * it asks to, or as this computer cannot limit it.
+   */
+  unlimited: boolean;
+  /**
+   * Files and folders it may read and change.
+   */
+  write: string[];
+}
+/**
+ * The end of a plugin's log.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginLog".
+ */
+export interface PluginLog {
+  /**
+   * Its last lines, the newest last; without control characters.
+   */
+  text: string;
+}
+/**
+ * What came of a command, or of something chosen in a view.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginRan".
+ */
+export interface PluginRan {
+  /**
+   * Text for the user to paste elsewhere: the interface puts it on
+   * their clipboard.
+   */
+  copy?: string | null;
+  /**
+   * Said to the user, in one line; nothing where that shows by itself.
+   */
+  message?: string | null;
+  /**
+   * An address on the web the user goes on to: the interface opens it
+   * in their browser.
+   */
+  open?: string | null;
+  /**
+   * Where the user goes on, such as a tab made for them: the interface
+   * they chose it in shows that.
+   */
+  show?: Target | null;
+}
+/**
+ * Names something a plugin shows: a panel or a page.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginView".
+ */
+export interface PluginView {
+  plugin: PluginId;
+  /**
+   * Its id within the plugin.
+   */
+  view: string;
+}
+/**
+ * How high the area of a panel is to be.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AreaHeight".
+ */
+export interface AreaHeight {
+  height: number;
+  /**
+   * Something an area of a sidebar can show.
+   */
+  panel:
+    | "projects"
+    | "files"
+    | "git"
+    | "database"
+    | {
+        plugin: PluginView;
+      };
+}
+/**
  * A key press to be delivered to the program running in a terminal.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -4417,6 +5976,230 @@ export interface ImageData {
    * Its type, e.g. `image/png`.
    */
   media_type: string;
+}
+/**
+ * The work in a session, from its first prompt on.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "SessionWork".
+ */
+export interface SessionWork {
+  /**
+   * The prompt sent last, while nothing came of it yet: the agent thinks
+   * about it, or it is a command of the agent's own program, such as
+   * `/model`.
+   */
+  begun?: WorkBegun | null;
+  /**
+   * The user's commits in the session's repository from its start until
+   * a day after its end, and those its agent made in others; in order.
+   * Only for clients with the right `git.read`.
+   */
+  commits: WorkCommit[];
+  /**
+   * Prompts sent before this time, in milliseconds since 1970, are no
+   * longer in the terminal of the agent that works on the session: it was
+   * started after the conversation was summarized, and shows only what
+   * came since. None where all of them may be there, or no agent runs.
+   */
+  shown_since?: number | null;
+  /**
+   * When the agent worked, in order. Between two of them it waited: for
+   * a prompt, or for an answer. One ends with each commit, and the next
+   * goes on from there.
+   */
+  stretches: WorkStretch[];
+}
+/**
+ * A prompt that nothing came of yet.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "WorkBegun".
+ */
+export interface WorkBegun {
+  /**
+   * When it was sent, in milliseconds since 1970.
+   */
+  at: number;
+  prompt: string;
+}
+/**
+ * A commit made while a session went on.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "WorkCommit".
+ */
+export interface WorkCommit {
+  /**
+   * When it was made, in milliseconds since 1970: a stretch that led to
+   * it has ended by then.
+   */
+  at: number;
+  /**
+   * Whether the session's agent made it, and not the user by hand or
+   * another session.
+   */
+  by_agent: boolean;
+  /**
+   * Its full hash.
+   */
+  id: string;
+  /**
+   * Lines added and removed.
+   */
+  lines: number;
+  /**
+   * The whole message, unless it is very long.
+   */
+  message: string;
+}
+/**
+ * A time an agent worked without a pause.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "WorkStretch".
+ */
+export interface WorkStretch {
+  /**
+   * In milliseconds since 1970.
+   */
+  began: number;
+  /**
+   * The git branch, where the agent records it.
+   */
+  branch?: string | null;
+  /**
+   * In milliseconds since 1970.
+   */
+  ended: number;
+  /**
+   * The files the agent and its helpers changed with their tools, each
+   * once, in the order they first did. What a command changed is not
+   * among them: agents do not record it.
+   */
+  files?: string[];
+  /**
+   * The headings of what the agent answered, in order and without their
+   * markup: `agent.show_prompt` goes to them.
+   */
+  headings?: string[];
+  /**
+   * The start of the prompt it began with; none where the agent went on
+   * after an answer or a commit, or by itself.
+   */
+  prompt?: string | null;
+  /**
+   * What the models read and wrote, helpers (subagents) included.
+   */
+  tokens: WorkTokens[];
+}
+/**
+ * The tokens of requests to one model that sent about as much each.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "WorkTokens".
+ */
+export interface WorkTokens {
+  /**
+   * Sent, from a cache.
+   */
+  cache_read: number;
+  /**
+   * Sent and kept in a cache.
+   */
+  cache_write: number;
+  /**
+   * Those of `cache_write` kept for an hour, which costs more.
+   */
+  cache_write_hour: number;
+  /**
+   * Sent, and not from a cache.
+   */
+  input: number;
+  /**
+   * As the agent names it, e.g. `claude-opus-5-5`.
+   */
+  model: string;
+  /**
+   * Written, its thinking included.
+   */
+  output: number;
+  /**
+   * Whose it is, where the agent says: `OpenCode` has many.
+   */
+  provider?: string | null;
+  requests: number;
+}
+/**
+ * The models an agent offers in a session, and the one it uses: what
+ * `agent.models` answers.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AgentModels".
+ */
+export interface AgentModels {
+  /**
+   * The model and effort the session uses, where floon can tell.
+   */
+  current?: ModelInUse | null;
+  /**
+   * All the agent offers to this user, in its order.
+   */
+  models: ModelChoice[];
+}
+/**
+ * The model a session uses, and its effort.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "ModelInUse".
+ */
+export interface ModelInUse {
+  /**
+   * An `EffortChoice.id` of it, where it takes one and floon can
+   * tell.
+   */
+  effort?: string | null;
+  /**
+   * A `ModelChoice.id`.
+   */
+  model: string;
+}
+/**
+ * A model an agent offers.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "ModelChoice".
+ */
+export interface ModelChoice {
+  /**
+   * The efforts it takes, from the least; none where it takes no
+   * choice of effort.
+   */
+  efforts?: EffortChoice[];
+  /**
+   * Names it in `agent.set_model`.
+   */
+  id: string;
+  /**
+   * What people call it, e.g. `Opus 5.6`.
+   */
+  name: string;
+}
+/**
+ * How hard a model thinks, as the agent offers it.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "EffortChoice".
+ */
+export interface EffortChoice {
+  /**
+   * Names it in `agent.set_model`, e.g. `xhigh`.
+   */
+  id: string;
+  /**
+   * What people call it, e.g. `Extra high`.
+   */
+  name: string;
 }
 /**
  * A file's content.
@@ -4640,6 +6423,383 @@ export interface DeletePlan {
   repository: string;
 }
 /**
+ * A row of a list.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginRow".
+ */
+export interface PluginRow {
+  /**
+   * What choosing the row does, by the plugin's name for it.
+   */
+  action?: string | null;
+  /**
+   * What else can be done with it: its menu.
+   */
+  actions?: PluginAction[];
+  /**
+   * How much it is, to compare with the other rows.
+   */
+  amount?: PluginAmount | null;
+  /**
+   * Opens as a card: while it is `expanded`, it stands on a ground of its
+   * own with the rows that belong to it. Rows with a `status` and those
+   * without stand apart in it, and its detail and amount are at the end.
+   * Choosing it again closes it, by its `fold`, and so does going on to
+   * another row with the keys.
+   */
+  card?: boolean;
+  /**
+   * More about it, less visible.
+   */
+  detail?: string | null;
+  /**
+   * How something is meant; each interface has its look for it.
+   */
+  detail_tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+  /**
+   * Whether the rows that belong to it are there; none for one that has
+   * none. Choosing it is to show or hide them.
+   */
+  expanded?: boolean | null;
+  /**
+   * What showing and hiding them does, by the plugin's name for it, for
+   * a row that does something else when chosen.
+   */
+  fold?: string | null;
+  /**
+   * How far below others it stands, for rows that make a tree: 1 for one
+   * that belongs to the row at 0 before it.
+   */
+  level?: number;
+  /**
+   * What stands below it as it was printed, such as an error. Its first
+   * line stands out.
+   */
+  output?: string | null;
+  /**
+   * How it stands, shown as a sign before its title; none for one
+   * without a state.
+   */
+  status?: PluginTone | null;
+  /**
+   * All of what its title is short for, such as a message: a card shows
+   * it in place of the title, the beginning of a long one at first.
+   */
+  text?: string | null;
+  title: string;
+  /**
+   * How something is meant; each interface has its look for it.
+   */
+  tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+}
+/**
+ * Something the user can do in a view.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAction".
+ */
+export interface PluginAction {
+  /**
+   * The plugin's name for it, which it is told when the user chose it.
+   */
+  action: string;
+  title: string;
+}
+/**
+ * How much something is, at the end of its row.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAmount".
+ */
+export interface PluginAmount {
+  /**
+   * As it reads, e.g. `$1.80`.
+   */
+  text: string;
+  /**
+   * How something is meant; each interface has its look for it.
+   */
+  tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+}
+/**
+ * A column of a table.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginColumn".
+ */
+export interface PluginColumn {
+  /**
+   * Whether its cells are numbers, which line up at their end.
+   */
+  number?: boolean;
+  title: string;
+}
+/**
+ * A row of a table.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginCells".
+ */
+export interface PluginCells {
+  /**
+   * What choosing the row does, by the plugin's name for it.
+   */
+  action?: string | null;
+  /**
+   * What else can be done with it: its menu.
+   */
+  actions?: PluginAction[];
+  /**
+   * One for each column.
+   */
+  cells: string[];
+}
+/**
+ * Several things of which one is chosen.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginChoice".
+ */
+export interface PluginChoice {
+  /**
+   * The place of the one that is chosen.
+   */
+  chosen?: number | null;
+  options: PluginAction[];
+  /**
+   * What is chosen, e.g. `Project`.
+   */
+  title: string;
+}
+/**
+ * A field the user types into, to find something.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginSearch".
+ */
+export interface PluginSearch {
+  /**
+   * The plugin's name for what typing does, which it is told with the
+   * text. Asked for again only once it is done: then with what the field
+   * says by then.
+   */
+  action: string;
+  /**
+   * How much was found, e.g. `12 of 75`, or how much there is while
+   * nothing is looked for.
+   */
+  found?: string | null;
+  /**
+   * What it is for, while empty, e.g. `Search tasks`.
+   */
+  hint?: string | null;
+  /**
+   * What is looked for now. An interface shows what the user types at
+   * once, and this where they are not typing.
+   */
+  text?: string;
+}
+/**
+ * A number that stands out.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginFigure".
+ */
+export interface PluginFigure {
+  /**
+   * More about it, less visible.
+   */
+  detail?: string | null;
+  /**
+   * What it is, in a word or two.
+   */
+  title: string;
+  /**
+   * As it reads, e.g. `6 h 40`.
+   */
+  value: string;
+}
+/**
+ * A column or a bar of a chart.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginPoint".
+ */
+export interface PluginPoint {
+  /**
+   * What choosing it does, by the plugin's name for it. Only with a
+   * pointer: there has to be another way to the same.
+   */
+  action?: string | null;
+  /**
+   * How much, as it reads, e.g. `2 h 50`.
+   */
+  detail?: string | null;
+  /**
+   * More about it, told where the user points at it.
+   */
+  hint?: string | null;
+  /**
+   * What it is, e.g. `Mon`: short in a chart over time.
+   */
+  title: string;
+  /**
+   * How much, for each of the chart's series; they add up.
+   */
+  values: number[];
+}
+/**
+ * Something said about a project, tab, terminal or commit wherever it is
+ * listed.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginMark".
+ */
+export interface PluginMark {
+  /**
+   * What it is about; without it, about all, and shown apart.
+   */
+  at?: PluginMarkAt | null;
+  /**
+   * The plugin's panel that says more, by its id: a click on the mark
+   * opens it.
+   */
+  panel?: string | null;
+  /**
+   * Shows only the sign of its tone, and `text` when pointed at: it
+   * leaves the name of what it is about more room.
+   */
+  sign?: boolean;
+  /**
+   * A word or two, e.g. `CI failed`. On a commit there may be room for
+   * the sign of its tone only.
+   */
+  text: string;
+  /**
+   * How something is meant; each interface has its look for it.
+   */
+  tone?: "plain" | "quiet" | "good" | "warning" | "bad" | "busy";
+}
+/**
+ * What a plugin asks the user.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginQuestion".
+ */
+export interface PluginQuestion {
+  /**
+   * What yes is called, e.g. `Merge`.
+   */
+  confirm?: string | null;
+  /**
+   * What the user fills in; none for a plain yes or no.
+   */
+  fields?: PluginField[];
+  /**
+   * More about it.
+   */
+  text?: string | null;
+  /**
+   * The question, e.g. `Merge #12?`
+   */
+  title: string;
+}
+/**
+ * Something the user fills in.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginField".
+ */
+export interface PluginField {
+  /**
+   * Names it in the answer.
+   */
+  id: string;
+  kind?: "text" | "secret" | "number" | "switch" | "choice";
+  /**
+   * What there is to choose from, for a choice.
+   */
+  options?: string[];
+  title: string;
+  /**
+   * What it says before the user changed it.
+   */
+  value?: PluginValue | null;
+}
+/**
+ * A request to make.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AccountFetch".
+ */
+export interface AccountFetch {
+  body?: string | null;
+  /**
+   * What to say along, but for who asks: that is for floon.
+   */
+  headers?: {
+    [k: string]: string;
+  };
+  /**
+   * `GET` where it is left out.
+   */
+  method?: string | null;
+  /**
+   * Where, e.g. `https://api.github.com/user/repos`.
+   */
+  url: string;
+  /**
+   * What it does, for the user who is asked, e.g.
+   * `Run the failed jobs of CI again`.
+   */
+  why?: string | null;
+}
+/**
+ * What the user answered.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAnswered".
+ */
+export interface PluginAnswered {
+  /**
+   * Whether they said yes, and did not cancel.
+   */
+  confirmed: boolean;
+  /**
+   * What they filled in, by field; one left empty is left out.
+   */
+  values?: {
+    [k: string]: PluginValue;
+  };
+}
+/**
+ * What came back, also where the host says that it failed.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Fetched".
+ */
+export interface Fetched {
+  /**
+   * As text; empty without one.
+   */
+  body: string;
+  /**
+   * By their names in lower case.
+   */
+  headers: {
+    [k: string]: string;
+  };
+  /**
+   * Whether git had a sign-in for the host.
+   */
+  signed_in: boolean;
+  /**
+   * E.g. 200, or 404 where there is no such thing or it is hidden.
+   */
+  status: number;
+}
+/**
  * A folder there is.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -4650,6 +6810,49 @@ export interface CheckedFolder {
    * Its path, the home folder written out.
    */
   root: string;
+}
+/**
+ * Folders found.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "FoundFolders".
+ */
+export interface FoundFolders {
+  /**
+   * The one typed, where there is none yet and it could be made:
+   * its path, with `~` for the home folder.
+   */
+  create?: string | null;
+  /**
+   * Best first.
+   */
+  folders: FoundFolder[];
+}
+/**
+ * A folder a project may be in.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "FoundFolder".
+ */
+export interface FoundFolder {
+  /**
+   * When something was last done in it, in seconds since 1970; 0 where
+   * that cannot be told.
+   */
+  changed: number;
+  path: string;
+  /**
+   * Which chars of `shown` matched what was typed.
+   */
+  positions: number[];
+  /**
+   * Whether it is a git repository.
+   */
+  repository: boolean;
+  /**
+   * Its path to show, with `~` for the home folder.
+   */
+  shown: string;
 }
 /**
  * What a file holds.
@@ -4904,6 +7107,46 @@ export interface History {
   unpushed?: string[];
 }
 /**
+ * A repository in short.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Described".
+ */
+export interface Described {
+  /**
+   * The branch checked out; none for a commit without one.
+   */
+  branch?: string | null;
+  /**
+   * The folder it is checked out in.
+   */
+  folder: string;
+  /**
+   * The commit checked out, by its full hash; none before the first.
+   */
+  head?: string | null;
+  /**
+   * The one the branch is pushed to first.
+   */
+  remotes: Remote[];
+}
+/**
+ * Another copy of a repository, such as the one on GitHub.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Remote".
+ */
+export interface Remote {
+  /**
+   * Where it is, as git has it but for a password in it.
+   */
+  address: string;
+  /**
+   * E.g. `origin`.
+   */
+  name: string;
+}
+/**
  * The changes of one file, in hunks of lines.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -4976,6 +7219,20 @@ export interface Events {
     project: ProjectId;
   };
   /**
+   * For a plugin: what its settings are, by id; those with neither a value nor a default are left out.
+   */
+  "plugin.settings": {
+    settings: {
+      [k: string]: PluginValue;
+    };
+  };
+  /**
+   * For a plugin: which of its views show now, in any interface; it says with `ui.show` what they show.
+   */
+  "ui.shown": {
+    views: ShownView[];
+  };
+  /**
    * The workspace or the receiver's view of it changed; carries both, complete, so that they never disagree.
    */
   "workspace.changed": {
@@ -4993,6 +7250,14 @@ export interface Events {
    */
   "workspace.overview": {
     overview: Overview;
+  };
+  /**
+   * The terminal the user looks at in each project, in floon's own interface: the one with the focus in the tab shown, or the last one that was, while that tab has none.
+   */
+  "workspace.focus": {
+    panes: {
+      [k: string]: PaneId;
+    };
   };
   /**
    * An agent in a project the receiver shows started to wait for the user, or finished a long turn: worth a notification.
@@ -5123,6 +7388,30 @@ export interface Events {
     updates: Updates;
   };
   /**
+   * The user's plugins, and how they are; to clients that may manage them, first and after every change.
+   */
+  "plugin.changed": {
+    plugins: Plugins;
+  };
+  /**
+   * What a plugin's view shows; to clients that watch it, first and after every change.
+   */
+  "plugin.view": {
+    content: PluginContent;
+    plugin: PluginId;
+    project: ProjectId;
+    view: string;
+    apart?: string | null;
+  };
+  /**
+   * A plugin tells the user something, in one line that goes away by itself.
+   */
+  "plugin.notice": {
+    message: string;
+    plugin: PluginId;
+    tone: PluginTone;
+  };
+  /**
    * All terminals are stopped and the workspace and view are saved.
    */
   "floon.stopped": {};
@@ -5173,11 +7462,46 @@ export interface ScreenInfo {
    * The program wants mouse events.
    */
   mouse_tracking: boolean;
+  /**
+   * Where the user's prompts show, from the top, while a coding agent
+   * runs in the terminal.
+   */
+  prompts?: PromptRows[];
   scroll: ScrollPosition;
+  /**
+   * The way to a prompt takes long: until it is there, the screen stays as
+   * it was, and `agent.stop_seeking` ends it.
+   */
+  seeking?: boolean;
+  /**
+   * The prompt, or the heading in an answer, that the user was taken to
+   * last, until they do something else there.
+   */
+  taken_to?: PromptRows | null;
   /**
    * Window title set by the program (OSC 0/2); empty if none.
    */
   title: string;
+}
+/**
+ * The rows a prompt takes on the screen, as far as they show.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PromptRows".
+ */
+export interface PromptRows {
+  /**
+   * It begins above the screen: only the rest of it shows.
+   */
+  cut?: boolean;
+  /**
+   * Its first one.
+   */
+  row: number;
+  /**
+   * How many there are.
+   */
+  rows: number;
 }
 /**
  * Where the viewport is in the scrollback.
@@ -5223,11 +7547,33 @@ export interface Run {
   x: number;
 }
 /**
+ * One of a plugin's views that shows now.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "ShownView".
+ */
+export interface ShownView {
+  /**
+   * Names one that somebody looks at on their own: what they choose in it
+   * is for it alone. Only told to plugins that import `floon`; for others
+   * all look at the same.
+   */
+  apart?: string | null;
+  project: ProjectId;
+  /**
+   * Its id.
+   */
+  view: string;
+}
+/**
  * One user interface's view of a `Workspace`.
  *
  * It refers to the workspace by id only, so it never contradicts it:
  * whatever it names that no longer exists is ignored, and a tab without a
  * chosen pane focuses its first one.
+ *
+ * It is read and written through `Deserialize` and `Serialize` below:
+ * what is read is put right first.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "View".
@@ -5245,7 +7591,7 @@ export interface View {
    */
   changes_by_folder?: boolean;
   /**
-   * Projects whose tabs are hidden in the projects panel.
+   * Projects whose tabs are folded in the list of projects.
    */
   collapsed?: ProjectId[];
   /**
@@ -5265,7 +7611,10 @@ export interface View {
    * Whether the projects marked `Project.hideable` are hidden.
    */
   hiding?: boolean;
-  panels?: Panel[];
+  /**
+   * What the user used of plugins, the latest first.
+   */
+  plugin_uses?: PluginUse[];
   /**
    * The panes of each tab in the order they last had the focus, the
    * latest last: closing the focused pane gives it back to the one
@@ -5282,25 +7631,87 @@ export interface View {
   recent_tabs?: {
     [k: string]: TabId[];
   };
-  /**
-   * What the tools panel shows.
-   */
-  tool?: "files" | "git" | "database";
+  sidebars?: Sidebars;
 }
 /**
- * A docked panel.
+ * The sidebars of a window.
+ *
+ * Every project has an arrangement of its own. How wide the sidebars are,
+ * and whether they show beside a program that wants all the room, is the
+ * same for all.
+ */
+export interface Sidebars {
+  /**
+   * The sidebars opened beside a tab that wants all the room, see
+   * `Pane.wide`: the others are folded there.
+   */
+  beside_wide?: SidebarSide[];
+  /**
+   * The arrangement of each project the user was in.
+   */
+  by_project?: {
+    [k: string]: Arrangement;
+  };
+  last?: Arrangement1;
+  /**
+   * The columns of the left one.
+   */
+  left_width?: number;
+  /**
+   * The columns of the right one.
+   */
+  right_width?: number;
+}
+/**
+ * What the sidebars have in a project.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "Panel".
+ * via the `definition` "Arrangement".
  */
-export interface Panel {
-  kind: PanelKind;
-  side: Side;
+export interface Arrangement {
+  left: Sidebar;
+  right: Sidebar;
+}
+/**
+ * The areas of one sidebar, from top to bottom.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Sidebar".
+ */
+export interface Sidebar {
+  areas?: Area[];
   /**
-   * Width (left/right) or height (top/bottom) in cells.
+   * Whether it shows, rather than being folded to the window's edge.
    */
-  size: number;
-  visible: boolean;
+  open?: boolean;
+}
+/**
+ * An area of a sidebar.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Area".
+ */
+export interface Area {
+  /**
+   * Its part of the sidebar's height, compared with those of the areas
+   * above and below it.
+   */
+  height: number;
+  /**
+   * Which of them shows.
+   */
+  shown?: number;
+  /**
+   * Its panels, from left to right; never none.
+   */
+  tabs: Panel[];
+}
+/**
+ * What the sidebars have in a project.
+ */
+export interface Arrangement1 {
+  left: Sidebar;
+  right: Sidebar;
 }
 /**
  * The projects with their tabs and panes: the document the user arranged,
@@ -5382,6 +7793,12 @@ export interface Pane {
    * Working directory to start in (kept up to date while running).
    */
   cwd: string;
+  /**
+   * Whether it is there for one program alone, which took the place of
+   * its shell: it closes with the program, and is gone when floon starts
+   * again.
+   */
+  fleeting?: boolean;
   id: PaneId;
   /**
    * Name given by the user; otherwise the UI shows the running program.
@@ -5396,6 +7813,11 @@ export interface Pane {
    * Who else works in it, if anyone.
    */
   share?: Share | null;
+  /**
+   * Whether what runs in it wants all the room there is: the sidebars
+   * are folded while its tab shows, unless the user opens them there.
+   */
+  wide?: boolean;
 }
 /**
  * An agent's session, by its id.
@@ -5427,6 +7849,25 @@ export interface Share {
    * The guest who may write, if one.
    */
   writer?: PersonId | null;
+}
+/**
+ * A plugin's page, shown in a tab in place of terminals. Only clients that
+ * may show plugins are sent such tabs.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginPage".
+ */
+export interface PluginPage {
+  plugin: PluginId;
+  /**
+   * What the page is called, to name its tab also while the plugin does
+   * not run.
+   */
+  title: string;
+  /**
+   * Its id within the plugin.
+   */
+  view: string;
 }
 /**
  * Activity of all panes and projects.
@@ -5673,6 +8114,10 @@ export interface GitStatus {
   files: {
     [k: string]: FileStatus;
   };
+  /**
+   * The commit checked out, by its full hash; none before the first.
+   */
+  head?: string | null;
   /**
    * What git is in the middle of, if anything.
    */
@@ -6229,6 +8674,218 @@ export interface Updates {
   progress?: UpdateProgress | null;
 }
 /**
+ * The user's plugins, and how they are.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Plugins".
+ */
+export interface Plugins {
+  /**
+   * Whether the user's coding agents are told how to use the plugins;
+   * nothing before the user decided it.
+   */
+  agents?: boolean | null;
+  /**
+   * Why this computer cannot limit what a plugin's program does.
+   */
+  cannot_limit?: string | null;
+  /**
+   * Names the state of the public list that floon knows, once it does:
+   * where it is another one, a search may find something else.
+   */
+  list?: string | null;
+  /**
+   * By name.
+   */
+  plugins: Plugin[];
+  /**
+   * What plugins ask the user, the oldest first.
+   */
+  questions?: PluginAsks[];
+  /**
+   * Whether this floon runs plugins: of several windows on a computer,
+   * only the first does. Without, the rest is empty.
+   */
+  served: boolean;
+}
+/**
+ * A plugin the user added.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Plugin".
+ */
+export interface Plugin {
+  about: PluginAbout;
+  access: PluginAccess2;
+  commands?: PluginCommand[];
+  /**
+   * Whether the user turned it on.
+   */
+  enabled: boolean;
+  /**
+   * Whether that lets it do all the user may, if only in a roundabout
+   * way: an agent it may prompt runs as the user.
+   */
+  full_access: boolean;
+  id: PluginId;
+  /**
+   * What it says about projects, tabs and terminals.
+   */
+  marks?: PluginMark[];
+  settings?: PluginSetting[];
+  source: PluginSource;
+  state: PluginState;
+  /**
+   * A newer version there is, if floon found one.
+   */
+  update?: string | null;
+  /**
+   * What it can show.
+   */
+  views?: PluginViewInfo[];
+}
+/**
+ * What a plugin may do, beside its own folder and what it keeps.
+ */
+export interface PluginAccess2 {
+  /**
+   * The hosts where it may do things as the user, e.g. `github.com`, by
+   * `account.fetch`: with the sign-in git has there. floon asks the user
+   * before it changes something.
+   */
+  accounts?: string[];
+  /**
+   * The hosts it may reach, e.g. `api.github.com` or `*.example.com`.
+   */
+  net: string[];
+  /**
+   * Files and folders it may read.
+   */
+  read: string[];
+  /**
+   * It may read the files of the user's projects, whichever these are.
+   */
+  read_projects?: boolean;
+  /**
+   * What it may do in floon.
+   */
+  rights: Right[];
+  /**
+   * Its program is held to none of this: it may do all the user may, as
+   * it asks to, or as this computer cannot limit it.
+   */
+  unlimited: boolean;
+  /**
+   * Files and folders it may read and change.
+   */
+  write: string[];
+}
+/**
+ * Something the user may have a plugin do.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginCommand".
+ */
+export interface PluginCommand {
+  /**
+   * Whether the user's coding agents are told of it. Not of what only
+   * the user has use for, such as a game.
+   */
+  agents?: boolean;
+  /**
+   * Names it within the plugin, e.g. `run-tests`.
+   */
+  id: string;
+  /**
+   * The menus it is in, beside the list of all commands.
+   */
+  menus?: PluginMenu[];
+  /**
+   * As the user reads it, e.g. `Run the tests`.
+   */
+  title: string;
+}
+/**
+ * Something about a plugin the user may set.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginSetting".
+ */
+export interface PluginSetting {
+  /**
+   * More about it, in a sentence.
+   */
+  description?: string | null;
+  /**
+   * Names it within the plugin, e.g. `token`.
+   */
+  id: string;
+  /**
+   * Whether the user set it.
+   */
+  is_set: boolean;
+  kind: PluginSettingKind;
+  /**
+   * What there is to choose from, for a choice.
+   */
+  options?: string[];
+  title: string;
+  /**
+   * What counts now: what the user set, or its default. Never told of a
+   * secret.
+   */
+  value?: PluginValue | null;
+}
+/**
+ * Something a plugin can show.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginViewInfo".
+ */
+export interface PluginViewInfo {
+  /**
+   * Names it within the plugin, e.g. `pulls`.
+   */
+  id: string;
+  place: PluginPlace;
+  /**
+   * As the user reads it, e.g. `Pull requests`.
+   */
+  title: string;
+}
+/**
+ * A question that waits for the user.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PluginAsks".
+ */
+export interface PluginAsks {
+  /**
+   * What yes is called, e.g. `Merge`.
+   */
+  confirm?: string | null;
+  /**
+   * What the user fills in; none for a plain yes or no.
+   */
+  fields?: PluginField[];
+  /**
+   * Names a plugin, as its manifest does, e.g. `ci-status`.
+   */
+  plugin: string;
+  /**
+   * Names it, for `plugin.answer`.
+   */
+  question: number;
+  /**
+   * More about it.
+   */
+  text?: string | null;
+  /**
+   * The question, e.g. `Merge #12?`
+   */
+  title: string;
+}
+/**
  * More of `ErrorCode.ChangeFailed`.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -6258,6 +8915,18 @@ export interface GitRefusedData {
   refusal: Refusal;
 }
 /**
+ * More of `ErrorCode.NotAllowed`.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "NotAllowedData".
+ */
+export interface NotAllowedData {
+  /**
+   * The right the client lacks, if it is that.
+   */
+  right?: Right | null;
+}
+/**
  * Position of the viewport within the scrollback, in rows.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -6276,6 +8945,38 @@ export interface ScrollPosition1 {
    * Visible rows.
    */
   visible: number;
+}
+/**
+ * The sidebars of a window.
+ *
+ * Every project has an arrangement of its own. How wide the sidebars are,
+ * and whether they show beside a program that wants all the room, is the
+ * same for all.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "Sidebars".
+ */
+export interface Sidebars1 {
+  /**
+   * The sidebars opened beside a tab that wants all the room, see
+   * `Pane.wide`: the others are folded there.
+   */
+  beside_wide?: SidebarSide[];
+  /**
+   * The arrangement of each project the user was in.
+   */
+  by_project?: {
+    [k: string]: Arrangement;
+  };
+  last?: Arrangement1;
+  /**
+   * The columns of the left one.
+   */
+  left_width?: number;
+  /**
+   * The columns of the right one.
+   */
+  right_width?: number;
 }
 /**
  * This interface was referenced by `Protocol`'s JSON-Schema

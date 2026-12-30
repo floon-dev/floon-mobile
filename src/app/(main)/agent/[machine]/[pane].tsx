@@ -69,6 +69,8 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
   if (agent && !seen) setSeen(true);
   const waiting = starting && !seen;
   const conversation = useConversation(machine, pane);
+  // A session nothing was said in yet, e.g. as only its model was switched: shown as a new agent.
+  const unsaid = conversation?.entries.length === 0 && conversation.waiting.length === 0;
   const styles = useStyles();
   const limits = useAttachmentLimits(machine);
   const question = agent?.activity.question;
@@ -220,7 +222,7 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
             <AgentAway owner={machineName ?? 'their machine'} />
             {below}
           </View>
-        ) : conversation && !waiting ? (
+        ) : conversation && !unsaid && !waiting ? (
           <ConversationList
             machine={machine}
             pane={pane}
@@ -240,9 +242,9 @@ function AgentView({ machine, pane, starting }: { machine: string; pane: string;
               <View style={styles.center}>
                 <ActivityIndicator />
               </View>
-            ) : conversation === null ? (
+            ) : conversation === null || unsaid ? (
               <View style={styles.center}>
-                {agent && !agent.activity.session ? (
+                {agent && (unsaid || !agent.activity.session) ? (
                   // A new agent: its session starts with the first prompt.
                   <>
                     <Text style={styles.emptyTitle}>
