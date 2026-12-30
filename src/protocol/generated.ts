@@ -923,6 +923,13 @@ export type Command =
       };
     }
   | {
+      method: "agent.price_tokens";
+      params: {
+        agent: AgentKind;
+        tokens: WorkTokens[];
+      };
+    }
+  | {
       method: "files.find";
       params: {
         query: string;
@@ -4292,6 +4299,16 @@ export interface Methods {
     result: SessionWork;
   };
   /**
+   * What `tokens` of `agent` cost at list prices, as `agent.read_work` prices them now: for tokens read before, or before floon knew the prices.
+   */
+  "agent.price_tokens": {
+    params: {
+      agent: AgentKind;
+      tokens: WorkTokens[];
+    };
+    result: TokenCosts;
+  };
+  /**
    * The models the agent in a pane offers, with their efforts, and the one its session uses.
    */
   "agent.models": {
@@ -6113,6 +6130,12 @@ export interface WorkTokens {
    */
   cache_write_hour: number;
   /**
+   * What they cost at the model's list price, as its provider's API
+   * charges, in millionths of a dollar; none where floon knows no price
+   * for the model. A subscription costs its fixed price instead.
+   */
+  cost?: number | null;
+  /**
    * Sent, and not from a cache.
    */
   input: number;
@@ -6129,6 +6152,19 @@ export interface WorkTokens {
    */
   provider?: string | null;
   requests: number;
+}
+/**
+ * What tokens cost: what `agent.price_tokens` answers.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "TokenCosts".
+ */
+export interface TokenCosts {
+  /**
+   * Those of the tokens asked about, in their order, as each `cost` of
+   * `WorkTokens`: none where floon knows no price for the model.
+   */
+  costs: (number | null)[];
 }
 /**
  * The models an agent offers in a session, and the one it uses: what

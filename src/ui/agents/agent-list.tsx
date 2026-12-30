@@ -19,6 +19,7 @@ import { makeStyles } from '@/ui/kit/styles';
 import { space, type, useTheme } from '@/ui/kit/theme';
 
 import { AgentRow } from './agent-row';
+import { AgentSheet } from './agent-sheet';
 import { agentListItems, type Item } from './list-items';
 import { NewAgentButton } from './new-agent-button';
 
@@ -46,33 +47,40 @@ const KeyboardAwareList = forwardRef<KeyboardAwareScrollViewRef, ScrollViewProps
 export function AgentList({ machines, agents, panel = false, open, onOpen }: Props) {
   const data = useRows(machines, agents, panel);
   const styles = useStyles();
+  const [held, setHeld] = useState<AgentAddress>();
+  // On someone else's machine, a guest's agents are not theirs to close.
+  const own = new Set(machines.filter((machine) => !machine.guest).map((machine) => machine.id));
   return (
-    <FlashList
-      data={data}
-      keyExtractor={(item) => item.key}
-      getItemType={(item) => item.kind}
-      extraData={open}
-      contentInsetAdjustmentBehavior="automatic"
-      // Only the overview answers questions.
-      renderScrollComponent={panel ? undefined : KeyboardAwareList}
-      contentContainerStyle={panel ? styles.panelContent : styles.content}
-      // The overview starts agents from its top, as the panel does.
-      ListHeaderComponent={
-        panel ? null : (
-          <View style={styles.overviewNew}>
-            <NewAgentButton />
-          </View>
-        )
-      }
-      renderItem={({ item }) => (
-        <ListItem
-          item={item}
-          panel={panel}
-          selected={item.kind === 'agent' && item.agent.machine === open?.machine && item.agent.pane === open?.pane}
-          onOpen={onOpen}
-        />
-      )}
-    />
+    <>
+      <FlashList
+        data={data}
+        keyExtractor={(item) => item.key}
+        getItemType={(item) => item.kind}
+        extraData={open}
+        contentInsetAdjustmentBehavior="automatic"
+        // Only the overview answers questions.
+        renderScrollComponent={panel ? undefined : KeyboardAwareList}
+        contentContainerStyle={panel ? styles.panelContent : styles.content}
+        // The overview starts agents from its top, as the panel does.
+        ListHeaderComponent={
+          panel ? null : (
+            <View style={styles.overviewNew}>
+              <NewAgentButton />
+            </View>
+          )
+        }
+        renderItem={({ item }) => (
+          <ListItem
+            item={item}
+            panel={panel}
+            selected={item.kind === 'agent' && item.agent.machine === open?.machine && item.agent.pane === open?.pane}
+            onOpen={onOpen}
+            onHold={item.kind === 'agent' && own.has(item.agent.machine) ? setHeld : undefined}
+          />
+        )}
+      />
+      <AgentSheet held={held} onClose={() => setHeld(undefined)} />
+    </>
   );
 }
 
@@ -90,11 +98,13 @@ const ListItem = memo(function ListItem({
   panel,
   selected,
   onOpen,
+  onHold,
 }: {
   item: Item;
   panel: boolean;
   selected: boolean;
   onOpen?(): void;
+  onHold?(agent: Agent): void;
 }) {
   const styles = useStyles();
   const group = useGroupStyles();
@@ -139,7 +149,14 @@ const ListItem = memo(function ListItem({
     }
     case 'agent': {
       const row = (
-        <AgentRow agent={item.agent} project={item.project} kind={item.agentKind} selected={selected} onOpen={onOpen} />
+        <AgentRow
+          agent={item.agent}
+          project={item.project}
+          kind={item.agentKind}
+          selected={selected}
+          onOpen={onOpen}
+          onHold={onHold}
+        />
       );
       // In the panel, on its own ground; in the overview, grouped on a surface, as settings are.
       if (panel) return <View style={styles.panelRow}>{row}</View>;

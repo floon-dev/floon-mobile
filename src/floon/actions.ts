@@ -4,6 +4,7 @@
 // looks the connection up when it acts, so that it never holds one gone.
 
 import {
+  type AgentKind,
   type AgentModels,
   type AskId,
   type Attachment,
@@ -15,6 +16,7 @@ import {
   type PersonId,
   type ProjectId,
   Refused,
+  type SessionWork,
 } from '@/protocol';
 
 import { forget, leaveLater, openConnection } from './connections';
@@ -58,6 +60,16 @@ export function answer(machine: string, pane: PaneId, question: string, { chosen
 /** Stops the turn of the agent in `pane` on `machine`. */
 export function interrupt(machine: string, pane: PaneId): Promise<void> {
   return tell(machine, 'agent.interrupt', { pane });
+}
+
+/** What the agent did in `session` of `project`: when it worked, and with which tokens. */
+export function readWork(machine: string, agent: AgentKind, project: ProjectId, session: string): Promise<SessionWork> {
+  return openConnection(machine).call('agent.read_work', { agent, project, session });
+}
+
+/** Closes the pane of the agent in `pane`, as closing it at the computer does: the agent stops, its session stays. */
+export function closeAgent(machine: string, pane: PaneId): Promise<void> {
+  return tell(machine, 'pane.close', { pane });
 }
 
 /**

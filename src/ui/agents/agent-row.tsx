@@ -1,4 +1,5 @@
-// An agent in a list. Opens it in place of the one shown.
+// An agent in a list. Opens it in place of the one shown; held, what can
+// be done with it.
 
 import { router } from 'expo-router';
 import { memo } from 'react';
@@ -6,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { Agent } from '@/floon/hooks';
 import { agentName } from '@/protocol';
+import { hold } from '@/ui/kit/haptics';
 import { PeopleIcon } from '@/ui/kit/icons';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
@@ -22,6 +24,8 @@ interface Props {
   /** The agent open: marked. */
   selected?: boolean;
   onOpen?(): void;
+  /** Held down: where something can be done with it. */
+  onHold?(agent: Agent): void;
 }
 
 /**
@@ -29,7 +33,7 @@ interface Props {
  * and under it only what tells it from the others. Quiet while it is
  * ready; a breathing dot while it works; marked when it needs you.
  */
-export const AgentRow = memo(function AgentRow({ agent, project, kind, selected, onOpen }: Props) {
+export const AgentRow = memo(function AgentRow({ agent, project, kind, selected, onOpen, onHold }: Props) {
   const theme = useTheme();
   const styles = useStyles();
   const { status } = agent;
@@ -48,6 +52,14 @@ export const AgentRow = memo(function AgentRow({ agent, project, kind, selected,
         router.navigate({ pathname: '/agent/[machine]/[pane]', params: { machine: agent.machine, pane: agent.pane } });
         onOpen?.();
       }}
+      onLongPress={
+        onHold
+          ? () => {
+              hold();
+              onHold(agent);
+            }
+          : undefined
+      }
       style={({ pressed }) => [styles.row, selected || pressed ? styles.selected : null]}
     >
       <View style={styles.text}>
