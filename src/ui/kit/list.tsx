@@ -2,7 +2,7 @@
 // raised surface under a small heading, each a label with its value at the
 // end, opening another screen or a choice when tapped.
 
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, use } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Disclosure } from './icons';
@@ -22,6 +22,9 @@ export const useGroupStyles = makeStyles((theme) => ({
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator },
 }));
 
+/** Whether rows are on a raised group, where pressed ones darken further. */
+const OnRaised = createContext(false);
+
 /** Rows grouped under a heading; `raised` on a surface such as a sheet's, to stand out from it. */
 export function Group({ heading, raised, children }: { heading?: string; raised?: boolean; children: ReactNode }) {
   const styles = useStyles();
@@ -29,7 +32,9 @@ export function Group({ heading, raised, children }: { heading?: string; raised?
   return (
     <View style={styles.section}>
       {heading ? <SectionHeading style={styles.heading}>{heading}</SectionHeading> : null}
-      <View style={[raised ? group.raised : group.surface, group.first, group.last, styles.group]}>{children}</View>
+      <View style={[raised ? group.raised : group.surface, group.first, group.last, styles.group]}>
+        <OnRaised value={raised ?? false}>{children}</OnRaised>
+      </View>
     </View>
   );
 }
@@ -54,12 +59,13 @@ interface RowProps {
 export function ListRow({ label, lines = 1, icon, value, detail, onPress, opens, tint, disabled, last }: RowProps) {
   const styles = useStyles();
   const theme = useTheme();
+  const onRaised = use(OnRaised);
   return (
     <Pressable
       disabled={!onPress || disabled}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.row, pressed ? (onRaised ? styles.pressedOnRaised : styles.pressed) : null]}
     >
       {icon ? <View style={styles.icon}>{icon}</View> : null}
       <View style={[styles.body, last ? null : styles.line]}>
@@ -92,6 +98,7 @@ const useStyles = makeStyles((theme) => ({
   group: { overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.l, minHeight: 52 },
   pressed: { backgroundColor: theme.raised },
+  pressedOnRaised: { backgroundColor: theme.selected },
   icon: { width: 22, alignItems: 'center', marginRight: space.m },
   body: {
     flex: 1,

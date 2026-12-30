@@ -6177,6 +6177,12 @@ export interface ModelChoice {
    */
   efforts?: EffortChoice[];
   /**
+   * The family it is shown under, e.g. `Opus`, after the models before
+   * it of the same family, newest first; none where the agent offers no
+   * family of more than one model.
+   */
+  group?: string | null;
+  /**
    * Names it in `agent.set_model`.
    */
   id: string;

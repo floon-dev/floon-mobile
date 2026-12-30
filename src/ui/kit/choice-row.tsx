@@ -1,5 +1,5 @@
 // One of the choices in a sheet: its name, what marks it before, and a
-// check on the one chosen.
+// check on the one chosen, whose name takes the check's color too.
 
 import type { ReactNode } from 'react';
 import { Pressable, Text } from 'react-native';
@@ -27,7 +27,7 @@ export function ChoiceRow({ label, chosen, onChoose, leading }: Props) {
       style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
     >
       {leading}
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, chosen ? styles.chosen : null]} numberOfLines={1}>
         {label}
       </Text>
       {chosen ? <CheckIcon color={theme.primaryInk} /> : null}
@@ -46,4 +46,5 @@ const useStyles = makeStyles((theme) => ({
   },
   pressed: { backgroundColor: theme.raised },
   label: { ...type.body, color: theme.text, flex: 1 },
+  chosen: { color: theme.primaryInk },
 }));

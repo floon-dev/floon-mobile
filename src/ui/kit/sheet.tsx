@@ -1,24 +1,33 @@
 // A sheet from the bottom over a dimmed screen, as both platforms offer
 // choices now: a handle, an optional title, and what it holds, scrolling
-// when long. Tapping beside it or going back closes it.
+// when long. Tapping beside it, its close button or going back closes it:
+// a long one leaves little beside it. One opened from another has a back
+// button instead, which going back presses.
 
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackIcon, CloseIcon } from './icons';
 import { makeStyles } from './styles';
-import { radius, space, type } from './theme';
+import { PRESSED_OPACITY, radius, space, type, useTheme } from './theme';
 
 interface Props {
   open: boolean;
   title?: string;
+  /** Shows a back button beside the title instead, for a sheet opened from another. */
+  onBack?(): void;
   onClose(): void;
   children: ReactNode;
 }
 
-export function Sheet({ open, title, onClose, children }: Props) {
+/** The size of the buttons beside the title, and of the room kept for them across. */
+const HEADER_BUTTON = 44;
+
+export function Sheet({ open, title, onBack, onClose, children }: Props) {
   const styles = useStyles();
+  const theme = useTheme();
   const { bottom, top } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   return (
@@ -28,7 +37,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={onBack ?? onClose}
     >
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       <Animated.View
@@ -36,7 +45,20 @@ export function Sheet({ open, title, onClose, children }: Props) {
         style={[styles.sheet, { maxHeight: height - top - space.xxl, paddingBottom: bottom + space.l }]}
       >
         <View style={styles.handle} />
-        {title ? <Text style={styles.title}>{title}</Text> : null}
+        <View style={styles.header}>
+          <Pressable
+            onPress={onBack ?? onClose}
+            accessibilityRole="button"
+            accessibilityLabel={onBack ? 'Back' : 'Close'}
+            style={({ pressed }) => [styles.headerButton, pressed ? styles.pressed : null]}
+          >
+            {onBack ? <BackIcon color={theme.text} size={24} /> : <CloseIcon color={theme.text} size={22} />}
+          </Pressable>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {title}
+          </Text>
+          <View style={styles.headerButton} />
+        </View>
         <ScrollView
           bounces={false}
           keyboardShouldPersistTaps="handled"
@@ -66,6 +88,9 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.separator,
     marginBottom: space.m,
   },
-  title: { ...type.heading, color: theme.text, paddingHorizontal: space.l, paddingBottom: space.s },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s, paddingBottom: space.s },
+  headerButton: { width: HEADER_BUTTON, height: HEADER_BUTTON, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { ...type.heading, color: theme.text, flex: 1, textAlign: 'center' },
+  pressed: { opacity: PRESSED_OPACITY },
   content: { paddingHorizontal: space.l, gap: space.s },
 }));

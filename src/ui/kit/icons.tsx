@@ -91,7 +91,7 @@ export function ChatIcon({ color, size = 22 }: Props) {
   return <MessageCircle color={color} size={size} strokeWidth={2} />;
 }
 
-/** Back, in a browser. */
+/** Back: in a browser, a sheet. */
 export function BackIcon({ color, size = 22 }: Props) {
   return <ChevronLeft color={color} size={size} strokeWidth={2.25} />;
 }
