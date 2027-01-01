@@ -3,10 +3,12 @@
 // Before the first pairing: what the app is for, and how to start.
 
 import { router, useIsFocused } from 'expo-router';
+import { useEffect } from 'react';
 import { Freeze } from 'react-freeze';
 import { Linking, Text, View } from 'react-native';
 
 import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
+import { COUNTING_NOTICE, PRIVACY, toldOfCounting, useCounting } from '@/phone/stats';
 import { AgentList } from '@/ui/agents/agent-list';
 import { useRestore } from '@/ui/agents/use-restore';
 import { Balloon } from '@/ui/kit/balloon';
@@ -36,6 +38,10 @@ function Agents() {
 
 function Welcome() {
   const styles = useStyles();
+  const counting = useCounting();
+  useEffect(() => {
+    if (counting) toldOfCounting();
+  }, [counting]);
   return (
     <View style={styles.welcome}>
       <Balloon size={88} />
@@ -51,6 +57,14 @@ function Welcome() {
         />
         <Button kind="plain" title="New to floon? Get it at floon.dev" onPress={() => void Linking.openURL(SITE)} />
       </View>
+      {counting ? (
+        <Text style={styles.counting}>
+          {COUNTING_NOTICE}{' '}
+          <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY)}>
+            More
+          </Text>
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -62,5 +76,7 @@ const useStyles = makeStyles((theme) => ({
   welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.l },
   welcomeTitle: { ...type.largeTitle, color: theme.text, textAlign: 'center' },
   welcomeText: { ...type.body, color: theme.secondary, textAlign: 'center', maxWidth: 320 },
+  counting: { ...type.footnote, color: theme.secondary, textAlign: 'center' },
+  link: { color: theme.primaryInk },
   welcomeActions: { alignSelf: 'stretch', gap: space.xs, paddingTop: space.m },
 }));

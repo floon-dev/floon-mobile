@@ -3,9 +3,10 @@
 
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { deviceHello, devicePublicKey } from '@/phone/device';
+import { count, useCounting } from '@/phone/stats';
 import { useCopy } from '@/ui/kit/copy';
 import { CheckIcon, CopyIcon } from '@/ui/kit/icons';
 import { Group, ListRow } from '@/ui/kit/list';
@@ -17,6 +18,7 @@ export default function Phone() {
   const theme = useTheme();
   const [key, setKey] = useState('');
   const [copied, copy] = useCopy();
+  const counting = useCounting();
   useEffect(() => {
     void devicePublicKey().then(setKey);
   }, []);
@@ -46,6 +48,25 @@ export default function Phone() {
         </Group>
         <Text style={styles.note}>The private key never leaves this phone.</Text>
       </View>
+
+      {counting === undefined ? null : (
+        <Group>
+          <ListRow
+            label="Count installs and opens"
+            detail="Anonymously. floon.dev/privacy"
+            value={
+              <Switch
+                accessibilityLabel="Count installs and opens"
+                value={counting}
+                onValueChange={count}
+                trackColor={{ true: theme.primary, false: theme.separator }}
+                thumbColor={theme.surface}
+              />
+            }
+            last
+          />
+        </Group>
+      )}
     </ScrollView>
   );
 }
