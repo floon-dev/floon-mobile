@@ -93,11 +93,15 @@ The APK is built and signed on a computer that has floon's signing key.
 
 5. Check its signature with `apksigner verify --print-certs`: the
    certificate's SHA-256 starts with `0787bee0`.
-6. Publish it, with the full hash of the commit:
+6. Write its notes into `notes.md`, as
+   [floon's guide](https://github.com/floon-dev/floon/blob/main/docs/develop/release-notes.md)
+   says, and show them to the user: floon.dev/changelog shows them word for
+   word.
+7. Publish it, with the full hash of the commit:
 
    ```sh
    cp app/build/outputs/apk/release/app-release.apk floon-X.Y.Z.apk
-   gh release create vX.Y.Z floon-X.Y.Z.apk --target <commit> --title "floon X.Y.Z" --notes "…"
+   gh release create vX.Y.Z floon-X.Y.Z.apk --target <commit> --title "floon X.Y.Z" --notes-file notes.md
    ```
 
 `plugins/with-release-signing.js` signs with the key that the

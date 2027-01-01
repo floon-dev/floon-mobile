@@ -127,3 +127,6 @@ a web app.
 - The APK is built and signed on the user's computer, not in the cloud:
   [Releasing](docs/development.md#releasing). Never make a new signing key
   and never print its passwords: installed apps could not be updated.
+- Every release gets written notes: floon.dev/changelog shows them.
+  `../floon/docs/develop/release-notes.md` says how. Show them to the user
+  first.
