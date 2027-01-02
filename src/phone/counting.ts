@@ -7,7 +7,7 @@
 export interface Counted {
   /** The user turned counting off. */
   off: boolean;
-  /** Since when something may be sent, in milliseconds since 1970; none until the user was told. */
+  /** Since when something may be sent, in milliseconds since 1970; none until it began. */
   sendsFrom?: number;
   /** This install was reported, or is from before the app counted. */
   installed: boolean;

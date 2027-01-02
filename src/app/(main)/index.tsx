@@ -8,7 +8,7 @@ import { Freeze } from 'react-freeze';
 import { Linking, Text, View } from 'react-native';
 
 import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
-import { COUNTING_NOTICE, PRIVACY, toldOfCounting, useCounting } from '@/phone/stats';
+import { beginCounting, COUNTING, PRIVACY, useCounting } from '@/phone/stats';
 import { AgentList } from '@/ui/agents/agent-list';
 import { useRestore } from '@/ui/agents/use-restore';
 import { Balloon } from '@/ui/kit/balloon';
@@ -40,7 +40,7 @@ function Welcome() {
   const styles = useStyles();
   const counting = useCounting();
   useEffect(() => {
-    if (counting) toldOfCounting();
+    if (counting) beginCounting();
   }, [counting]);
   return (
     <View style={styles.welcome}>
@@ -58,11 +58,8 @@ function Welcome() {
         <Button kind="plain" title="New to floon? Get it at floon.dev" onPress={() => void Linking.openURL(SITE)} />
       </View>
       {counting ? (
-        <Text style={styles.counting}>
-          {COUNTING_NOTICE}{' '}
-          <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY)}>
-            More
-          </Text>
+        <Text style={styles.counting} accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY)}>
+          {COUNTING}
         </Text>
       ) : null}
     </View>
@@ -77,6 +74,5 @@ const useStyles = makeStyles((theme) => ({
   welcomeTitle: { ...type.largeTitle, color: theme.text, textAlign: 'center' },
   welcomeText: { ...type.body, color: theme.secondary, textAlign: 'center', maxWidth: 320 },
   counting: { ...type.footnote, color: theme.secondary, textAlign: 'center' },
-  link: { color: theme.primaryInk },
   welcomeActions: { alignSelf: 'stretch', gap: space.xs, paddingTop: space.m },
 }));

@@ -13,15 +13,15 @@ import { load, save } from './storage';
 /** Says what is counted. */
 export const PRIVACY = 'https://floon.dev/privacy';
 
-/** What the app says before it counts. */
-export const COUNTING_NOTICE = 'floon counts installs and opens, anonymously.';
+/** What the app calls it, on its first screen and in its settings. */
+export const COUNTING = 'Anonymous usage counts';
 
 const KEY = 'counted';
 /** For tests, which bring a server of their own. */
 const TEST_SERVER = process.env.EXPO_PUBLIC_STATS_URL;
 const SERVER = TEST_SERVER ?? 'https://stats.floon.dev';
-/** How long the user has to turn counting off, once they were told, before anything is sent. */
-const AFTER_TELLING = TEST_SERVER ? 5_000 : 10 * 60 * 1000;
+/** How long nothing is sent at first, so that the user can turn it off. */
+const AFTER_STARTING = TEST_SERVER ? 5_000 : 30_000;
 /** Answers after which a report is not sent again: taken, or never will be. */
 const SETTLED = [200, 204, 400, 413, 422];
 
@@ -36,7 +36,7 @@ const listeners = new Set<() => void>();
 function change(changes: Partial<Counted>) {
   counted = { ...counted, ...changes };
   for (const listener of listeners) listener();
-  // If it cannot be kept, the user is told again next time.
+  // If it cannot be kept, it begins again next time.
   save(KEY, JSON.stringify(counted)).catch(() => {});
 }
 
@@ -61,7 +61,8 @@ async function send() {
 
 /**
  * Counts from now on. `used` says whether the app was used on this phone
- * before it counted: that install is not new.
+ * before it counted: that install is not new, and does not see the first
+ * screen, which begins it for others.
  */
 export async function startCounting(used: boolean): Promise<void> {
   if (!counts) return;
@@ -69,6 +70,7 @@ export async function startCounting(used: boolean): Promise<void> {
   counted = readCounted(stored);
   started = true;
   if (!stored && used) change({ installed: true });
+  if (used) beginCounting();
   for (const listener of listeners) listener();
   AppState.addEventListener('change', (state) => {
     if (state === 'active') void send();
@@ -76,16 +78,11 @@ export async function startCounting(used: boolean): Promise<void> {
   void send();
 }
 
-/** Whether the user is still to be told that the app counts. */
-export function isToldOfCounting(): boolean {
-  return !counts || counted.sendsFrom !== undefined;
-}
-
-/** The user sees the notice now. */
-export function toldOfCounting() {
-  if (!started || isToldOfCounting()) return;
-  change({ sendsFrom: Date.now() + AFTER_TELLING });
-  setTimeout(() => void send(), AFTER_TELLING);
+/** From now on it may be sent, after a while. */
+export function beginCounting() {
+  if (!counts || !started || counted.sendsFrom !== undefined) return;
+  change({ sendsFrom: Date.now() + AFTER_STARTING });
+  setTimeout(() => void send(), AFTER_STARTING);
 }
 
 /** Turns counting on or off. */

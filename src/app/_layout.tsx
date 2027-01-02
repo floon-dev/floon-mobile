@@ -6,7 +6,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, LogBox } from 'react-native';
+import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ import { loadAppearance } from '@/phone/appearance';
 import { encryptNatively } from '@/phone/cipher';
 import { loadLaunches } from '@/phone/launches';
 import { savedFloons } from '@/phone/saved';
-import { COUNTING_NOTICE, isToldOfCounting, PRIVACY, startCounting, toldOfCounting } from '@/phone/stats';
+import { startCounting } from '@/phone/stats';
 import { useFonts } from '@/ui/kit/fonts';
 import { makeStyles } from '@/ui/kit/styles';
 import { FONTS, useTheme } from '@/ui/kit/theme';
@@ -31,18 +31,6 @@ LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
 // The splash stays until the fonts are in, so that no text changes its face.
 SplashScreen.preventAutoHideAsync();
-
-/** Counts; who used the app before it did is told now, others on the first screen they see. */
-async function startStats() {
-  const used = (await savedFloons()).length > 0;
-  await startCounting(used);
-  if (!used || isToldOfCounting()) return;
-  Alert.alert('Anonymous counting', `${COUNTING_NOTICE} You can turn it off in Settings, under This phone.`, [
-    { text: 'More', onPress: () => void Linking.openURL(PRIVACY) },
-    { text: 'OK' },
-  ]);
-  toldOfCounting();
-}
 
 /** Whatever fails to draw, the app says so instead of going white. */
 export { CrashView as ErrorBoundary } from '@/ui/kit/crash-view';
@@ -59,7 +47,9 @@ export default function Layout() {
   const [kept, setKept] = useState(false);
   useEffect(() => {
     void connectAll();
-    void startStats().catch(() => {});
+    void savedFloons()
+      .then((saved) => startCounting(saved.length > 0))
+      .catch(() => {});
     void Promise.all([loadAppearance(), loadLaunches()]).then(() => setKept(true));
   }, []);
   const ready = fonts && kept;

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { deviceHello, devicePublicKey } from '@/phone/device';
-import { count, useCounting } from '@/phone/stats';
+import { count, COUNTING, useCounting } from '@/phone/stats';
 import { useCopy } from '@/ui/kit/copy';
 import { CheckIcon, CopyIcon } from '@/ui/kit/icons';
 import { Group, ListRow } from '@/ui/kit/list';
@@ -52,11 +52,11 @@ export default function Phone() {
       {counting === undefined ? null : (
         <Group>
           <ListRow
-            label="Count installs and opens"
-            detail="Anonymously. floon.dev/privacy"
+            label={COUNTING}
+            detail="floon.dev/privacy"
             value={
               <Switch
-                accessibilityLabel="Count installs and opens"
+                accessibilityLabel={COUNTING}
                 value={counting}
                 onValueChange={count}
                 trackColor={{ true: theme.primary, false: theme.separator }}
