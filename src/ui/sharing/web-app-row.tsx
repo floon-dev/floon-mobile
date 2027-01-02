@@ -2,16 +2,14 @@
 // switch: shown as switched until floon says how it is.
 
 import { useState } from 'react';
-import { Switch } from 'react-native';
 
 import { shareWebApp } from '@/floon/actions';
 import type { PaneId } from '@/protocol';
 import { Group, ListRow } from '@/ui/kit/list';
 import { attempt } from '@/ui/kit/tell';
-import { useTheme } from '@/ui/kit/theme';
+import { Toggle } from '@/ui/kit/toggle';
 
 export function WebAppRow({ machine, pane, shared }: { machine: string; pane: PaneId; shared: boolean }) {
-  const theme = useTheme();
   // Switched here: shown so until floon says how it is.
   const [chosen, setChosen] = useState<boolean>();
   if (chosen === shared) setChosen(undefined);
@@ -30,15 +28,7 @@ export function WebAppRow({ machine, pane, shared }: { machine: string; pane: Pa
       <ListRow
         label="Share the web app"
         detail={on ? 'They use it as you, with your data.' : 'Only the session is shared.'}
-        value={
-          <Switch
-            accessibilityLabel="Share the web app"
-            value={on}
-            onValueChange={toggle}
-            trackColor={{ true: theme.primary, false: theme.separator }}
-            thumbColor={theme.surface}
-          />
-        }
+        value={<Toggle label="Share the web app" on={on} onChange={toggle} />}
         last
       />
     </Group>

@@ -3,7 +3,7 @@
 
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { deviceHello, devicePublicKey } from '@/phone/device';
 import { count, COUNTING, useCounting } from '@/phone/stats';
@@ -12,6 +12,7 @@ import { CheckIcon, CopyIcon } from '@/ui/kit/icons';
 import { Group, ListRow } from '@/ui/kit/list';
 import { makeStyles } from '@/ui/kit/styles';
 import { radius, space, type, useTheme } from '@/ui/kit/theme';
+import { Toggle } from '@/ui/kit/toggle';
 
 export default function Phone() {
   const styles = useStyles();
@@ -54,15 +55,7 @@ export default function Phone() {
           <ListRow
             label={COUNTING}
             detail="floon.dev/privacy"
-            value={
-              <Switch
-                accessibilityLabel={COUNTING}
-                value={counting}
-                onValueChange={count}
-                trackColor={{ true: theme.primary, false: theme.separator }}
-                thumbColor={theme.surface}
-              />
-            }
+            value={<Toggle label={COUNTING} on={counting} onChange={count} />}
             last
           />
         </Group>

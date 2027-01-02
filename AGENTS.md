@@ -64,7 +64,7 @@ floon itself is a repository of its own, checked out next to this one as
 - Styles come from `src/ui/kit/theme.ts` through `makeStyles`, text sizes
   from `type`. No literal colors in components.
 - There is one of each: `Button`, `Sheet`, `SectionHeading`, `ChoiceRow`,
-  `Group` and `ListRow`, and the words for states in `src/ui/words.ts`.
+  `Group`, `ListRow` and `Toggle`, and the words for states in `src/ui/words.ts`.
 - What is pressed fades to `PRESSED_OPACITY`, pressed rows darken to
   `theme.raised`, what cannot be pressed fades to `DISABLED_OPACITY`.
 - Haptics go through `src/ui/kit/haptics.ts`. Errors go through
