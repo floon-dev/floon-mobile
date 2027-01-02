@@ -16,7 +16,7 @@ test('the app and floon write the same', () => {
   assert.equal(JSON.stringify(report('0.3.0', events)), EXAMPLE);
 });
 
-test('nothing is due before the user was told and had time, nor turned off', () => {
+test('nothing is due before it may be sent, nor turned off', () => {
   assert.deepEqual(due(NOTHING_COUNTED, friday), []);
   assert.deepEqual(due({ ...told, sendsFrom: friday + 1 }, friday), []);
   assert.deepEqual(due({ ...told, off: true }, friday), []);

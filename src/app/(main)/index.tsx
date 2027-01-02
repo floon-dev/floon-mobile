@@ -3,12 +3,11 @@
 // Before the first pairing: what the app is for, and how to start.
 
 import { router, useIsFocused } from 'expo-router';
-import { useEffect } from 'react';
 import { Freeze } from 'react-freeze';
 import { Linking, Text, View } from 'react-native';
 
 import { useAgents, useMachines, useLoaded } from '@/floon/hooks';
-import { beginCounting, COUNTING, PRIVACY, useCounting } from '@/phone/stats';
+import { COUNTING, PRIVACY, useCounting } from '@/phone/stats';
 import { AgentList } from '@/ui/agents/agent-list';
 import { useRestore } from '@/ui/agents/use-restore';
 import { Balloon } from '@/ui/kit/balloon';
@@ -39,9 +38,6 @@ function Agents() {
 function Welcome() {
   const styles = useStyles();
   const counting = useCounting();
-  useEffect(() => {
-    if (counting) beginCounting();
-  }, [counting]);
   return (
     <View style={styles.welcome}>
       <Balloon size={88} />

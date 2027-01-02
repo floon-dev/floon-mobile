@@ -22,6 +22,8 @@ const TEST_SERVER = process.env.EXPO_PUBLIC_STATS_URL;
 const SERVER = TEST_SERVER ?? 'https://stats.floon.dev';
 /** How long nothing is sent at first, so that the user can turn it off. */
 const AFTER_STARTING = TEST_SERVER ? 5_000 : 30_000;
+/** How long the server has to answer: it does at once, or is not there. */
+const ANSWERS_WITHIN = 3_000;
 /** Answers after which a report is not sent again: taken, or never will be. */
 const SETTLED = [200, 204, 400, 413, 422];
 
@@ -45,24 +47,32 @@ async function send() {
   const events = counts ? due(counted, now) : [];
   if (events.length === 0 || sending) return;
   sending = true;
+  // Kept as sent before it is: what ends in between is missing, and never there twice.
+  const { installed, opened } = counted;
+  change({ installed: true, opened: dayOf(now) });
+  const abort = new AbortController();
+  const late = setTimeout(() => abort.abort(), ANSWERS_WITHIN);
+  let settled = false;
   try {
     const answer = await fetch(`${SERVER}/v1/report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(report(Constants.expoConfig?.version ?? '0.0.0', events)),
+      signal: abort.signal,
     });
-    if (SETTLED.includes(answer.status)) change({ installed: true, opened: dayOf(now) });
+    settled = SETTLED.includes(answer.status);
   } catch {
     // Without a connection: the next time.
   } finally {
+    clearTimeout(late);
+    if (!settled) change({ installed, opened });
     sending = false;
   }
 }
 
 /**
  * Counts from now on. `used` says whether the app was used on this phone
- * before it counted: that install is not new, and does not see the first
- * screen, which begins it for others.
+ * before it counted: that install is not new.
  */
 export async function startCounting(used: boolean): Promise<void> {
   if (!counts) return;
@@ -70,19 +80,13 @@ export async function startCounting(used: boolean): Promise<void> {
   counted = readCounted(stored);
   started = true;
   if (!stored && used) change({ installed: true });
-  if (used) beginCounting();
+  // What it sends waits a while, whichever screen the app opens with.
+  if (counted.sendsFrom === undefined) change({ sendsFrom: Date.now() + AFTER_STARTING });
   for (const listener of listeners) listener();
   AppState.addEventListener('change', (state) => {
     if (state === 'active') void send();
   });
-  void send();
-}
-
-/** From now on it may be sent, after a while. */
-export function beginCounting() {
-  if (!counts || !started || counted.sendsFrom !== undefined) return;
-  change({ sendsFrom: Date.now() + AFTER_STARTING });
-  setTimeout(() => void send(), AFTER_STARTING);
+  setTimeout(() => void send(), Math.max(0, (counted.sendsFrom ?? 0) - Date.now()));
 }
 
 /** Turns counting on or off. */
